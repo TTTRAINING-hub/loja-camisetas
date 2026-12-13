@@ -1,5 +1,5 @@
 'use strict';
-/* Estúdio de Criação de Camiseta da MYS Estamparia (Make Your Self) —
+/* Estúdio de Criação de Camiseta da MYS Estampa (Make Your Self) —
    o cliente monta a peça na própria loja:
    modelo/tecido, gola, técnica, cor, arte enviada posicionada na frente e nas
    costas (arrastar, redimensionar, girar), textos (nome, número, frase),
