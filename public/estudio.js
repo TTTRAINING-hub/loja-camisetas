@@ -1,5 +1,6 @@
 'use strict';
-/* Estúdio de Criação de Camiseta — o cliente monta a peça na própria loja:
+/* Estúdio de Criação de Camiseta da MYS Estamparia (Make Your Self) —
+   o cliente monta a peça na própria loja:
    modelo/tecido, gola, técnica, cor, arte enviada posicionada na frente e nas
    costas (arrastar, redimensionar, girar), textos (nome, número, frase),
    assistente de montagem por ocasião e exportação do mockup em PNG.
@@ -49,7 +50,7 @@ const MODELOS_ALGODAO = ['algodao-301', 'algodao-penteado', 'algodao-pima', 'ove
 const MODELOS_POLIESTER = ['pv-lisa', 'pv-estampada', 'dry-basico', 'dry-dtf-pequeno', 'dry-estampa-maior', 'uv-regata', 'uv-personalizada', 'uv-manga-longa', 'uv-outro-fornecedor'];
 
 /* Compatibilidade técnica x tecido/cor. Não bloqueia: avisa e sugere a troca,
-   porque a confirmação final é feita pela fábrica no WhatsApp. */
+   porque a confirmação final é feita pela MYS no WhatsApp. */
 function tecnicaCompativel(tecnicaId, modeloId, corHex) {
   if (tecnicaId === 'sublimada' && MODELOS_ALGODAO.includes(modeloId)) {
     return { ok: false, aviso: 'Sublimação não pega em algodão. Para este tecido, use DTF ou estampada (silk) — ou troque o modelo para malha PV/Dry Fit.' };
@@ -58,7 +59,7 @@ function tecnicaCompativel(tecnicaId, modeloId, corHex) {
     return { ok: false, aviso: 'Sublimação em peça escura fica apagada, porque a tinta é transparente. Em cor escura, DTF ou silk entregam cor de verdade.' };
   }
   if (tecnicaId === 'silk' && modeloId.startsWith('uv-')) {
-    return { ok: false, aviso: 'Em tecido UV50+ a fábrica costuma sublimar ou usar DTF para não perder a proteção. Confirme no WhatsApp.' };
+    return { ok: false, aviso: 'Em tecido UV50+ a MYS costuma sublimar ou usar DTF para não perder a proteção. Confirme no WhatsApp.' };
   }
   return { ok: true, aviso: '' };
 }
