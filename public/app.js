@@ -80,8 +80,8 @@ function regraPagamento({ personalizada, cidade }) {
 /* Qual caminho o cliente usou: estúdio, arte pronta ou os dois. */
 function caminhoTexto(p) {
   if (!p.personalizada) return null;
-  if (p.estudio && p.arteNome && !p.arteDoEstudio) return 'montei a camiseta no Estúdio de Criação da MYS Estamparia e também tenho a arte pronta para enviar';
-  if (p.estudio) return 'montei a camiseta no Estúdio de Criação da MYS Estamparia';
+  if (p.estudio && p.arteNome && !p.arteDoEstudio) return 'montei a camiseta no Estúdio de Criação da MYS Estampa e também tenho a arte pronta para enviar';
+  if (p.estudio) return 'montei a camiseta no Estúdio de Criação da MYS Estampa';
   if (p.arteNome) return 'já tenho minha arte/foto pronta, feita fora do aplicativo (não montei no estúdio)';
   return 'ainda vou enviar a arte ou quero ajuda para montar';
 }
@@ -307,7 +307,7 @@ if (typeof document !== 'undefined') {
     const gradeTxt = TAMANHOS.filter((t) => p.quantidades[t] > 0)
       .map((t) => `${t}: ${p.quantidades[t]}`).join(', ');
     const linhas = [
-      'Olá, MYS Estamparia! Montei um pedido de camisetas e quero fechar:',
+      'Olá, MYS Estampa! Montei um pedido de camisetas e quero fechar:',
       '',
       `Modelo: ${p.modelo.nome}`,
       `Cor: ${p.cor}`,
@@ -316,7 +316,7 @@ if (typeof document !== 'undefined') {
       p.personalizada ? `Arte: ${p.arteNome ? `já escolhi o arquivo "${p.arteNome}" na página (envio aqui na conversa)` : 'ainda vou enviar / quero ajuda para montar'}` : null,
       ...(p.estudio ? [
         '',
-        'Montei a camiseta no Estúdio de Criação da MYS Estamparia:',
+        'Montei a camiseta no Estúdio de Criação da MYS Estampa:',
         `Gola: ${p.estudio.golaNome}`,
         `Técnica: ${p.estudio.tecnicaNome}`,
         p.estudio.frente && p.estudio.frente.length ? `Frente: ${p.estudio.frente.join('; ')}` : 'Frente: sem estampa',
@@ -351,7 +351,7 @@ if (typeof document !== 'undefined') {
     window.open(url, '_blank', 'noopener');
   });
 
-  /* Configuração da MYS Estamparia (número de WhatsApp vem do servidor) */
+  /* Configuração da MYS Estampa (número de WhatsApp vem do servidor) */
   fetch('/api/config').then((r) => r.json()).then((cfg) => {
     estado.whatsappLoja = cfg.whatsappNumber || null;
     atualizar();
