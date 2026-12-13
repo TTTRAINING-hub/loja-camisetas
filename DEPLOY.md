@@ -1,4 +1,4 @@
-# DEPLOY — MYS Estamparia: colocar no ar de graça no Render
+# DEPLOY — MYS Estampa: colocar no ar de graça no Render
 
 > **Custo para colocar no ar: R$ 0.** Mesmo padrão do TT Training: um único
 > Web Service no Render Free roda o backend (Node + Express) e serve a loja.
@@ -8,7 +8,7 @@
 - Repositório público `loja-camisetas` na conta GitHub **TTTRAINING-hub**
   (código já enviado).
 - Conta no Render entrando com o GitHub (a mesma do TT Training).
-- Número de WhatsApp real da MYS Estamparia, com DDI + DDD, só dígitos.
+- Número de WhatsApp real da MYS Estampa, com DDI + DDD, só dígitos.
 
 ## Passo a passo (painel do Render)
 1. No Render, **New → Web Service** e conecte o repositório `loja-camisetas`.
@@ -43,7 +43,7 @@ Deploy latest commit** no painel e confira a loja no ar.
 - O registro de pedidos (`POST /api/pedidos`) grava num arquivo local do
   servidor, que **some a cada deploy/reinício** no plano Free. É só apoio:
   o pedido oficial é a mensagem de WhatsApp que o cliente envia.
-- Domínio próprio (ex.: `mysestamparia.com.br`, ~R$ 40/ano no Registro.br;
+- Domínio próprio (ex.: `mysestampa.com.br`, ~R$ 40/ano no Registro.br;
   conferir disponibilidade antes)
   só quando a loja estiver vendendo; o subdomínio `onrender.com` basta para
   começar e já pode ir para a bio e os stories.
