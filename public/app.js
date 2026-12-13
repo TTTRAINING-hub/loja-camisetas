@@ -41,6 +41,10 @@ const CORES = [
   { nome: 'Vermelho', hex: '#c0272d' }, { nome: 'Verde', hex: '#1e7d46' },
   { nome: 'Amarelo', hex: '#f2c230' }, { nome: 'Cinza mescla', hex: '#b9bec7' },
   { nome: 'Rosa', hex: '#e58bb1' }, { nome: 'Laranja', hex: '#e8701a' },
+  { nome: 'Bordô', hex: '#6e1423' }, { nome: 'Roxo', hex: '#5b2a86' },
+  { nome: 'Azul céu', hex: '#7db3e8' }, { nome: 'Bege', hex: '#d9c7a7' },
+  { nome: 'Verde musgo', hex: '#5a6b3f' }, { nome: 'Marrom', hex: '#6b4226' },
+  { nome: 'Grafite', hex: '#3a3f47' }, { nome: 'Turquesa', hex: '#17a2a2' },
 ];
 
 const TAMANHOS = ['P', 'M', 'G', 'GG', 'XG'];
@@ -73,12 +77,21 @@ function regraPagamento({ personalizada, cidade }) {
   return '50% de entrada no Pix e 50% antes da entrega (pedido liso em Contagem)';
 }
 
+/* Qual caminho o cliente usou: estúdio, arte pronta ou os dois. */
+function caminhoTexto(p) {
+  if (!p.personalizada) return null;
+  if (p.estudio && p.arteNome && !p.arteDoEstudio) return 'montei a camiseta no Estúdio de Criação da loja e também tenho a arte pronta para enviar';
+  if (p.estudio) return 'montei a camiseta no Estúdio de Criação da loja';
+  if (p.arteNome) return 'já tenho minha arte/foto pronta, feita fora do aplicativo (não montei no estúdio)';
+  return 'ainda vou enviar a arte ou quero ajuda para montar';
+}
+
 function brl(valor) {
   return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { CATALOGO, precoUnitario, estimarFrete, regraPagamento, MINIMO, FRETE_GRATIS_ACIMA };
+  module.exports = { CATALOGO, CORES, precoUnitario, estimarFrete, regraPagamento, caminhoTexto, MINIMO, FRETE_GRATIS_ACIMA };
 }
 
 /* ---------------- Interface (só no navegador) ---------------- */
@@ -91,6 +104,7 @@ if (typeof document !== 'undefined') {
     arteNome: null,
     quantidades: Object.fromEntries(TAMANHOS.map((t) => [t, 0])),
     whatsappLoja: null,
+    estudio: null, // resumo do mockup montado no Estúdio de Criação (estudio.js)
   };
   estado.quantidades.M = 5; estado.quantidades.G = 5; // exemplo inicial já no mínimo
 
@@ -147,17 +161,22 @@ if (typeof document !== 'undefined') {
 
   /* Cores */
   const coresEl = $('#cfg-cores');
+  function selecionarCor(cor) {
+    estado.cor = cor;
+    coresEl.querySelectorAll('.cor').forEach((x) => {
+      const ativa = x.dataset.nome === cor.nome;
+      x.classList.toggle('selecionada', ativa);
+      x.setAttribute('aria-checked', ativa ? 'true' : 'false');
+    });
+    atualizar();
+  }
   CORES.forEach((cor) => {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'cor' + (cor === estado.cor ? ' selecionada' : '');
+    b.dataset.nome = cor.nome;
     b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', cor === estado.cor ? 'true' : 'false');
     b.innerHTML = `<span class="amostra" style="background:${cor.hex}"></span>${cor.nome}`;
-    b.addEventListener('click', () => {
-      estado.cor = cor;
-      coresEl.querySelectorAll('.cor').forEach((x) => { x.classList.remove('selecionada'); x.setAttribute('aria-checked', 'false'); });
-      b.classList.add('selecionada'); b.setAttribute('aria-checked', 'true');
-      atualizar();
-    });
+    b.addEventListener('click', () => selecionarCor(cor));
     coresEl.appendChild(b);
   });
 
@@ -172,6 +191,7 @@ if (typeof document !== 'undefined') {
     const arquivo = inputArte.files && inputArte.files[0];
     if (!arquivo) return;
     estado.arteNome = arquivo.name;
+    estado.arteDoEstudio = false; // caminho "já tenho minha arte/foto pronta"
     $('#arte-nome').textContent = arquivo.name;
     $('#arte-info').hidden = false;
     const leitor = new FileReader();
@@ -186,6 +206,7 @@ if (typeof document !== 'undefined') {
   });
   $('#arte-remover').addEventListener('click', () => {
     estado.arteNome = null;
+    estado.arteDoEstudio = false;
     inputArte.value = '';
     $('#arte-info').hidden = true;
     const img = $('#previa-arte');
@@ -233,11 +254,13 @@ if (typeof document !== 'undefined') {
     const cidade = $('#cfg-cidade').value.trim();
     return {
       modelo: estado.modelo, cor: estado.cor.nome, personalizada: estado.personalizada,
-      arteNome: estado.arteNome, quantidades: { ...estado.quantidades },
+      arteNome: estado.arteNome, arteDoEstudio: Boolean(estado.arteDoEstudio),
+      quantidades: { ...estado.quantidades },
       totalPecas, unitario, subtotal, frete,
       total: subtotal + (frete || 0),
       nome: $('#cfg-nome').value.trim(), whats: $('#cfg-whats').value.trim(),
       cidade, cep, obs: $('#cfg-obs').value.trim(),
+      estudio: estado.estudio,
       pagamento: regraPagamento({ personalizada: estado.personalizada, cidade }),
     };
   }
@@ -255,6 +278,7 @@ if (typeof document !== 'undefined') {
       <div><dt>Modelo</dt><dd>${p.modelo.nome}</dd></div>
       <div><dt>Cor</dt><dd>${p.cor}</dd></div>
       <div><dt>Estampa</dt><dd>${p.personalizada ? (p.arteNome ? 'Personalizada, arte enviada' : 'Personalizada, arte a enviar') : 'Lisa, sem estampa'}</dd></div>
+      ${p.estudio ? `<div><dt>Mockup do estúdio</dt><dd>${p.estudio.golaNome} · ${p.estudio.tecnicaNome}</dd></div>` : ''}
       <div><dt>Tamanhos</dt><dd>${gradeTxt}</dd></div>
       <div><dt>Quantidade</dt><dd>${p.totalPecas} peças</dd></div>
       <div><dt>Preço por peça</dt><dd>${brl(p.unitario)}${desconto}</dd></div>
@@ -288,7 +312,18 @@ if (typeof document !== 'undefined') {
       `Modelo: ${p.modelo.nome}`,
       `Cor: ${p.cor}`,
       `Estampa: ${p.personalizada ? 'personalizada' : 'lisa, sem estampa'}`,
+      p.personalizada ? `Caminho: ${caminhoTexto(p)}` : null,
       p.personalizada ? `Arte: ${p.arteNome ? `já escolhi o arquivo "${p.arteNome}" na página (envio aqui na conversa)` : 'ainda vou enviar / quero ajuda para montar'}` : null,
+      ...(p.estudio ? [
+        '',
+        'Montei a camiseta no Estúdio de Criação da loja:',
+        `Gola: ${p.estudio.golaNome}`,
+        `Técnica: ${p.estudio.tecnicaNome}`,
+        p.estudio.frente && p.estudio.frente.length ? `Frente: ${p.estudio.frente.join('; ')}` : 'Frente: sem estampa',
+        p.estudio.costas && p.estudio.costas.length ? `Costas: ${p.estudio.costas.join('; ')}` : 'Costas: sem estampa',
+        'Vou anexar aqui na conversa a imagem do mockup (frente e costas) e a arte original em boa qualidade.',
+        '',
+      ] : []),
       `Tamanhos: ${gradeTxt}`,
       `Quantidade total: ${p.totalPecas} peças`,
       `Preço por peça: ${brl(p.unitario)}`,
@@ -321,6 +356,33 @@ if (typeof document !== 'undefined') {
     estado.whatsappLoja = cfg.whatsappNumber || null;
     atualizar();
   }).catch(() => atualizar());
+
+  /* Ponte com o Estúdio de Criação (estudio.js): o estúdio lê catálogo/cores/
+     preços daqui e devolve as escolhas para este configurador fechar o pedido. */
+  window.Loja = {
+    CATALOGO, CORES, precoUnitario, brl, MINIMO, FRETE_GRATIS_ACIMA,
+    aplicarEstudio({ modeloId, corNome, arteNome, resumo }) {
+      if (modeloId && CATALOGO.some((p) => p.id === modeloId)) {
+        selModelo.value = modeloId;
+        estado.modelo = CATALOGO.find((p) => p.id === modeloId);
+        $('#cfg-modelo-desc').textContent = estado.modelo.desc;
+      }
+      const cor = CORES.find((c) => c.nome === corNome);
+      if (cor) estado.cor = cor;
+      estado.personalizada = true;
+      document.querySelectorAll('input[name="estampa"]').forEach((r) => { r.checked = r.value === 'personalizada'; });
+      $('#bloco-arte').hidden = false;
+      if (arteNome && !estado.arteNome) {
+        estado.arteNome = arteNome;
+        estado.arteDoEstudio = true;
+        $('#arte-nome').textContent = arteNome + ' (enviada no estúdio)';
+        $('#arte-info').hidden = false;
+      }
+      estado.estudio = resumo || null;
+      selecionarCor(estado.cor); // atualiza amostras + resumo
+      document.getElementById('montar').scrollIntoView({ behavior: 'smooth' });
+    },
+  };
 
   renderCatalogo('todos');
   trocarModelo(estado.modelo.id);
