@@ -1,9 +1,10 @@
-// server.js — Loja de camisetas personalizadas do Flavio (Contagem, MG).
+// server.js — MYS Estamparia (Make Your Self), loja de camisetas
+// personalizadas do Flavio e da Rosane (Contagem, MG).
 //
 // Mesmo padrão do TT Training: um único serviço Node/Express no Render Free
 // serve o frontend estático (../public) e uma API mínima:
 //   GET  /api/health   -> saúde do serviço
-//   GET  /api/config   -> número de WhatsApp da loja (variável WHATSAPP_NUMBER)
+//   GET  /api/config   -> número de WhatsApp da MYS (variável WHATSAPP_NUMBER)
 //   POST /api/pedidos  -> registra o pedido enviado (nome, WhatsApp, resumo)
 //
 // Custo zero até o primeiro cliente: sem banco pago. O registro de pedidos vai
@@ -20,7 +21,7 @@ const PUBLIC_DIR = path.join(__dirname, '..', 'public');
 const DATA_DIR = path.join(__dirname, 'data');
 const PEDIDOS_FILE = path.join(DATA_DIR, 'pedidos.jsonl');
 
-// Número de WhatsApp da loja, só dígitos com DDI+DDD (ex.: 5531999999999).
+// Número de WhatsApp da MYS Estamparia, só dígitos com DDI+DDD (ex.: 5531999999999).
 // Ainda não definido: enquanto a variável não existir, o frontend avisa que o
 // fechamento pelo WhatsApp está sendo configurado. Nunca inventar número real.
 const WHATSAPP_NUMBER = (process.env.WHATSAPP_NUMBER || '').replace(/\D/g, '');
@@ -29,7 +30,7 @@ const app = express();
 app.use(express.json({ limit: '256kb' }));
 
 app.get('/api/health', (req, res) => {
-  res.json({ ok: true, servico: 'loja-camisetas', whatsappConfigurado: Boolean(WHATSAPP_NUMBER) });
+  res.json({ ok: true, servico: 'mys-estamparia', whatsappConfigurado: Boolean(WHATSAPP_NUMBER) });
 });
 
 app.get('/api/config', (req, res) => {
@@ -66,5 +67,5 @@ app.use((req, res) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`Loja de camisetas no ar na porta ${PORT} (WhatsApp ${WHATSAPP_NUMBER ? 'configurado' : 'NÃO configurado — defina WHATSAPP_NUMBER'})`);
+  console.log(`MYS Estamparia no ar na porta ${PORT} (WhatsApp ${WHATSAPP_NUMBER ? 'configurado' : 'NÃO configurado — defina WHATSAPP_NUMBER'})`);
 });
