@@ -1,6 +1,6 @@
-# MYS Estamparia — Make Your Self
+# MYS Estampa — Make Your Self
 
-Loja online da MYS Estamparia, fábrica de camisetas do Flavio e da Rosane
+Loja online da MYS Estampa, fábrica de camisetas do Flavio e da Rosane
 (Contagem, MG). MYS = Make Your Self: o cliente monta a própria camiseta no
 Estúdio de Criação ou envia a arte pronta. Catálogo com
 preços, configurador de pedido em grupo (modelo, cor, estampa com upload da
@@ -39,9 +39,9 @@ deploy/
     styles.css     azul-marinho/branco, verde só no WhatsApp, mobile-first
     app.js         catálogo, preços, configurador e mensagem de WhatsApp
     estudio.js     Estúdio de Criação (mockup frente/costas, assistente, PNG)
-    logo-mys-clara.svg / logo-mys-escura.svg / favicon.svg
-                  logo MYS (monograma + MAKE YOUR SELF); clara p/ fundo
-                  escuro (cabeçalho/rodapé), escura p/ fundo claro
+    logo-mys-estampa.png   logo oficial MYS Estampa (rodapé/OG)
+    logo-mys-simbolo.png   monograma MYS (cabeçalho)
+    favicon.png            monograma MYS (ícone da aba)
   DEPLOY.md        passo a passo para colocar no ar no Render (grátis)
 ```
 
@@ -61,5 +61,5 @@ que o WhatsApp está sendo configurado. Nunca coloque número inventado.
 
 | Variável | Obrigatória | Descrição |
 |---|---|---|
-| `WHATSAPP_NUMBER` | Sim, para vender | WhatsApp da MYS Estamparia, só dígitos com DDI+DDD (ex.: `5531999999999`) |
+| `WHATSAPP_NUMBER` | Sim, para vender | WhatsApp da MYS Estampa, só dígitos com DDI+DDD (ex.: `5531999999999`) |
 | `PORT` | Não | Porta do servidor (o Render define sozinho) |
