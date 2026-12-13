@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Camisetas Personalizadas Direto da Fábrica — a partir de 10 peças</title>
-<meta name="description" content="Camisetas personalizadas para times, empresas, eventos e homenagens. Direto da fábrica em Contagem, MG. Pedido mínimo de 10 peças, produção em 10 dias úteis, envio para todo o Brasil e frete grátis acima de R$ 499.">
+<meta name="description" content="Camisetas personalizadas para times, empresas, eventos e homenagens. Monte a sua no Estúdio de Criação ou envie sua arte pronta. Direto da fábrica em Contagem, MG. Pedido mínimo de 10 peças, produção em 10 dias úteis, envio para todo o Brasil e frete grátis acima de R$ 499.">
 <meta name="theme-color" content="#0a1f44">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a1f44'/%3E%3Cpath d='M22 14l-12 8 5 9 5-3v22h24V28l5 3 5-9-12-8a10 10 0 0 1-20 0z' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
@@ -17,6 +17,7 @@
     <span>Camisetas<strong>da Fábrica</strong></span>
   </a>
   <nav class="menu" aria-label="Seções da loja">
+    <a href="#estudio" class="menu-destaque">Estúdio de criação</a>
     <a href="#catalogo">Modelos e preços</a>
     <a href="#montar">Montar pedido</a>
     <a href="#medidas">Medidas</a>
@@ -42,9 +43,10 @@
         <li><strong>Frete grátis</strong><span>em pedidos acima de R$ 499</span></li>
       </ul>
       <div class="hero-acoes">
-        <a class="btn btn-primario" href="#montar">Montar meu pedido</a>
-        <a class="btn btn-claro" href="#catalogo">Ver modelos e preços</a>
+        <a class="btn btn-primario" href="#estudio">Monte sua camiseta no Estúdio</a>
+        <a class="btn btn-claro" href="#montar">Já tenho minha arte pronta</a>
       </div>
+      <p class="hero-nota">Dois caminhos, você escolhe: monte a peça no nosso Estúdio de Criação, com prévia na hora, ou envie a arte/foto pronta do jeito que você já fez. Nenhum dos dois é obrigatório.</p>
       <p class="hero-nota">Preço de fábrica, sem mensalidade de plataforma embutida. Desconto por volume: 20+ e 50+ peças pagam menos por unidade.</p>
     </div>
     <div class="hero-arte" aria-hidden="true">
@@ -64,6 +66,27 @@
         <rect x="158" y="282" width="104" height="12" rx="6" fill="#0a1f44" opacity="0.85"/>
         <rect x="178" y="304" width="64" height="10" rx="5" fill="#0a1f44" opacity="0.45"/>
       </svg>
+    </div>
+  </section>
+
+  <!-- DOIS CAMINHOS: ESTÚDIO OU ARTE PRONTA -->
+  <section class="secao destaque-estudio" id="caminhos">
+    <p class="selo selo-azul">Novo · Estúdio de Criação</p>
+    <h2>Monte sua camiseta do seu jeito</h2>
+    <p class="secao-sub">Escolha o caminho que combina com você. Os dois terminam do mesmo jeito: preço na hora, resumo pronto e fechamento pelo WhatsApp.</p>
+    <div class="caminhos">
+      <article class="caminho caminho-estudio">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3L4 6l2 4 2-1v11h8V9l2 1 2-4-5-3a3 3 0 0 1-6 0z"/><path d="M12 11v5M9.5 13.5h5"/></svg>
+        <h3>Montar no Estúdio</h3>
+        <p>Envie sua logo, posicione na frente e nas costas arrastando com o dedo, adicione nome, número e frase, escolha gola, tecido e técnica — estampada, sublimada ou DTF — e veja o mockup na hora. Sem ideia? O assistente monta uma proposta a partir das suas instruções.</p>
+        <a class="btn btn-primario" href="#estudio">Abrir o Estúdio de Criação</a>
+      </article>
+      <article class="caminho">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.8"/><path d="M21 16l-5-5-9 9"/></svg>
+        <h3>Já tenho minha arte/foto pronta</h3>
+        <p>Já fez a arte ou tem a foto da camisa do jeito que quer, fora do aplicativo? Envie direto no pedido, sem passar pelo estúdio. A gente confere o arquivo e só produz depois da sua aprovação.</p>
+        <a class="btn btn-claro" href="#montar">Enviar minha arte pronta</a>
+      </article>
     </div>
   </section>
 
@@ -132,6 +155,124 @@
     <p class="nota-precos">Modelos com faixa de preço variam conforme tecido, cor e tamanho da estampa; o valor final é confirmado no WhatsApp antes de qualquer pagamento. Nada é produzido sem a sua aprovação da arte.</p>
   </section>
 
+  <!-- ESTÚDIO DE CRIAÇÃO -->
+  <section class="secao secao-estudio" id="estudio">
+    <p class="selo selo-azul">Estúdio de Criação</p>
+    <h2>Monte sua camiseta aqui</h2>
+    <p class="secao-sub">Posicione sua logo na frente e nas costas, adicione nome, número e frase, escolha gola, tecido e técnica, e baixe o mockup. Já tem a arte ou a foto da peça pronta, feita fora daqui? <a href="#montar"><strong>Envie direto no pedido</strong></a> — o estúdio é um caminho a mais, não uma obrigação.</p>
+
+    <div class="estudio">
+      <div class="estudio-palco" id="est-palco-wrap">
+        <div class="est-lados" role="tablist" aria-label="Lado da peça">
+          <button type="button" data-lado="frente" class="ativo" role="tab" aria-selected="true">Frente</button>
+          <button type="button" data-lado="costas" role="tab" aria-selected="false">Costas</button>
+        </div>
+        <div id="est-palco" aria-live="polite"></div>
+        <p class="previa-legenda"><span id="est-lado-rotulo">Frente da peça</span> · arraste os itens com o dedo ou o mouse. Mockup ilustrativo: a arte final é conferida e aprovada com você no WhatsApp antes de produzir.</p>
+        <label class="est-guias"><input type="checkbox" id="est-guias" checked> Mostrar área de impressão</label>
+        <div class="est-acoes-palco">
+          <button class="btn btn-claro" type="button" id="est-exportar">Baixar mockup (frente + costas)</button>
+        </div>
+        <p class="dica" id="est-exportar-nota" hidden></p>
+      </div>
+
+      <div class="estudio-controles">
+        <fieldset class="est-assistente">
+          <legend><span class="etapa">A</span> Assistente de montagem</legend>
+          <p class="dica" style="margin-top:0">Conte o que você quer e a ferramenta monta uma proposta completa para você ajustar. É o assistente da própria loja, sem custo.</p>
+          <p class="est-rotulo">É para quê?</p>
+          <div class="est-chips" id="est-assistente-ocasiao">
+            <button type="button" data-valor="time" class="ativa">Time</button>
+            <button type="button" data-valor="empresa">Empresa</button>
+            <button type="button" data-valor="evento">Evento</button>
+            <button type="button" data-valor="homenagem">Homenagem</button>
+            <button type="button" data-valor="frase">Frase/estampa</button>
+          </div>
+          <div class="campos-duplos">
+            <label class="campo"><span>Texto principal</span><input type="text" id="est-assistente-texto" placeholder="Ex.: nome do time, empresa ou frase"></label>
+            <label class="campo"><span>Texto das costas (opcional)</span><input type="text" id="est-assistente-texto2" placeholder="Ex.: nome, data ou frase"></label>
+          </div>
+          <p class="est-rotulo">Estilo</p>
+          <div class="est-chips" id="est-assistente-estilo">
+            <button type="button" data-valor="chamativo" class="ativa">Chamativo</button>
+            <button type="button" data-valor="classico">Clássico</button>
+            <button type="button" data-valor="minimalista">Minimalista</button>
+          </div>
+          <label class="est-check"><input type="checkbox" id="est-assistente-logo"> Tenho logo/foto para enviar</label>
+          <button class="btn btn-primario" type="button" id="est-assistente-montar">Montar minha proposta</button>
+          <div class="est-resultado" id="est-assistente-resultado" hidden></div>
+        </fieldset>
+
+        <fieldset>
+          <legend><span class="etapa">1</span> Tecido, gola, técnica e cor</legend>
+          <label class="campo"><span>Modelo / tecido</span><select id="est-modelo"></select></label>
+          <p class="est-rotulo">Tipo de gola</p>
+          <div class="est-opcoes" id="est-golas"></div>
+          <p class="est-rotulo">Técnica</p>
+          <div class="est-opcoes" id="est-tecnicas"></div>
+          <p class="est-aviso" id="est-aviso-tecnica" hidden></p>
+          <p class="est-rotulo">Cor da peça</p>
+          <div class="cores" id="est-cores"></div>
+        </fieldset>
+
+        <fieldset>
+          <legend><span class="etapa">2</span> Sua arte e textos</legend>
+          <div class="est-presets">
+            <span>Começar rápido:</span>
+            <button type="button" class="est-chip" data-preset="time">Time: nome + número</button>
+            <button type="button" class="est-chip" data-preset="empresa">Empresa: logo + costas</button>
+            <button type="button" class="est-chip" data-preset="frase">Frase no centro</button>
+          </div>
+          <button class="upload" type="button" id="est-arte-botao" style="width:100%;text-align:left;font:inherit">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0l-4 4m4-4l4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+            <span><strong>Enviar minha arte ou logomarca</strong><small>PNG, JPG ou SVG. Entra no lado que está aberto (frente ou costas) e você arrasta para onde quiser.</small></span>
+          </button>
+          <input type="file" id="est-arte-input" accept="image/png,image/jpeg,image/svg+xml,image/webp" hidden>
+          <p class="est-rotulo">Posições prontas (para o item selecionado)</p>
+          <div class="est-chips" id="est-posicoes"></div>
+
+          <div class="est-texto-form">
+            <label class="campo"><span>Adicionar texto (nome, número, frase)</span>
+              <textarea id="est-texto-input" rows="2" placeholder="Ex.: SILVA&#10;10"></textarea></label>
+            <div class="campos-duplos">
+              <label class="campo"><span>Fonte</span><select id="est-texto-fonte"></select></label>
+              <label class="campo"><span>Cor do texto</span><input type="color" id="est-texto-cor" value="#14213d"></label>
+            </div>
+            <label class="campo"><span>Tamanho</span><input type="range" id="est-texto-tamanho" min="16" max="150" value="48"></label>
+            <div class="est-checks">
+              <label class="est-check"><input type="checkbox" id="est-texto-negrito" checked> Negrito</label>
+              <label class="est-check"><input type="checkbox" id="est-texto-contorno"> Contorno</label>
+            </div>
+            <button class="btn btn-primario" type="button" id="est-texto-adicionar">Adicionar texto neste lado</button>
+          </div>
+
+          <div class="est-item" id="est-item-controles" hidden>
+            <p class="est-rotulo">Item selecionado: <strong id="est-item-nome"></strong></p>
+            <label class="campo"><span>Tamanho</span><input type="range" id="est-item-tamanho" min="14" max="380" value="100"></label>
+            <label class="campo"><span>Girar</span><input type="range" id="est-item-rotacao" min="-180" max="180" value="0"></label>
+            <div class="est-item-botoes">
+              <button type="button" class="est-chip" id="est-item-centralizar">Centralizar</button>
+              <button type="button" class="est-chip" id="est-item-duplicar">Duplicar</button>
+              <button type="button" class="est-chip" id="est-item-frente">Trazer para frente</button>
+              <button type="button" class="est-chip" id="est-remover-fundo">Remover fundo branco</button>
+              <button type="button" class="est-chip est-chip-perigo" id="est-item-excluir">Excluir</button>
+            </div>
+            <p class="dica">Dica: toque num item no desenho para selecionar. O círculo azul redimensiona e o círculo escuro gira.</p>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend><span class="etapa">3</span> Preço e fechamento</legend>
+          <label class="campo"><span>Quantidade estimada (peças)</span>
+            <input type="number" id="est-quantidade" min="10" max="999" value="20" inputmode="numeric"></label>
+          <p class="est-preco" id="est-preco"></p>
+          <button class="btn btn-whats btn-fechar" type="button" id="est-fechar">Fechar pedido com esse mockup</button>
+          <p class="dica">Você cai no passo de tamanhos e quantidades com tudo já preenchido. No WhatsApp, anexe a imagem do mockup e a arte original em boa qualidade.</p>
+        </fieldset>
+      </div>
+    </div>
+  </section>
+
   <!-- CONFIGURADOR -->
   <section class="secao secao-config" id="montar">
     <h2>Monte seu pedido</h2>
@@ -161,16 +302,27 @@
             <label><input type="radio" name="estampa" value="lisa"> Lisa, sem estampa</label>
           </div>
           <div id="bloco-arte">
-            <label class="upload" for="cfg-arte">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0l-4 4m4-4l4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
-              <span><strong>Enviar minha arte ou mockup</strong><small>PNG, JPG ou foto da ideia. A prévia aparece na camiseta ao lado.</small></span>
-            </label>
-            <input type="file" id="cfg-arte" accept="image/*" hidden>
-            <div class="arte-info" id="arte-info" hidden>
-              <span id="arte-nome"></span>
-              <button type="button" id="arte-remover">Remover</button>
+            <div class="dois-caminhos">
+              <div class="caminho-mini">
+                <strong>Já tenho minha arte/foto pronta</strong>
+                <p>Envie aqui a arte ou a foto da peça do jeito que você quer, feita fora do aplicativo. Segue direto para o pedido.</p>
+                <label class="upload" for="cfg-arte">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0l-4 4m4-4l4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+                  <span><strong>Enviar arte/foto pronta</strong><small>PNG, JPG ou foto da peça. A prévia aparece na camiseta ao lado.</small></span>
+                </label>
+                <input type="file" id="cfg-arte" accept="image/*" hidden>
+                <div class="arte-info" id="arte-info" hidden>
+                  <span id="arte-nome"></span>
+                  <button type="button" id="arte-remover">Remover</button>
+                </div>
+              </div>
+              <div class="caminho-mini">
+                <strong>Quero montar na loja</strong>
+                <p>Use o Estúdio de Criação: posicione a logo na frente e nas costas, adicione nome, número e frase, escolha gola, tecido e técnica, e baixe o mockup.</p>
+                <a class="btn btn-primario" href="#estudio">Abrir o Estúdio de Criação</a>
+              </div>
             </div>
-            <p class="dica">Não tem arte pronta? Sem problema: feche o pedido e mande a ideia no WhatsApp. A gente ajuda a montar e só produz depois da sua aprovação.</p>
+            <p class="dica">Não tem arte pronta e não quer montar agora? Sem problema: feche o pedido e mande a ideia no WhatsApp. A gente ajuda a montar e só produz depois da sua aprovação.</p>
           </div>
         </fieldset>
 
@@ -307,7 +459,7 @@
       </details>
       <details>
         <summary>Preciso ter a arte pronta?</summary>
-        <p>Não. Se tiver, envie aqui na página e veja a prévia na camiseta. Se não tiver, mande a ideia, a frase ou a foto no WhatsApp que a gente ajuda a montar. A produção só começa depois da sua aprovação.</p>
+        <p>Não. Você escolhe o caminho: se já tem a arte ou a foto da peça pronta, envie direto no pedido. Se não tem, monte no nosso Estúdio de Criação aqui na loja — logo na frente e nas costas, nome, número, frase, gola, tecido e técnica, com mockup na hora. E se preferir, mande só a ideia no WhatsApp que a gente ajuda. A produção só começa depois da sua aprovação.</p>
       </details>
       <details>
         <summary>Quanto custa o frete?</summary>
@@ -326,8 +478,11 @@
 
   <section class="chamada-final">
     <h2>Seu grupo merece uma camiseta de verdade</h2>
-    <p>Monte o pedido em 1 minuto, veja o preço na hora e feche pelo WhatsApp. Direto da fábrica, a partir de 10 peças.</p>
-    <a class="btn btn-primario" href="#montar">Montar meu pedido agora</a>
+    <p>Monte sua camiseta no Estúdio ou envie sua arte pronta, veja o preço na hora e feche pelo WhatsApp. Direto da fábrica, a partir de 10 peças.</p>
+    <div class="hero-acoes" style="justify-content:center">
+      <a class="btn btn-primario" href="#estudio">Monte sua camiseta no Estúdio</a>
+      <a class="btn btn-claro" href="#montar">Já tenho minha arte pronta</a>
+    </div>
   </section>
 </main>
 
@@ -342,5 +497,6 @@
 </div>
 
 <script src="app.js"></script>
+<script src="estudio.js"></script>
 </body>
 </html>
