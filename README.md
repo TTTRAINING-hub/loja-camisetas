@@ -1,6 +1,8 @@
-# Loja de Camisetas Personalizadas — direto da fábrica
+# MYS Estamparia — Make Your Self
 
-Loja online da fábrica de camisetas do Flavio (Contagem, MG): catálogo com
+Loja online da MYS Estamparia, fábrica de camisetas do Flavio e da Rosane
+(Contagem, MG). MYS = Make Your Self: o cliente monta a própria camiseta no
+Estúdio de Criação ou envia a arte pronta. Catálogo com
 preços, configurador de pedido em grupo (modelo, cor, estampa com upload da
 arte e prévia, grade de tamanhos, frete estimado por CEP) e fechamento pelo
 WhatsApp com o resumo completo do pedido.
@@ -45,7 +47,7 @@ deploy/
 ```bash
 cd server
 npm install
-WHATSAPP_NUMBER=5531999999999 npm start   # use o número real da loja
+WHATSAPP_NUMBER=5531999999999 npm start   # use o número real da MYS
 # abra http://localhost:3000
 ```
 
@@ -56,5 +58,5 @@ que o WhatsApp está sendo configurado. Nunca coloque número inventado.
 
 | Variável | Obrigatória | Descrição |
 |---|---|---|
-| `WHATSAPP_NUMBER` | Sim, para vender | WhatsApp da loja, só dígitos com DDI+DDD (ex.: `5531999999999`) |
+| `WHATSAPP_NUMBER` | Sim, para vender | WhatsApp da MYS Estamparia, só dígitos com DDI+DDD (ex.: `5531999999999`) |
 | `PORT` | Não | Porta do servidor (o Render define sozinho) |
