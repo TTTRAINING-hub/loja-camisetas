@@ -39,6 +39,9 @@ deploy/
     styles.css     azul-marinho/branco, verde só no WhatsApp, mobile-first
     app.js         catálogo, preços, configurador e mensagem de WhatsApp
     estudio.js     Estúdio de Criação (mockup frente/costas, assistente, PNG)
+    logo-mys-clara.svg / logo-mys-escura.svg / favicon.svg
+                  logo MYS (monograma + MAKE YOUR SELF); clara p/ fundo
+                  escuro (cabeçalho/rodapé), escura p/ fundo claro
   DEPLOY.md        passo a passo para colocar no ar no Render (grátis)
 ```
 
