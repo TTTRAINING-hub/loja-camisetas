@@ -40,7 +40,7 @@ h2::after{content:"";display:block;width:56px;height:5px;border-radius:99px;back
 .view{display:none}
 .view.ativa{display:block;animation:view-entra .38s cubic-bezier(.22,.9,.3,1) both}
 @keyframes view-entra{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-@media(prefers-reduced-motion:reduce){.view.ativa{animation:none}.flip{transition:none}}
+@media(prefers-reduced-motion:reduce){.view.ativa{animation:none}}
 
 /* ---------- Topo fixo ---------- */
 .topo{
@@ -401,11 +401,6 @@ tbody td:first-child{font-weight:900;color:var(--laranja)}
   width:min(330px,68%);height:34px;border-radius:50%;
   background:radial-gradient(ellipse at center,rgba(0,0,0,.55) 0%,rgba(0,0,0,0) 68%);
   filter:blur(5px);pointer-events:none}
-.flip{display:grid;transform-style:preserve-3d;
-  transition:transform .8s cubic-bezier(.35,.15,.2,1);will-change:transform}
-.flip.virado{transform:rotateY(180deg)}
-.face{grid-area:1/1;backface-visibility:hidden;-webkit-backface-visibility:hidden}
-.face-costas{transform:rotateY(180deg)}
 #est-palco svg{width:min(480px,92vw);height:auto;display:block;
   filter:drop-shadow(0 26px 30px rgba(0,0,0,.45))}
 .estudio-palco .previa-legenda{color:#d3e2fb;max-width:30rem;margin:.4rem auto 0}
@@ -972,9 +967,6 @@ label.est-acao-principal:active{transform:scale(.98)}
 
 /* Arrasto da arte com o dedo: a pagina nao rouba o gesto e a face
    escondida do giro nao captura o toque. */
-#est-palco svg{touch-action:none;-webkit-user-select:none;user-select:none}
-.flip:not(.virado) .face-costas{pointer-events:none}
-.flip.virado .face-frente{pointer-events:none}
 
 /* Input de arquivo invisível de verdade (label abre o seletor). */
 .input-arquivo-oculto{position:absolute!important;width:1px!important;height:1px!important;
@@ -1025,3 +1017,27 @@ label.est-acao-principal:active{transform:scale(.98)}
 .ia-entrada-tela .ia-anexo{width:54px;height:54px}
 .ia-entrada-tela .ia-enviar{min-height:54px}
 body.ia-aberto{overflow:hidden}
+
+/* =====================================================================
+   Estúdio reconstruído 14/12 (canvas, padrão Printful/Pacdora):
+   canvas central, toolbar curta Arte/Texto/IA, cores embaixo.
+   ===================================================================== */
+#est-palco{display:grid;place-items:center;padding:0}
+#est-palco::after{display:none}
+#est-canvas{width:min(480px,100%);height:auto;display:block;touch-action:none;
+  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;
+  filter:drop-shadow(0 22px 26px rgba(76,29,149,.20))}
+@media(max-width:959px){#est-canvas{width:min(400px,100%)}}
+.est-dica-canvas{color:var(--texto-2);font-size:.9rem;text-align:center;margin:.35rem 0 0}
+.est-dica-canvas #est-lado-rotulo{color:#2e1065;font-weight:850}
+.est-toolbar{display:grid;grid-template-columns:1fr 1fr 1.35fr;gap:.55rem;margin-top:.7rem}
+.est-ferramenta{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.3rem;
+  min-height:64px;padding:.55rem .3rem;border-radius:18px;border:2px solid var(--linha);
+  background:#fff;color:#2e1065;font:inherit;font-weight:850;font-size:.95rem;cursor:pointer;
+  text-align:center;line-height:1.15;-webkit-tap-highlight-color:transparent}
+.est-ferramenta svg{width:24px;height:24px;flex:none}
+.est-ferramenta:active{transform:scale(.97)}
+.est-ferramenta-arte{background:var(--grad-laranja);border-color:transparent;color:#fff;
+  box-shadow:0 12px 24px -12px rgba(255,122,26,.9)}
+.est-ferramenta-ia{border-color:#8b5cf6;color:#6d28d9;background:#faf8ff}
+.ia-mini img{height:58px;width:auto;max-width:54px;display:block}
