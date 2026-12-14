@@ -1218,14 +1218,63 @@ if (typeof document !== 'undefined' && window.Loja) {
      arquivo nativo do celular. Clique programático em input escondido
      não abria nada no aparelho do Flavio (teste real 14/12). */
   const inputArte = $('#est-arte-input');
+
+  /* Preview compacto: ao rolar a tela do Estúdio ou abrir o chat, o
+     cartão fixo da camisa encolhe pra uma faixa no topo (camisa pequena
+     + cores finas) e libera a tela pro chat/controles. Voltando pro
+     topo, expande de novo. Sem isso o cartão ocupava quase a tela
+     inteira e escondia o campo do chat (teste real 14/12). */
+  const palcoWrap = document.getElementById('est-palco-wrap');
+  const viewEstudio = document.querySelector('.view[data-view="estudio"]');
+  let chatAberto = false;
+  function ajustarPreviewCompacto() {
+    if (!palcoWrap) return;
+    const rolagem = Math.max(
+      viewEstudio ? viewEstudio.scrollTop : 0,
+      window.scrollY || 0
+    );
+    const compactoAtual = palcoWrap.classList.contains('compacto');
+    /* histerese: encolhe depois de 140px, só expande perto do topo */
+    const deveCompactar = chatAberto || rolagem > (compactoAtual ? 60 : 140);
+    palcoWrap.classList.toggle('compacto', deveCompactar);
+  }
+  if (viewEstudio) viewEstudio.addEventListener('scroll', ajustarPreviewCompacto, { passive: true });
+  window.addEventListener('scroll', ajustarPreviewCompacto, { passive: true });
+  function mostrarCampoChat() {
+    const campo = $('#ia-input');
+    if (campo) campo.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
   const btnFalarIA = $('#est-falar-ia');
   if (btnFalarIA) btnFalarIA.addEventListener('click', () => {
     const campo = $('#ia-input');
+    chatAberto = true;
+    ajustarPreviewCompacto(); /* encolhe antes de rolar: nada por cima do campo */
     if (campo) {
       campo.focus(); /* sincrono no toque: abre o teclado no celular */
-      setTimeout(() => campo.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
+      /* espera a faixa encolher e o teclado abrir, aí centraliza o campo */
+      setTimeout(mostrarCampoChat, 350);
+      setTimeout(mostrarCampoChat, 700);
     }
   });
+  const campoIA = $('#ia-input');
+  if (campoIA) {
+    campoIA.addEventListener('focus', () => {
+      chatAberto = true;
+      ajustarPreviewCompacto();
+      setTimeout(mostrarCampoChat, 350);
+    });
+    campoIA.addEventListener('blur', () => {
+      chatAberto = false;
+      ajustarPreviewCompacto();
+    });
+  }
+  /* teclado abrindo/fechando muda a altura visível: recentraliza o campo */
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', () => {
+      if (chatAberto && document.activeElement === campoIA) mostrarCampoChat();
+    });
+  }
   inputArte.addEventListener('change', () => {
     const arquivos = inputArte.files;
     inputArte.value = '';
