@@ -10,6 +10,11 @@
 <meta property="og:type" content="website">
 <meta property="og:image" content="logo-mys-estampa.png">
 <meta name="theme-color" content="#0a1f44">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MYS Estampa">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="logo-mys-simbolo.png">
 <link rel="stylesheet" href="styles.css">
@@ -28,6 +33,10 @@
     <a href="#medidas">Medidas</a>
     <a href="#duvidas">Dúvidas</a>
   </nav>
+  <button class="btn btn-instalar" id="btn-instalar-topo" type="button" onclick="instalarApp()" aria-label="Baixar o app da MYS Estampa">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v10.6m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span class="btn-instalar-texto">Baixar o app</span>
+  </button>
   <a class="btn btn-whats btn-topo" href="#montar">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.3z"/></svg>
     Pedir pelo WhatsApp
@@ -496,6 +505,10 @@
   <p>Produção própria em Contagem, MG · envio para todo o Brasil</p>
   <p>Negócio de família, do Flavio e da Rosane: você monta, a gente produz.</p>
   <p>Pedido mínimo de 10 peças · produção em 10 dias úteis · frete grátis acima de R$ 499 · pagamento no Pix</p>
+  <button class="btn btn-instalar-rodape" id="btn-instalar-rodape" type="button" onclick="instalarApp()">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v10.6m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    Baixar o app da MYS Estampa
+  </button>
 </footer>
 
 <div class="barra-mobile" id="barra-mobile" hidden>
