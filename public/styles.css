@@ -256,3 +256,20 @@ tbody td:first-child{font-weight:800;color:var(--marinho)}
 .est-preco{font-size:1.02rem;color:var(--texto);margin:.9rem 0}
 .est-preco strong{color:var(--marinho)}
 .est-preco small{color:var(--texto-2)}
+
+/* PWA: baixar o app */
+.btn-instalar{margin-left:auto;padding:.55rem .95rem;font-size:.92rem;background:rgba(255,255,255,.12);color:#fff;border:1.5px solid rgba(255,255,255,.45)}
+.btn-instalar:hover{background:rgba(255,255,255,.22)}
+.btn-instalar svg{width:18px;height:18px}
+@media(max-width:640px){.btn-instalar-texto{display:none}.btn-instalar{padding:.55rem .7rem}}
+@media(min-width:860px){.btn-instalar{margin-left:0}}
+.btn-instalar-rodape{justify-self:center;margin-top:.9rem;padding:.7rem 1.4rem;font-size:.95rem;background:rgba(255,255,255,.1);color:#fff;border:1.5px solid rgba(255,255,255,.4)}
+.btn-instalar-rodape:hover{background:rgba(255,255,255,.2)}
+.btn-instalar-rodape svg{width:18px;height:18px}
+body.app-instalado .btn-instalar,body.app-instalado .btn-instalar-rodape{display:none}
+.instalar-fundo{position:fixed;inset:0;z-index:80;background:rgba(7,22,51,.62);display:flex;align-items:center;justify-content:center;padding:1.25rem}
+.instalar-caixa{background:#fff;border-radius:var(--raio);max-width:26rem;width:100%;padding:1.6rem;box-shadow:var(--sombra)}
+.instalar-caixa h3{margin-bottom:.6rem}
+.instalar-caixa p{color:var(--texto-2);margin-bottom:.8rem}
+.instalar-caixa .btn{width:100%}
+.btn-instalar + .btn-topo{margin-left:0}
