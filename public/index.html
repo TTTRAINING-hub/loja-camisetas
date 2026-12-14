@@ -17,7 +17,7 @@
 <meta name="apple-mobile-web-app-title" content="MYS Estampa">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="logo-mys-simbolo.png">
-<link rel="stylesheet" href="styles.css?v=7">
+<link rel="stylesheet" href="styles.css?v=8">
 </head>
 <body>
 
@@ -251,20 +251,33 @@
     <div class="estudio">
       <div class="estudio-palco" id="est-palco-wrap">
         <div class="est-palco-topo">
-        <div class="est-lados" role="tablist" aria-label="Lado da peça">
-          <button type="button" data-lado="frente" class="ativo" role="tab" aria-selected="true">Frente</button>
-          <button type="button" data-lado="costas" role="tab" aria-selected="false">Costas</button>
-        </div>
-        <button type="button" id="est-virar" class="est-virar" aria-label="Virar a camisa para ver o outro lado">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v4h-4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          Virar a camisa
-        </button>
-        </div>
-        <div id="est-palco" aria-live="polite">
-          <div class="flip" id="est-flip">
-            <div class="face face-frente"></div>
-            <div class="face face-costas"></div>
+          <div class="est-lados" role="tablist" aria-label="Lado da peça">
+            <button type="button" data-lado="frente" class="ativo" role="tab" aria-selected="true">Frente</button>
+            <button type="button" data-lado="costas" role="tab" aria-selected="false">Costas</button>
           </div>
+          <button type="button" id="est-virar" class="est-virar" aria-label="Virar a camisa para ver o outro lado">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v4h-4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Virar
+          </button>
+        </div>
+        <div id="est-palco">
+          <canvas id="est-canvas" width="900" height="960" role="img" aria-label="Camiseta frente, sem estampa ainda"></canvas>
+        </div>
+        <p class="est-dica-canvas" id="est-dica"><span id="est-lado-rotulo">Frente da camiseta</span> · toque numa arte ou texto pra selecionar, arraste pra mover, pinça pra tamanho.</p>
+        <div class="est-toolbar" role="toolbar" aria-label="Ferramentas do estúdio">
+          <label class="est-ferramenta est-ferramenta-arte" for="est-arte-input" id="est-enviar-estampa-topo">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0l-4 4m4-4l4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>Enviar arte</span>
+          </label>
+          <input class="input-arquivo-oculto" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0 0 0 0);pointer-events:none" type="file" id="est-arte-input" accept="image/png,image/jpeg,image/svg+xml,image/webp" multiple>
+          <button class="est-ferramenta" type="button" id="est-abrir-texto">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6V4h14v2M12 4v16m-3 0h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>Texto</span>
+          </button>
+          <button class="est-ferramenta est-ferramenta-ia" type="button" id="est-falar-ia">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H4l2.3-2.9A8 8 0 1 1 21 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+            <span>Falar com a IA pra montar pra mim</span>
+          </button>
         </div>
         <div class="est-cores-palco">
           <p class="est-cores-rotulo">Cor da camiseta: <strong id="est-cor-nome">Branco</strong></p>
@@ -280,29 +293,27 @@
           <p class="est-aviso" id="est-aviso-tecnica" hidden></p>
           <p class="dica tecnica-explica"><strong>Não sabe qual escolher?</strong> Estampada (silk) é a tinta direto no tecido, ótima para desenhos simples. Sublimada faz a arte entrar no tecido e não racha, ideal para camisa clara e esportiva. Impressão digital (DTF) imprime desenhos bem coloridos e detalhados. Na dúvida, deixe como está: a gente confirma a melhor opção com você no WhatsApp.</p>
         </details>
-        <p class="previa-legenda"><span id="est-lado-rotulo">Frente da peça</span> · arraste os itens com o dedo ou o mouse. Mockup ilustrativo: a arte final é conferida e aprovada com você no WhatsApp antes de produzir.</p>
         <label class="est-guias"><input type="checkbox" id="est-guias" checked> Mostrar área de impressão</label>
-        <div class="est-acoes-topo">
-          <label class="btn btn-primario btn-grande est-acao-principal" for="est-arte-input" id="est-enviar-estampa-topo">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0l-4 4m4-4l4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            Enviar minha estampa
-          </label>
-          <input class="input-arquivo-oculto" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0 0 0 0);pointer-events:none" type="file" id="est-arte-input" accept="image/png,image/jpeg,image/svg+xml,image/webp" multiple>
-          <button class="btn btn-ia btn-grande est-acao-principal" type="button" id="est-falar-ia">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H4l2.3-2.9A8 8 0 1 1 21 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
-            Falar com a IA pra montar pra mim
-          </button>
-        </div>
       </div>
 
       <div class="estudio-controles">
-
-
-
-        <button class="btn btn-ia btn-grande" type="button" id="est-falar-ia-2">Falar com a IA pra montar pra mim</button>
+        <div class="est-item" id="est-item-controles" hidden>
+          <p class="est-rotulo">Selecionado: <strong id="est-item-nome"></strong></p>
+          <label class="campo"><span>Tamanho</span><input type="range" id="est-item-tamanho" min="14" max="380" value="100"></label>
+          <label class="campo"><span>Girar</span><input type="range" id="est-item-rotacao" min="-180" max="180" value="0"></label>
+          <div class="est-item-botoes">
+            <button type="button" class="est-chip" id="est-item-centralizar">Centralizar</button>
+            <button type="button" class="est-chip" id="est-item-duplicar">Duplicar</button>
+            <button type="button" class="est-chip" id="est-item-girar">Girar 15°</button>
+            <button type="button" class="est-chip" id="est-item-frente">Trazer pra frente</button>
+            <button type="button" class="est-chip" id="est-remover-fundo">Remover fundo branco</button>
+            <button type="button" class="est-chip est-chip-perigo" id="est-item-excluir">Excluir</button>
+          </div>
+          <p class="dica">Arraste com o dedo pra mover. Pinça com dois dedos muda o tamanho e gira. A bolinha roxa no canto redimensiona e a de cima gira.</p>
+        </div>
 
         <details class="est-detalhes est-detalhes-controles" id="est-detalhes-arte">
-          <summary><span class="etapa">1</span> Sua arte e textos (montar na mão)</summary>
+          <summary><span class="etapa">1</span> Texto e começar rápido</summary>
           <div class="est-presets">
             <span>Começar rápido:</span>
             <button type="button" class="est-chip" data-preset="time">Time: nome + número</button>
@@ -311,11 +322,10 @@
           </div>
           <label class="upload" for="est-arte-input" id="est-arte-botao" style="width:100%;text-align:left;font:inherit">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0l-4 4m4-4l4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
-            <span><strong>Enviar minha arte ou logomarca</strong><small>PNG, JPG ou SVG. Entra no lado que está aberto (frente ou costas) e você arrasta para onde quiser.</small></span>
+            <span><strong>Enviar minha arte ou logomarca</strong><small>PNG, JPG ou SVG. Entra no lado aberto (frente ou costas) e você arrasta pra onde quiser.</small></span>
           </label>
-          <p class="est-rotulo">Posições prontas (para o item selecionado)</p>
+          <p class="est-rotulo">Posição pronta (pro item selecionado)</p>
           <div class="est-chips" id="est-posicoes"></div>
-
           <div class="est-texto-form">
             <label class="campo"><span>Adicionar texto (nome, número, frase)</span>
               <textarea id="est-texto-input" rows="2" placeholder="Ex.: SILVA&#10;10"></textarea></label>
@@ -330,20 +340,6 @@
             </div>
             <button class="btn btn-primario" type="button" id="est-texto-adicionar">Adicionar texto neste lado</button>
           </div>
-
-          <div class="est-item" id="est-item-controles" hidden>
-            <p class="est-rotulo">Item selecionado: <strong id="est-item-nome"></strong></p>
-            <label class="campo"><span>Tamanho</span><input type="range" id="est-item-tamanho" min="14" max="380" value="100"></label>
-            <label class="campo"><span>Girar</span><input type="range" id="est-item-rotacao" min="-180" max="180" value="0"></label>
-            <div class="est-item-botoes">
-              <button type="button" class="est-chip" id="est-item-centralizar">Centralizar</button>
-              <button type="button" class="est-chip" id="est-item-duplicar">Duplicar</button>
-              <button type="button" class="est-chip" id="est-item-frente">Trazer para frente</button>
-              <button type="button" class="est-chip" id="est-remover-fundo">Remover fundo branco</button>
-              <button type="button" class="est-chip est-chip-perigo" id="est-item-excluir">Excluir</button>
-            </div>
-            <p class="dica">Dica: toque num item no desenho para selecionar. O círculo azul redimensiona e o círculo escuro gira.</p>
-          </div>
         </details>
 
         <fieldset>
@@ -352,10 +348,10 @@
             <input type="number" id="est-quantidade" min="10" max="999" value="20" inputmode="numeric"></label>
           <p class="est-preco" id="est-preco"></p>
           <button class="btn btn-primario btn-grande" type="button" id="est-baixar-artes">Baixar minhas artes pra enviar</button>
-          <p class="dica">Passo a passo pra fábrica imprimir do seu jeito: <strong>1)</strong> baixe suas artes aqui (arquivos originais + imagem da camiseta criada); <strong>2)</strong> feche o pedido pelo WhatsApp; <strong>3)</strong> na conversa, anexe o arquivo baixado.</p>
+          <p class="dica">Passo a passo pra fábrica imprimir do seu jeito: <strong>1)</strong> baixe suas artes aqui (cada elemento em arquivo separado + imagem da camiseta); <strong>2)</strong> feche o pedido pelo WhatsApp; <strong>3)</strong> na conversa, anexe o arquivo baixado.</p>
           <button class="btn btn-primario btn-grande" type="button" id="est-adicionar-carrinho">Colocar no carrinho</button>
           <button class="btn btn-whats btn-fechar" type="button" id="est-fechar">Fechar pedido com essa camisa</button>
-          <p class="dica">Você cai no passo de tamanhos e quantidades com tudo já preenchido. No WhatsApp, anexe a imagem da camisa e a arte original em boa qualidade.</p>
+          <p class="dica">Você cai no passo de tamanhos e quantidades com tudo já preenchido. Mockup ilustrativo: a arte final é conferida e aprovada com você no WhatsApp antes de produzir.</p>
         </fieldset>
 
         <div class="est-exportar-discreto">
@@ -364,7 +360,6 @@
         </div>
       </div>
     </div>
-  </section>
   </section>
 
   <section class="view" data-view="pedido">
@@ -621,7 +616,7 @@
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 4 7l2 3 2-1v11h8V9l2 1 2-3-5-3a3 3 0 0 1-6 0z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
   Ver a camisa
 </button>
-<script src="app.js?v=7"></script>
-<script src="estudio.js?v=7"></script>
+<script src="app.js?v=8"></script>
+<script src="estudio.js?v=8"></script>
 </body>
 </html>
