@@ -979,3 +979,13 @@ label.est-acao-principal:active{transform:scale(.98)}
 #est-palco svg{touch-action:none;-webkit-user-select:none;user-select:none}
 .flip:not(.virado) .face-costas{pointer-events:none}
 .flip.virado .face-frente{pointer-events:none}
+
+/* Correcoes teste real 14/12: input de arquivo invisivel de verdade,
+   preview fixo ao rolar no celular. */
+.input-arquivo-oculto{position:absolute!important;width:1px!important;height:1px!important;
+  opacity:0!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;
+  pointer-events:none!important;margin:0!important;padding:0!important;border:0!important}
+@media(max-width:959px){
+  .estudio-palco{position:sticky;top:6px;z-index:6;align-self:flex-start;width:100%}
+  .ia-entrada{scroll-margin-bottom:40dvh}
+}
