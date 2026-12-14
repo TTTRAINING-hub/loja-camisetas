@@ -750,58 +750,65 @@ if (typeof document !== 'undefined' && window.Loja) {
     return `<g data-item="${item.id}" transform="${rot}" style="cursor:move;touch-action:none">${corpo}${selecao}</g>`;
   }
 
+  /* Mockup fotográfico: foto real da peça lisa (ghost mannequin) tingida
+     na cor escolhida com blend multiply, para as dobras e a sombra do
+     tecido aparecerem por cima da cor e da arte. */
+  const MOCKUPS = {
+    careca: { frente: 'img/mockup-careca-frente.jpg', costas: 'img/mockup-careca-costas.jpg' },
+    polo: { frente: 'img/mockup-polo-frente.jpg', costas: 'img/mockup-polo-costas.jpg' },
+    regata: { frente: 'img/mockup-regata-frente.jpg', costas: 'img/mockup-regata-costas.jpg' },
+    'manga-longa': { frente: 'img/mockup-manga-longa-frente.jpg', costas: 'img/mockup-manga-longa-costas.jpg' },
+  };
+  const mockupCache = {};
+  function arquivoMockup(lado) {
+    const variante = variantePeca(est.modeloId);
+    const chave = est.gola === 'polo' || est.modeloId === 'piquet-polo' ? 'polo'
+      : variante === 'regata' ? 'regata'
+      : variante === 'manga-longa' ? 'manga-longa' : 'careca';
+    return MOCKUPS[chave][lado];
+  }
+  function hrefMockup(lado) {
+    const arq = arquivoMockup(lado);
+    return mockupCache[arq] || arq;
+  }
+  function hrefMascara(lado) {
+    const arq = arquivoMockup(lado).replace('.jpg', '-mascara.png');
+    return mockupCache[arq] || arq;
+  }
+  /* Pré-carrega as fotos como dataURL para a exportação do mockup
+     funcionar (SVG em data URI não busca imagem externa). */
+  if (typeof fetch === 'function' && typeof FileReader === 'function') {
+    Object.values(MOCKUPS).forEach((par) => Object.values(par).flatMap((arq) => [arq, arq.replace('.jpg', '-mascara.png')]).forEach((arq) => {
+      fetch(arq).then((r) => r.blob()).then((b) => {
+        const fr = new FileReader();
+        fr.onload = () => { mockupCache[arq] = fr.result; };
+        fr.readAsDataURL(b);
+      }).catch(() => {});
+    }));
+  }
+
   function svgPeca(lado, paraExportar) {
     const variante = variantePeca(est.modeloId);
-    const d = caminhoPeca(variante);
-    const fechamento = lado === 'frente' && est.gola === 'careca' ? 'Q300 146 242 80 Z'
-      : lado === 'frente' && est.gola === 'v' ? 'L300 182 L242 80 Z'
-      : lado === 'frente' && est.gola === 'polo' ? 'Q300 128 242 80 Z'
-      : 'Q300 112 242 80 Z';
+    const href = hrefMockup(lado);
+    const escala = variante === 'oversized' ? ' transform="translate(300 320) scale(1.09 .97) translate(-300 -320)"' : '';
     const guias = (!paraExportar && est.guias) ? `
-      <rect x="196" y="168" width="208" height="316" fill="none" stroke="#1d4fa1" stroke-opacity=".45" stroke-dasharray="7 6" stroke-width="2" rx="6"/>
-      <text x="300" y="160" text-anchor="middle" font-size="14" fill="#1d4fa1" opacity=".85">área da estampa</text>
-      ${lado === 'frente' ? '<rect x="348" y="192" width="80" height="72" fill="none" stroke="#1d4fa1" stroke-opacity=".35" stroke-dasharray="4 5" stroke-width="1.6" rx="6"/>' : ''}` : '';
+      <rect x="205" y="178" width="190" height="300" fill="none" stroke="#7c3aed" stroke-opacity=".5" stroke-dasharray="7 6" stroke-width="2" rx="6"/>
+      <text x="300" y="168" text-anchor="middle" font-size="14" fill="#7c3aed" opacity=".9">área da estampa</text>
+      ${lado === 'frente' ? '<rect x="340" y="196" width="72" height="64" fill="none" stroke="#7c3aed" stroke-opacity=".35" stroke-dasharray="4 5" stroke-width="1.6" rx="6"/>' : ''}` : '';
     const itens = est.itens[lado].map((i) =>
       itemSVG(i, !paraExportar && lado === est.lado && i.id === est.selecionadoId)).join('');
-    const costura = 'stroke="rgba(0,0,0,.22)" stroke-width="2" stroke-dasharray="6 5" fill="none"';
-    const mangaCostura = variante === 'curta' || variante === 'oversized'
-      ? `<path d="M112 202 L168 254 M488 202 L432 254" ${costura}/>
-         <path d="M196 118 L160 252 M404 118 L440 252" fill="none" stroke="rgba(0,0,0,.10)" stroke-width="7" stroke-linecap="round"/>`
-      : variante === 'manga-longa'
-        ? `<path d="M122 452 L180 472 M478 452 L420 472" ${costura}/>`
-        : `<path d="M202 120 C196 162 198 202 204 232 M398 120 C404 162 402 202 396 232" ${costura}/>`;
     return `<svg viewBox="0 0 600 640" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Camiseta, ${lado}">
       <defs>
-        <linearGradient id="sombra-${lado}" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stop-color="#000" stop-opacity=".22"/><stop offset=".18" stop-color="#000" stop-opacity=".04"/>
-          <stop offset=".38" stop-color="#fff" stop-opacity=".13"/><stop offset=".55" stop-color="#fff" stop-opacity=".03"/>
-          <stop offset=".8" stop-color="#000" stop-opacity=".04"/><stop offset="1" stop-color="#000" stop-opacity=".22"/>
-        </linearGradient>
-        <linearGradient id="luz-${lado}" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".3" stop-color="#fff" stop-opacity="0"/>
-          <stop offset=".82" stop-color="#000" stop-opacity=".03"/><stop offset="1" stop-color="#000" stop-opacity=".14"/>
-        </linearGradient>
-        <pattern id="tecido-${lado}" width="5" height="5" patternUnits="userSpaceOnUse">
-          <path d="M0 2.5 H5 M2.5 0 V5" stroke="rgba(0,0,0,.055)" stroke-width="1"/>
-          <path d="M0 .5 H5" stroke="rgba(255,255,255,.06)" stroke-width="1"/>
-        </pattern>
-        <clipPath id="recorte-${lado}"><path d="${d} ${fechamento}"/></clipPath>
+        <mask id="mascara-${lado}"><image href="${hrefMascara(lado)}" x="58" y="14" width="484" height="566" preserveAspectRatio="xMidYMid meet"/></mask>
       </defs>
-      <ellipse cx="300" cy="592" rx="195" ry="20" fill="#0a1f44" opacity=".15"/>
-      <path d="${d} ${fechamento}" fill="${est.cor.hex}" stroke="rgba(10,31,68,.38)" stroke-width="2.5" stroke-linejoin="round"/>
-      <g clip-path="url(#recorte-${lado})">
-        <path d="${d} ${fechamento}" fill="url(#tecido-${lado})"/>
-        <path d="${d} ${fechamento}" fill="url(#sombra-${lado})"/>
-        <path d="${d} ${fechamento}" fill="url(#luz-${lado})"/>
-        <path d="M212 268 q-8 110 2 216 M388 268 q8 110 -2 216" fill="none" stroke="rgba(0,0,0,.08)" stroke-width="11" stroke-linecap="round"/>
-        <path d="M236 500 q64 14 128 0 M244 150 q-16 44 -12 92 M356 150 q16 44 12 92" fill="none" stroke="rgba(0,0,0,.06)" stroke-width="8" stroke-linecap="round"/>
-        <path d="M252 210 q48 18 96 0" fill="none" stroke="rgba(255,255,255,.10)" stroke-width="9" stroke-linecap="round"/>
+      <ellipse cx="300" cy="596" rx="180" ry="17" fill="#4c1d95" opacity=".14"/>
+      <g${escala}>
+        <image href="${href}" x="58" y="14" width="484" height="566" preserveAspectRatio="xMidYMid meet"/>
+        <rect x="40" y="0" width="520" height="600" fill="${est.cor.hex}" mask="url(#mascara-${lado})" style="mix-blend-mode:multiply" opacity=".94"/>
+        <g opacity=".98">${itens}</g>
+        <image href="${href}" x="58" y="14" width="484" height="566" preserveAspectRatio="xMidYMid meet" mask="url(#mascara-${lado})" style="mix-blend-mode:overlay" opacity=".38"/>
       </g>
-      ${mangaCostura}
-      <path d="M196 538 H404 M196 550 H404" ${costura}/>
-      ${golaSVG(lado)}
       ${guias}
-      ${itens}
     </svg>`;
   }
 
@@ -1320,16 +1327,16 @@ if (typeof document !== 'undefined' && window.Loja) {
     const canvas = document.createElement('canvas');
     canvas.width = largura * 2; canvas.height = altura + 90;
     const ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#0a1f44';
+    ctx.fillStyle = '#f3f0ff';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = '#2e1065';
     ctx.font = '800 44px system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('FRENTE', largura / 2, 62);
     ctx.fillText('COSTAS', largura + largura / 2, 62);
     for (const [i, lado] of ['frente', 'costas'].entries()) {
       const img = await svgParaImagem(svgPeca(lado, true));
-      ctx.fillStyle = '#f4f7fc';
+      ctx.fillStyle = '#ffffff';
       ctx.fillRect(i * largura + 24, 86, largura - 48, altura - 24);
       ctx.drawImage(img, i * largura + 60, 96, largura - 120, altura - 60);
     }
