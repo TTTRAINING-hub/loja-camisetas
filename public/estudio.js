@@ -1436,9 +1436,12 @@ if (typeof document !== 'undefined' && window.Loja) {
     });
   }
   inputArte.addEventListener('change', () => {
-    const arquivos = inputArte.files;
+    /* Copiar ANTES de limpar: input.files é uma FileList viva e
+       input.value='' a esvazia — era o bug que fazia a arte nunca
+       entrar na camisa (vídeo do Flavio, 14/12). */
+    const arquivos = [...inputArte.files];
     inputArte.value = '';
-    if (arquivos && arquivos.length) receberImagens(arquivos, 'manual');
+    if (arquivos.length) receberImagens(arquivos, 'manual');
   });
 
   /* Remover fundo branco da imagem (ajuda quem manda logo em JPG) */
@@ -2089,7 +2092,7 @@ if (typeof document !== 'undefined' && window.Loja) {
   }
   if (iaAnexo && iaAnexoInput) {
     iaAnexoInput.addEventListener('change', () => {
-      const arquivos = iaAnexoInput.files;
+      const arquivos = [...iaAnexoInput.files];
       iaAnexoInput.value = '';
       if (!arquivos || !arquivos.length) return;
       const div = bolha('eu', arquivos.length > 1 ? `Enviei ${arquivos.length} imagens` : 'Enviei uma imagem');
