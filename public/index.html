@@ -2,13 +2,13 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MYS Estampa — Make Your Self | Camisetas personalizadas a partir de 10 peças</title>
-<meta name="description" content="MYS Estampa — Make Your Self: monte sua camiseta do seu jeito no Estúdio de Criação ou envie sua arte pronta. Camisetas personalizadas para times, empresas, eventos e homenagens, direto da nossa fábrica em Contagem, MG. Pedido mínimo de 10 peças, produção em 10 dias úteis, envio para todo o Brasil e frete grátis acima de R$ 499.">
+<meta name="description" content="MYS Estampa — Make Your Self: monte sua camiseta do seu jeito no Estúdio de Criação ou envie sua arte pronta. Camisetas personalizadas para times, empresas, eventos e homenagens, direto da nossa fábrica em Contagem, MG. Pedido mínimo de 10 peças por modelo, produção em 10 dias úteis, envio para todo o Brasil e frete grátis acima de R$ 499.">
 <meta property="og:title" content="MYS Estampa — Make Your Self">
 <meta property="og:description" content="Monte sua camiseta do seu jeito: estúdio de criação com mockup na hora ou envie sua arte pronta. Direto da fábrica em Contagem, MG, a partir de 10 peças.">
 <meta property="og:type" content="website">
-<meta property="og:image" content="logo-mys-estampa.png">
+<meta property="og:image" content="img/hero-grupo.jpg">
 <meta name="theme-color" content="#0a1f44">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="mobile-web-app-capable" content="yes">
@@ -22,30 +22,30 @@
 <body>
 
 <header class="topo">
-  <a class="marca" href="#inicio" aria-label="MYS Estampa — Make Your Self, início">
+  <a class="marca" href="#/inicio" data-rota="inicio" aria-label="MYS Estampa — Make Your Self, início">
     <img class="logo" src="logo-mys-simbolo.png" alt="" width="384" height="384">
     <span class="marca-nome">MYS ESTAMPA<small>Make Your Self</small></span>
   </a>
   <nav class="menu" aria-label="Seções da MYS Estampa">
-    <a href="#estudio" class="menu-destaque">Estúdio de criação</a>
-    <a href="#catalogo">Modelos e preços</a>
-    <a href="#montar">Montar pedido</a>
-    <a href="#medidas">Medidas</a>
-    <a href="#duvidas">Dúvidas</a>
+    <a href="#/inicio" data-rota="inicio" class="ativo">Início</a>
+    <a href="#/catalogo" data-rota="catalogo">Catálogo</a>
+    <a href="#/estudio" data-rota="estudio" class="menu-destaque">Estúdio de criação</a>
+    <a href="#/pedido" data-rota="pedido">Pedido</a>
+    <a href="#/ajuda" data-rota="ajuda">Ajuda</a>
   </nav>
   <button class="btn btn-instalar" id="btn-instalar-topo" type="button" onclick="instalarApp()" aria-label="Baixar o app da MYS Estampa">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v10.6m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
     <span class="btn-instalar-texto">Baixar o app</span>
   </button>
-  <a class="btn btn-whats btn-topo" href="#montar">
+  <a class="btn btn-whats btn-topo" href="#/pedido">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.3z"/></svg>
-    Pedir pelo WhatsApp
+    <span class="btn-topo-texto">Pedir pelo WhatsApp</span>
   </a>
 </header>
 
-<main id="inicio">
-
-  <!-- HERO -->
+<main>
+  <section class="view ativa" data-view="inicio" id="inicio">
+<!-- HERO -->
   <section class="hero">
     <div class="hero-texto">
       <p class="selo">MYS Estampa · direto da fábrica · Contagem, MG</p>
@@ -57,82 +57,100 @@
         <li><strong>Frete grátis</strong><span>em pedidos acima de R$ 499</span></li>
       </ul>
       <div class="hero-acoes">
-        <a class="btn btn-primario" href="#estudio">Monte sua camiseta no Estúdio</a>
-        <a class="btn btn-claro" href="#montar">Já tenho minha arte pronta</a>
+        <a class="btn btn-primario" href="#/estudio">Monte sua camiseta no Estúdio</a>
+        <a class="btn btn-claro" href="#/pedido">Já tenho minha arte pronta</a>
       </div>
       <p class="hero-nota">Dois caminhos, você escolhe: monte a peça no nosso Estúdio de Criação, com prévia na hora, ou envie a arte/foto pronta do jeito que você já fez. Nenhum dos dois é obrigatório.</p>
       <p class="hero-nota">Preço de fábrica, sem mensalidade de plataforma embutida. Desconto por volume: 20+ e 50+ peças pagam menos por unidade.</p>
     </div>
-    <div class="hero-arte" aria-hidden="true">
-      <svg viewBox="0 0 420 420" role="img">
-        <defs>
-          <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stop-color="#123a7d"/><stop offset="1" stop-color="#0a1f44"/>
-          </linearGradient>
-        </defs>
-        <rect x="10" y="10" width="400" height="400" rx="36" fill="url(#g1)"/>
-        <circle cx="330" cy="80" r="90" fill="#ffffff" opacity="0.06"/>
-        <circle cx="70" cy="350" r="110" fill="#ffffff" opacity="0.05"/>
-        <path d="M160 92l-78 46 30 52 30-17v155h136V173l30 17 30-52-78-46a52 52 0 0 1-100 0z" fill="#ffffff"/>
-        <path d="M160 92l-78 46 30 52 30-17v155h136V173l30 17 30-52-78-46a52 52 0 0 1-100 0z" fill="none" stroke="#0a1f44" stroke-opacity="0.15" stroke-width="3"/>
-        <circle cx="210" cy="215" r="42" fill="none" stroke="#0a1f44" stroke-width="7"/>
-        <path d="M188 215l16 16 30-32" fill="none" stroke="#0a1f44" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
-        <rect x="158" y="282" width="104" height="12" rx="6" fill="#0a1f44" opacity="0.85"/>
-        <rect x="178" y="304" width="64" height="10" rx="5" fill="#0a1f44" opacity="0.45"/>
-      </svg>
+    <div class="hero-arte">
+      <img src="img/hero-grupo.jpg" width="1200" height="800" fetchpriority="high" alt="Grupo de pessoas sorrindo vestindo camisetas personalizadas coloridas e estampadas da MYS Estampa">
+      <span class="hero-selo hero-selo-1">Veja como fica, na hora</span>
+      <span class="hero-selo hero-selo-2">A partir de 10 peças</span>
+      <span class="hero-selo hero-selo-3">Frete grátis acima de R$ 499</span>
     </div>
   </section>
 
-  <!-- DOIS CAMINHOS: ESTÚDIO OU ARTE PRONTA -->
+
+  <!-- CAMINHO GUIADO: 3 PASSOS -->
+  <section class="secao fluxo" id="fluxo-guiado">
+    <h2>É fácil: só 3 passos</h2>
+    <p class="secao-sub">Sem cadastro e sem complicação. Você faz tudo aqui, no celular, e a gente produz na nossa fábrica.</p>
+    <ol class="fluxo-passos">
+      <li class="fluxo-passo">
+        <img class="foto-passo" src="img/catalogo-estampa-grande.jpg" width="800" height="800" loading="lazy" alt="Camiseta preta com estampa grande colorida de leão na frente">
+        <span class="fluxo-num">1</span>
+        <h3>Crie sua camiseta</h3>
+        <p>Monte no Estúdio arrastando sua logo e seu texto com o dedo — ou peça para a nossa IA montar para você. Já tem a arte pronta? Também pode enviar direto.</p>
+        <a class="btn btn-primario btn-grande" href="#/estudio">Criar minha camiseta</a>
+      </li>
+      <li class="fluxo-passo">
+        <img class="foto-passo" src="img/pilha-dobradas.jpg" width="1200" height="800" loading="lazy" alt="Pilha de camisetas personalizadas dobradas em várias cores, prontas para o grupo">
+        <span class="fluxo-num">2</span>
+        <h3>Escolha tamanhos e quantidades</h3>
+        <p>Coloque a camisa no carrinho e diga quantas de cada tamanho (P, M, G...). O preço aparece na hora, sem surpresa. Mínimo de 10 peças por modelo/item, misturando os tamanhos desse modelo.</p>
+        <a class="btn btn-claro btn-grande" href="#/pedido">Ver meu carrinho e tamanhos</a>
+      </li>
+      <li class="fluxo-passo">
+        <img class="foto-passo" src="img/catalogo-time-costas.jpg" width="800" height="800" loading="lazy" alt="Costas de camisa de time listrada com nome e número 10 estampados">
+        <span class="fluxo-num">3</span>
+        <h3>Feche pelo WhatsApp</h3>
+        <p>Um toque e o pedido vai prontinho para o nosso WhatsApp. A gente confirma tudo com você antes de produzir. Você não paga nada aqui na página.</p>
+        <a class="btn btn-whats btn-grande" href="#/pedido">Fechar pelo WhatsApp</a>
+      </li>
+    </ol>
+  </section>
+
+<!-- DOIS CAMINHOS: ESTÚDIO OU ARTE PRONTA -->
   <section class="secao destaque-estudio" id="caminhos">
     <p class="selo selo-azul">Novo · Estúdio de Criação</p>
     <h2>Monte sua camiseta do seu jeito</h2>
     <p class="secao-sub">Escolha o caminho que combina com você. Os dois terminam do mesmo jeito: preço na hora, resumo pronto e fechamento pelo WhatsApp.</p>
     <div class="caminhos">
       <article class="caminho caminho-estudio">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3L4 6l2 4 2-1v11h8V9l2 1 2-4-5-3a3 3 0 0 1-6 0z"/><path d="M12 11v5M9.5 13.5h5"/></svg>
+        <img class="foto-caminho" src="img/catalogo-sublimada-total.jpg" width="800" height="800" loading="lazy" alt="Camiseta esportiva azul e roxa com sublimação total colorida cobrindo a peça inteira">
         <h3>Montar no Estúdio</h3>
-        <p>Envie sua logo, posicione na frente e nas costas arrastando com o dedo, adicione nome, número e frase, escolha gola, tecido e técnica — estampada, sublimada ou DTF — e veja o mockup na hora. Sem ideia? O assistente monta uma proposta a partir das suas instruções.</p>
-        <a class="btn btn-primario" href="#estudio">Abrir o Estúdio de Criação</a>
+        <p>Envie sua logo, posicione na frente e nas costas arrastando com o dedo, adicione nome, número e frase, escolha gola, tecido e o jeito de estampar — estampada (silk, a tinta direto no tecido), sublimada (a arte entra no tecido, não racha) ou impressão digital (DTF, para desenhos bem coloridos) — e veja como a camisa vai ficar, na hora. Sem ideia? O assistente monta uma proposta a partir das suas instruções.</p>
+        <a class="btn btn-primario" href="#/estudio">Abrir o Estúdio de Criação</a>
       </article>
       <article class="caminho">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.8"/><path d="M21 16l-5-5-9 9"/></svg>
+        <img class="foto-caminho" src="img/catalogo-preta-colorida.jpg" width="800" height="800" loading="lazy" alt="Camiseta preta com arte pronta de águia colorida estampada na frente">
         <h3>Já tenho minha arte/foto pronta</h3>
         <p>Já fez a arte ou tem a foto da camisa do jeito que quer, fora do aplicativo? Envie direto no pedido, sem passar pelo estúdio. A gente confere o arquivo e só produz depois da sua aprovação.</p>
-        <a class="btn btn-claro" href="#montar">Enviar minha arte pronta</a>
+        <a class="btn btn-claro" href="#/pedido">Enviar minha arte pronta</a>
       </article>
     </div>
   </section>
 
-  <!-- OCASIÕES -->
+<!-- OCASIÕES -->
   <section class="secao" id="ocasioes">
     <h2>Para quem a gente produz</h2>
     <p class="secao-sub">Pedido em grupo é a nossa especialidade: uma arte, vários tamanhos, um preço só por peça.</p>
     <div class="cartoes">
       <article class="cartao">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7l3 2.2-1.1 3.6h-3.8L9 9.2 12 7zm0 0V3m3 6.2l3.8-1.2M13.9 12.8l2.4 3.2M10.1 12.8l-2.4 3.2M9 9.2L5.2 8"/></svg>
+        <img class="foto-cartao" src="img/time-vestindo.jpg" width="800" height="533" loading="lazy" alt="Time de pelada vestindo uniformes sublimados azuis e brancos iguais, sorrindo com a bola">
         <h3>Times e torcidas</h3>
         <p>Camisa do time, da pelada e da torcida em Dry Fit ou malha PV, com nome e número se quiser.</p>
       </article>
       <article class="cartao">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a3 3 0 0 1 3-3h0a3 3 0 0 1 3 3v2M3 13h18"/></svg>
+        <img class="foto-cartao" src="img/empresa-equipe.jpg" width="800" height="533" loading="lazy" alt="Equipe de empresa vestindo uniformes polo e camisetas com logo no peito">
         <h3>Empresas e uniformes</h3>
         <p>Uniforme da equipe, polo piquet com a sua marca e camiseta de evento corporativo, sem pedido gigante.</p>
       </article>
       <article class="cartao">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.6-9.3-9A5.4 5.4 0 0 1 12 6.2 5.4 5.4 0 0 1 21.3 12C19 16.4 12 21 12 21z"/></svg>
+        <img class="foto-cartao" src="img/catalogo-homenagem.jpg" width="800" height="800" loading="lazy" alt="Camiseta branca de homenagem com estampa delicada de mãe e bebê cercada de flores">
         <h3>Homenagens e família</h3>
         <p>Aniversário, formatura, chá de bebê, despedida e homenagem a quem partiu. A arte vai do seu jeito.</p>
       </article>
       <article class="cartao">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1L20 7l-3-3L5 16l-1 4zm11.5-13.5l3 3"/></svg>
+        <img class="foto-cartao" src="img/catalogo-preta-frase.jpg" width="800" height="800" loading="lazy" alt="Camiseta preta com a frase Faça Acontecer estampada na frente">
         <h3>Frases e estampas</h3>
         <p>Frase, foto, logo ou desenho: envie a arte aqui na página e veja a prévia na camiseta antes de fechar.</p>
       </article>
     </div>
   </section>
 
-  <!-- COMO FUNCIONA -->
+<!-- COMO FUNCIONA -->
   <section class="secao secao-azul" id="como-funciona">
     <h2>Como funciona</h2>
     <ol class="passos">
@@ -154,7 +172,50 @@
     </ol>
   </section>
 
-  <!-- CATÁLOGO -->
+<!-- CONFIANÇA -->
+  <section class="secao" id="confianca">
+    <h2>Por que pedir direto da fábrica da MYS</h2>
+    <div class="faixa-fotos">
+      <img src="img/catalogo-pv-estampada.jpg" width="800" height="800" loading="lazy" alt="Camiseta branca de malha PV com estampa floral colorida e beija-flor">
+      <img src="img/catalogo-polo.jpg" width="800" height="800" loading="lazy" alt="Camisa polo piquet azul-marinho para uniforme de empresa">
+      <img src="img/catalogo-uv-manga-longa.jpg" width="800" height="800" loading="lazy" alt="Camiseta cinza de manga longa com proteção UV50+">
+    </div>
+    <div class="cartoes">
+      <article class="cartao">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V10l6 4v-4l6 4V5h6v16H3z"/></svg>
+        <h3>Produção própria</h3>
+        <p>Estampa e sublimação feitas na fábrica da MYS Estampa em Contagem, MG. Você fala com quem produz, não com atravessador.</p>
+      </article>
+      <article class="cartao">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 7.7-8 9-4.8-1.3-8-4.5-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/></svg>
+        <h3>Arte aprovada antes</h3>
+        <p>Nada entra em produção sem você aprovar a arte e o resumo do pedido no WhatsApp.</p>
+      </article>
+      <article class="cartao">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v10H3zM14 10h4l3 3v4h-7z"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>
+        <h3>Envio para todo o Brasil</h3>
+        <p>Postamos para qualquer cidade, com frete grátis em pedidos acima de R$ 499.</p>
+      </article>
+      <article class="cartao">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5m0 14h16M8 15v-4m4 4V8m4 7v-6"/></svg>
+        <h3>Preço que cai com volume</h3>
+        <p>A partir de 20 peças o preço por unidade diminui, e a partir de 50 diminui mais. Grupo maior, preço menor.</p>
+      </article>
+    </div>
+  </section>
+
+<section class="chamada-final">
+    <h2>Seu grupo merece uma camiseta de verdade</h2>
+    <p>Monte sua camiseta no Estúdio da MYS ou envie sua arte pronta, veja o preço na hora e feche pelo WhatsApp. Make Your Self, direto da fábrica, a partir de 10 peças.</p>
+    <div class="hero-acoes" style="justify-content:center">
+      <a class="btn btn-primario" href="#/estudio">Monte sua camiseta no Estúdio</a>
+      <a class="btn btn-claro" href="#/pedido">Já tenho minha arte pronta</a>
+    </div>
+  </section>
+  </section>
+
+  <section class="view" data-view="catalogo">
+<!-- CATÁLOGO -->
   <section class="secao" id="catalogo">
     <h2>Modelos e preços</h2>
     <p class="secao-sub">Preço por peça no pedido mínimo de 10. Com 20+ peças o preço por unidade cai, e com 50+ cai mais ainda — o desconto entra sozinho no configurador.</p>
@@ -168,29 +229,70 @@
     <div class="grade-produtos" id="grade-produtos"></div>
     <p class="nota-precos">Modelos com faixa de preço variam conforme tecido, cor e tamanho da estampa; o valor final é confirmado no WhatsApp antes de qualquer pagamento. Nada é produzido sem a sua aprovação da arte.</p>
   </section>
+  </section>
 
-  <!-- ESTÚDIO DE CRIAÇÃO -->
+  <section class="view" data-view="estudio">
+<!-- ESTÚDIO DE CRIAÇÃO -->
   <section class="secao secao-estudio" id="estudio">
     <p class="selo selo-azul">Estúdio de Criação</p>
     <h2>Monte sua camiseta aqui</h2>
-    <p class="secao-sub">Posicione sua logo na frente e nas costas, adicione nome, número e frase, escolha gola, tecido e técnica, e baixe o mockup. Já tem a arte ou a foto da peça pronta, feita fora daqui? <a href="#montar"><strong>Envie direto no pedido</strong></a> — o estúdio é um caminho a mais, não uma obrigação.</p>
+    <p class="secao-sub">Posicione sua logo na frente e nas costas, adicione nome, número e frase, escolha gola, tecido e técnica, e veja como a camisa vai ficar. Já tem a arte ou a foto da peça pronta, feita fora daqui? <a href="#/pedido"><strong>Envie direto no pedido</strong></a> — o estúdio é um caminho a mais, não uma obrigação.</p>
+
+    <div class="exemplos-estudio">
+      <h3>Olha o que dá pra fazer</h3>
+      <div class="exemplos-grade">
+        <figure><img src="img/catalogo-sublimada-total.jpg" width="800" height="800" loading="lazy" alt="Camiseta esportiva com sublimação total azul e roxa"><figcaption>Sublimada total, cor na peça inteira</figcaption></figure>
+        <figure><img src="img/catalogo-time-costas.jpg" width="800" height="800" loading="lazy" alt="Costas de camisa de time com nome e número 10"><figcaption>Nome e número nas costas</figcaption></figure>
+        <figure><img src="img/catalogo-preta-frase.jpg" width="800" height="800" loading="lazy" alt="Camiseta preta com frase estampada na frente"><figcaption>Sua frase na frente</figcaption></figure>
+        <figure><img src="img/catalogo-homenagem.jpg" width="800" height="800" loading="lazy" alt="Camiseta branca de homenagem com estampa delicada e flores"><figcaption>Homenagem e foto da família</figcaption></figure>
+      </div>
+    </div>
 
     <div class="estudio">
       <div class="estudio-palco" id="est-palco-wrap">
+        <div class="est-palco-topo">
         <div class="est-lados" role="tablist" aria-label="Lado da peça">
           <button type="button" data-lado="frente" class="ativo" role="tab" aria-selected="true">Frente</button>
           <button type="button" data-lado="costas" role="tab" aria-selected="false">Costas</button>
         </div>
-        <div id="est-palco" aria-live="polite"></div>
+        <button type="button" id="est-virar" class="est-virar" aria-label="Virar a camisa para ver o outro lado">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v4h-4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Virar a camisa
+        </button>
+        </div>
+        <div id="est-palco" aria-live="polite">
+          <div class="flip" id="est-flip">
+            <div class="face face-frente"></div>
+            <div class="face face-costas"></div>
+          </div>
+        </div>
         <p class="previa-legenda"><span id="est-lado-rotulo">Frente da peça</span> · arraste os itens com o dedo ou o mouse. Mockup ilustrativo: a arte final é conferida e aprovada com você no WhatsApp antes de produzir.</p>
         <label class="est-guias"><input type="checkbox" id="est-guias" checked> Mostrar área de impressão</label>
         <div class="est-acoes-palco">
-          <button class="btn btn-claro" type="button" id="est-exportar">Baixar mockup (frente + costas)</button>
+          <button class="btn btn-claro" type="button" id="est-exportar">Baixar a imagem da camisa (frente + costas)</button>
         </div>
         <p class="dica" id="est-exportar-nota" hidden></p>
       </div>
 
       <div class="estudio-controles">
+        <fieldset class="ia-chat">
+          <legend><span class="etapa etapa-ia">IA</span> IA de criação — peça do seu jeito</legend>
+          <p class="dica ia-dica">Escreva como você quer a camisa (ou anexe sua logo/foto) e a IA monta no palco para você ajustar.</p>
+          <div id="ia-mensagens" class="ia-mensagens" aria-live="polite"></div>
+          <div id="ia-chips" class="ia-chips"></div>
+          <div class="ia-entrada">
+            <button type="button" id="ia-anexo" class="ia-anexo" aria-label="Anexar logo ou foto">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.5l-8.5 8.5a5.5 5.5 0 0 1-7.8-7.8L13 5a3.7 3.7 0 0 1 5.2 5.2l-8.2 8.2a1.85 1.85 0 0 1-2.6-2.6L14.5 8.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <input type="file" id="ia-anexo-input" accept="image/png,image/jpeg,image/svg+xml,image/webp" multiple hidden>
+            <input type="text" id="ia-input" placeholder="Ex.: coloca a logo no peito esquerdo e o nome nas costas" autocomplete="off" enterkeyhint="send">
+            <button type="button" id="ia-enviar" class="ia-enviar" aria-label="Enviar para a IA">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12L20 4l-4.5 16-3.2-6.8L4 12zm8.3 1.2L20 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span>Enviar</span>
+            </button>
+          </div>
+        </fieldset>
+
         <fieldset class="est-assistente">
           <legend><span class="etapa">A</span> Assistente de montagem</legend>
           <p class="dica" style="margin-top:0">Conte o que você quer e a ferramenta monta uma proposta completa para você ajustar. É o assistente da MYS Estampa, sem custo.</p>
@@ -225,6 +327,7 @@
           <p class="est-rotulo">Técnica</p>
           <div class="est-opcoes" id="est-tecnicas"></div>
           <p class="est-aviso" id="est-aviso-tecnica" hidden></p>
+          <p class="dica tecnica-explica"><strong>Não sabe qual escolher?</strong> Estampada (silk) é a tinta direto no tecido, ótima para desenhos simples. Sublimada faz a arte entrar no tecido e não racha, ideal para camisa clara e esportiva. Impressão digital (DTF) imprime desenhos bem coloridos e detalhados. Na dúvida, deixe como está: a gente confirma a melhor opção com você no WhatsApp.</p>
           <p class="est-rotulo">Cor da peça</p>
           <div class="cores" id="est-cores"></div>
         </fieldset>
@@ -280,17 +383,31 @@
           <label class="campo"><span>Quantidade estimada (peças)</span>
             <input type="number" id="est-quantidade" min="10" max="999" value="20" inputmode="numeric"></label>
           <p class="est-preco" id="est-preco"></p>
-          <button class="btn btn-whats btn-fechar" type="button" id="est-fechar">Fechar pedido com esse mockup</button>
-          <p class="dica">Você cai no passo de tamanhos e quantidades com tudo já preenchido. No WhatsApp, anexe a imagem do mockup e a arte original em boa qualidade.</p>
+          <button class="btn btn-primario btn-grande" type="button" id="est-adicionar-carrinho">Colocar no carrinho</button>
+          <button class="btn btn-whats btn-fechar" type="button" id="est-fechar">Fechar pedido com essa camisa</button>
+          <p class="dica">Você cai no passo de tamanhos e quantidades com tudo já preenchido. No WhatsApp, anexe a imagem da camisa e a arte original em boa qualidade.</p>
         </fieldset>
       </div>
     </div>
   </section>
+  </section>
 
-  <!-- CONFIGURADOR -->
+  <section class="view" data-view="pedido">
+    <section class="secao carrinho" id="carrinho">
+      <h2>Seu carrinho</h2>
+      <p class="secao-sub">Aqui ficam as camisetas que você criou. Confira, ajuste os tamanhos e feche pelo WhatsApp.</p>
+      <figure class="foto-banner"><img src="img/pilha-dobradas.jpg" width="1200" height="800" loading="lazy" alt="Pilha de camisetas personalizadas dobradas em várias cores, ao lado de duas camisetas sublimadas abertas"><figcaption>É assim que seu pedido sai da fábrica: dobrado, conferido e pronto para o grupo vestir.</figcaption></figure>
+      <div id="carrinho-itens"></div>
+      <p id="carrinho-vazio" class="carrinho-vazio">Seu carrinho ainda está vazio. Crie sua camiseta no Estúdio e toque em <strong>“Colocar no carrinho”</strong> — ou monte o pedido no formulário abaixo.</p>
+      <div id="carrinho-resumo"></div>
+      <p id="carrinho-aviso" role="status"></p>
+      <button class="btn btn-whats btn-grande btn-fechar-carrinho" type="button" id="btn-fechar-carrinho">Fechar pedido pelo WhatsApp</button>
+    </section>
+
+<!-- CONFIGURADOR -->
   <section class="secao secao-config" id="montar">
     <h2>Monte seu pedido</h2>
-    <p class="secao-sub">Mínimo de 10 peças no total, misturando os tamanhos como o grupo precisar.</p>
+    <p class="secao-sub">Mínimo de 10 peças por modelo/item, misturando os tamanhos desse modelo como o grupo precisar.</p>
 
     <div class="config">
       <div class="config-form">
@@ -332,8 +449,8 @@
               </div>
               <div class="caminho-mini">
                 <strong>Quero montar na MYS</strong>
-                <p>Use o Estúdio de Criação: posicione a logo na frente e nas costas, adicione nome, número e frase, escolha gola, tecido e técnica, e baixe o mockup.</p>
-                <a class="btn btn-primario" href="#estudio">Abrir o Estúdio de Criação</a>
+                <p>Use o Estúdio de Criação: posicione a logo na frente e nas costas, adicione nome, número e frase, escolha gola, tecido e técnica, e veja como a camisa vai ficar.</p>
+                <a class="btn btn-primario" href="#/estudio">Abrir o Estúdio de Criação</a>
               </div>
             </div>
             <p class="dica">Não tem arte pronta e não quer montar agora? Sem problema: feche o pedido e mande a ideia no WhatsApp. A gente ajuda a montar e só produz depois da sua aprovação.</p>
@@ -343,7 +460,7 @@
         <fieldset>
           <legend><span class="etapa">4</span> Tamanhos e quantidades</legend>
           <div class="grade-tamanhos" id="cfg-tamanhos"></div>
-          <p class="dica">Confira a <a href="#medidas">tabela de medidas</a> antes de fechar a grade do grupo. Peça personalizada não tem troca por tamanho.</p>
+          <p class="dica">Confira a <a href="#/ajuda">tabela de medidas</a> antes de fechar a grade do grupo. Peça personalizada não tem troca por tamanho.</p>
         </fieldset>
 
         <fieldset>
@@ -379,6 +496,7 @@
           <div class="resumo-total"><span>Total estimado</span><strong id="resumo-total">R$ 0,00</strong></div>
           <p class="resumo-pagamento" id="resumo-pagamento"></p>
           <p class="resumo-alerta" id="resumo-alerta" role="status"></p>
+          <button class="btn btn-primario btn-grande" id="btn-adicionar-carrinho" type="button">Colocar no carrinho</button>
           <button class="btn btn-whats btn-fechar" id="btn-fechar" type="button">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.3z"/></svg>
             Fechar pelo WhatsApp
@@ -388,11 +506,14 @@
       </aside>
     </div>
   </section>
+  </section>
 
-  <!-- MEDIDAS -->
+  <section class="view" data-view="ajuda">
+<!-- MEDIDAS -->
   <section class="secao" id="medidas">
     <h2>Tabela de medidas</h2>
     <p class="secao-sub">Medidas aproximadas da peça pronta, em centímetros. Na dúvida entre dois tamanhos, pegue o maior — principalmente em pedido de grupo.</p>
+    <figure class="foto-banner"><img src="img/time-vestindo.jpg" width="800" height="533" loading="lazy" alt="Time vestindo uniformes sublimados iguais, cada jogador no seu tamanho"><figcaption>Grade de tamanhos bem feita é isso: cada pessoa do grupo com a camisa servindo direitinho.</figcaption></figure>
     <div class="tabela-wrap">
       <table>
         <thead><tr><th>Tamanho</th><th>Largura (peito)</th><th>Comprimento</th><th>Manga</th></tr></thead>
@@ -408,7 +529,7 @@
     <p class="dica">Dica de fábrica: meça uma camiseta que já serve bem, deitada numa superfície plana, e compare com a tabela. Modelos oversized vestem mais soltos que o tamanho indicado.</p>
   </section>
 
-  <!-- PAGAMENTO E PRAZO -->
+<!-- PAGAMENTO E PRAZO -->
   <section class="secao secao-azul" id="pagamento">
     <h2>Pagamento e prazo, sem letra miúda</h2>
     <div class="cartoes cartoes-3">
@@ -428,40 +549,13 @@
     <p class="prazo-destaque">Prazo de produção: <strong>10 dias úteis</strong> após a aprovação da arte e a confirmação do pagamento. Tem data marcada? Conte no WhatsApp que a gente verifica a agenda da MYS antes de você pagar.</p>
   </section>
 
-  <!-- CONFIANÇA -->
-  <section class="secao" id="confianca">
-    <h2>Por que pedir direto da fábrica da MYS</h2>
-    <div class="cartoes">
-      <article class="cartao">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V10l6 4v-4l6 4V5h6v16H3z"/></svg>
-        <h3>Produção própria</h3>
-        <p>Estampa e sublimação feitas na fábrica da MYS Estampa em Contagem, MG. Você fala com quem produz, não com atravessador.</p>
-      </article>
-      <article class="cartao">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 7.7-8 9-4.8-1.3-8-4.5-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/></svg>
-        <h3>Arte aprovada antes</h3>
-        <p>Nada entra em produção sem você aprovar a arte e o resumo do pedido no WhatsApp.</p>
-      </article>
-      <article class="cartao">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v10H3zM14 10h4l3 3v4h-7z"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>
-        <h3>Envio para todo o Brasil</h3>
-        <p>Postamos para qualquer cidade, com frete grátis em pedidos acima de R$ 499.</p>
-      </article>
-      <article class="cartao">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5m0 14h16M8 15v-4m4 4V8m4 7v-6"/></svg>
-        <h3>Preço que cai com volume</h3>
-        <p>A partir de 20 peças o preço por unidade diminui, e a partir de 50 diminui mais. Grupo maior, preço menor.</p>
-      </article>
-    </div>
-  </section>
-
-  <!-- FAQ -->
+<!-- FAQ -->
   <section class="secao" id="duvidas">
     <h2>Perguntas frequentes</h2>
     <div class="faq">
       <details>
         <summary>Qual é o pedido mínimo?</summary>
-        <p>10 camisetas no total, misturando os tamanhos como o grupo precisar. É um dos menores mínimos do mercado para personalizado em grupo.</p>
+        <p>10 camisetas por modelo/item, misturando os tamanhos desse modelo como o grupo precisar. É um dos menores mínimos do mercado para personalizado em grupo.</p>
       </details>
       <details>
         <summary>Quanto tempo leva para ficar pronto?</summary>
@@ -473,7 +567,7 @@
       </details>
       <details>
         <summary>Preciso ter a arte pronta?</summary>
-        <p>Não. Você escolhe o caminho: se já tem a arte ou a foto da peça pronta, envie direto no pedido. Se não tem, monte no Estúdio de Criação da MYS Estampa — logo na frente e nas costas, nome, número, frase, gola, tecido e técnica, com mockup na hora. E se preferir, mande só a ideia no WhatsApp que a gente ajuda. A produção só começa depois da sua aprovação.</p>
+        <p>Não. Você escolhe o caminho: se já tem a arte ou a foto da peça pronta, envie direto no pedido. Se não tem, monte no Estúdio de Criação da MYS Estampa — logo na frente e nas costas, nome, número, frase, gola, tecido e técnica, vendo como a camisa vai ficar, na hora. E se preferir, mande só a ideia no WhatsApp que a gente ajuda. A produção só começa depois da sua aprovação.</p>
       </details>
       <details>
         <summary>Quanto custa o frete?</summary>
@@ -490,16 +584,6 @@
     </div>
   </section>
 
-  <section class="chamada-final">
-    <h2>Seu grupo merece uma camiseta de verdade</h2>
-    <p>Monte sua camiseta no Estúdio da MYS ou envie sua arte pronta, veja o preço na hora e feche pelo WhatsApp. Make Your Self, direto da fábrica, a partir de 10 peças.</p>
-    <div class="hero-acoes" style="justify-content:center">
-      <a class="btn btn-primario" href="#estudio">Monte sua camiseta no Estúdio</a>
-      <a class="btn btn-claro" href="#montar">Já tenho minha arte pronta</a>
-    </div>
-  </section>
-</main>
-
 <footer class="rodape">
   <img class="logo-rodape" src="logo-mys-estampa.png" alt="MYS Estampa — Make Your Self" width="720" height="720">
   <p>Produção própria em Contagem, MG · envio para todo o Brasil</p>
@@ -510,12 +594,21 @@
     Baixar o app da MYS Estampa
   </button>
 </footer>
+  </section>
+</main>
+
+<nav class="tabbar" aria-label="Navegação principal">
+  <a href="#/inicio" data-rota="inicio" class="tab ativo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7M6 9.5V20h12V9.5M10 20v-5h4v5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Início</span></a>
+  <a href="#/catalogo" data-rota="catalogo" class="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Catálogo</span></a>
+  <a href="#/estudio" data-rota="estudio" class="tab tab-central"><span class="tab-central-icone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3L4 6l2 4 2-1v11h8V9l2 1 2-4-5-3a3 3 0 0 1-6 0zM12 11v5M9.5 13.5h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>Estúdio</span></a>
+  <a href="#/pedido" data-rota="pedido" class="tab tab-pedido"><span id="carrinho-badge" class="carrinho-badge" hidden>0</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h15l-1.5 9h-12zM6 8L5 4H2M9 21a1 1 0 1 0 0-.01M18 21a1 1 0 1 0 0-.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Pedido</span></a>
+  <a href="#/ajuda" data-rota="ajuda" class="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5A2.5 2.5 0 1 1 12 12v1.5M12 17.5a.5.5 0 1 0 0-.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Ajuda</span></a>
+</nav>
 
 <div class="barra-mobile" id="barra-mobile" hidden>
   <div><span id="barra-qtd">0 peças</span><strong id="barra-total">R$ 0,00</strong></div>
-  <a class="btn btn-primario" href="#montar">Ver resumo</a>
+  <a class="btn btn-primario" href="#/pedido">Ver resumo</a>
 </div>
-
 <script src="app.js"></script>
 <script src="estudio.js"></script>
 </body>
