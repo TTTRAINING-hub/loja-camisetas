@@ -59,7 +59,20 @@ app.post('/api/pedidos', (req, res) => {
 });
 
 // Frontend estático + fallback para a página única.
-app.use(express.static(PUBLIC_DIR, { maxAge: '1h' }));
+// PWA: manifest com o content-type certo e sw.js/index/manifest sem cache
+// longo, para a atualização da loja chegar na hora (o service worker em si
+// já usa network-first para HTML/JS/CSS).
+app.use(express.static(PUBLIC_DIR, {
+  maxAge: '1h',
+  setHeaders(res, caminho) {
+    if (caminho.endsWith('manifest.webmanifest')) {
+      res.setHeader('Content-Type', 'application/manifest+json');
+    }
+    if (/(sw\.js|index\.html|manifest\.webmanifest)$/.test(caminho)) {
+      res.setHeader('Cache-Control', 'no-cache');
+    }
+  },
+}));
 app.use((req, res) => {
   res.sendFile(path.join(PUBLIC_DIR, 'index.html'), (err) => {
     if (err) res.status(404).json({ error: 'NOT_FOUND', message: 'Rota não encontrada.' });
