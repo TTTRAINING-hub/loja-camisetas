@@ -268,14 +268,20 @@
         </div>
         <p class="previa-legenda"><span id="est-lado-rotulo">Frente da peça</span> · arraste os itens com o dedo ou o mouse. Mockup ilustrativo: a arte final é conferida e aprovada com você no WhatsApp antes de produzir.</p>
         <label class="est-guias"><input type="checkbox" id="est-guias" checked> Mostrar área de impressão</label>
-        <div class="est-acoes-palco">
-          <button class="btn btn-claro" type="button" id="est-exportar">Baixar a imagem da camisa (frente + costas)</button>
+        <div class="est-acoes-topo">
+          <button class="btn btn-primario btn-grande est-acao-principal" type="button" id="est-enviar-estampa-topo">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0l-4 4m4-4l4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Enviar minha estampa
+          </button>
+          <button class="btn btn-ia btn-grande est-acao-principal" type="button" id="est-falar-ia">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H4l2.3-2.9A8 8 0 1 1 21 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+            Falar com a IA pra montar pra mim
+          </button>
         </div>
-        <p class="dica" id="est-exportar-nota" hidden></p>
       </div>
 
       <div class="estudio-controles">
-        <fieldset class="ia-chat">
+        <fieldset class="ia-chat" id="ia-chat-box">
           <legend><span class="etapa etapa-ia">IA</span> IA de criação — peça do seu jeito</legend>
           <p class="dica ia-dica">Escreva como você quer a camisa (ou anexe sua logo/foto) e a IA monta no palco para você ajustar.</p>
           <div id="ia-mensagens" class="ia-mensagens" aria-live="polite"></div>
@@ -387,6 +393,11 @@
           <button class="btn btn-whats btn-fechar" type="button" id="est-fechar">Fechar pedido com essa camisa</button>
           <p class="dica">Você cai no passo de tamanhos e quantidades com tudo já preenchido. No WhatsApp, anexe a imagem da camisa e a arte original em boa qualidade.</p>
         </fieldset>
+
+        <div class="est-exportar-discreto">
+          <button class="btn btn-claro" type="button" id="est-exportar">Baixar a imagem da camisa (frente + costas)</button>
+          <p class="dica" id="est-exportar-nota" hidden></p>
+        </div>
       </div>
     </div>
   </section>
