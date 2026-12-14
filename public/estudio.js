@@ -730,11 +730,42 @@ function dataUrlParaBytes(dataUrl){
   const bin=typeof atob!=='undefined'?atob(base64):Buffer.from(base64,'base64').toString('binary');
   const bytes=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i); return bytes;
 }
+
+/* Cada elemento da camiseta vira um arquivo separado pra fábrica:
+   arte upada no original, texto/elemento criado como PNG transparente. */
+function slugPosicao(posicao){ return String(posicao||'centro').replace(/-costas$/,'').replace(/[^a-z0-9-]/g,'-'); }
+function tamanhoImpressaoCm(item){
+  const largura = item.tipo==='texto' ? Math.max(60, String(item.texto||'').length * (item.tamanho||44) * 0.62)
+    : (item.largura || 150);
+  return Math.round(largura * 0.09 * 10) / 10; /* viewBox 600 ≈ 54 cm de largura da peça */
+}
+function listarElementos(itensPorLado){
+  const lista=[]; let indice=0;
+  for(const lado of ['frente','costas']){
+    for(const item of (itensPorLado[lado]||[])){
+      if(item.tipo==='arte' && (item.placeholder || !item.src)) continue;
+      indice++;
+      let ext='png';
+      if(item.tipo==='arte'){
+        const m=String(item.nomeArquivo||'').match(/\.(png|jpe?g|svg|webp)$/i);
+        if(m) ext=m[1].toLowerCase().replace('jpeg','jpg');
+        else if(/^data:image\/jpeg/.test(item.src||'')) ext='jpg';
+        else if(/^data:image\/svg/.test(item.src||'')) ext='svg';
+      }
+      const papel = item.papel==='nome' ? 'nome' : item.papel==='numero' ? 'numero' : slugPosicao(item.posicao);
+      lista.push({ indice, item, lado,
+        arquivo: `arte-${indice}-${lado}-${papel}.${ext}`,
+        tamanhoCm: tamanhoImpressaoCm(item) });
+    }
+  }
+  return lista;
+}
+
 function textoResumoPacote(resumo){
   const linhas=['MYS Estampa — resumo do pedido','',
     `Modelo: ${resumo.modeloNome}`,`Cor: ${resumo.corNome}`,`Gola: ${resumo.golaNome}`,
     `Técnica: ${resumo.tecnicaNome}`,`Quantidade estimada: ${resumo.quantidade} peças`,'','Artes originais neste pacote:'];
-  (resumo.artesDetalhadas||[]).forEach((a,i)=>linhas.push(`Arte ${i+1}: ${a.nome} — ${a.posicao}, ${a.lado}`));
+  (resumo.elementos||[]).forEach((a)=>linhas.push(`Arte ${a.indice}: ${a.arquivo} — ${a.descricao}, ${a.lado}, impressão aprox. ${String(a.tamanhoCm).replace('.',',')} cm de largura`));
   if(!(resumo.artesDetalhadas||[]).length) linhas.push('(nenhuma arte enviada — só textos)');
   linhas.push('','Textos criados:');
   (resumo.textosDetalhados||[]).forEach((t)=>linhas.push(`"${t.texto}" — fonte ${t.fonte}, cor ${t.cor}, ${t.posicao}, ${t.lado}, tamanho ${t.tamanho}`));
@@ -746,7 +777,7 @@ function textoResumoPacote(resumo){
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { GOLAS, TECNICAS, POSICOES, FONTES, luminancia, corContraste,
     tecnicaCompativel, variantePeca, montarProposta, descreverItens, novoItemArte,
-    novoItemTexto, interpretarComando, normalizarTexto, CORES_PADRAO, ladoDaPosicao, criarZip, crc32, dataUrlParaBytes, textoResumoPacote };
+    novoItemTexto, interpretarComando, normalizarTexto, CORES_PADRAO, ladoDaPosicao, criarZip, crc32, dataUrlParaBytes, textoResumoPacote, listarElementos, tamanhoImpressaoCm };
 }
 
 /* ---------------- Interface do estúdio (só no navegador) ---------------- */
@@ -930,6 +961,10 @@ if (typeof document !== 'undefined' && window.Loja) {
         .filter((i) => i.tipo === 'texto')
         .map((i) => ({ texto: i.texto, fonte: i.fonte, cor: i.cor, tamanho: i.tamanho,
           posicao: (POSICOES[i.posicao]||{}).rotulo || i.posicao, lado }))),
+      elementos: listarElementos(est.itens).map((e) => ({ indice: e.indice, arquivo: e.arquivo,
+        lado: e.lado, tamanhoCm: e.tamanhoCm,
+        descricao: e.item.tipo === 'arte' ? `arte original "${e.item.nomeArquivo}" (${(POSICOES[e.item.posicao]||{}).rotulo || e.item.posicao})`
+          : `texto "${e.item.texto}" (${(POSICOES[e.item.posicao]||{}).rotulo || e.item.posicao})` })),
       quantidade: est.quantidade,
       quantidadeEstimada: est.quantidade,
     };
@@ -1501,27 +1536,46 @@ if (typeof document !== 'undefined' && window.Loja) {
       dizerIA('Pronto! Levei sua camiseta para a parte de fechar o pedido, logo abaixo. Agora escolha os tamanhos (P, M, G...), confira a quantidade e aperte o botão de fechar. Se quiser mudar alguma coisa na estampa, volta aqui e me fala.');
     }
   }
+  function renderizarTextoPng(item) {
+    return new Promise((resolve) => {
+      const linhas = String(item.texto || '').split('\n');
+      const fonte = FONTES.find((f) => f.id === item.fonte) || FONTES[0];
+      const escala = 4; const tam = (item.tamanho || 44) * escala;
+      const canvas = document.createElement('canvas');
+      const ctx0 = canvas.getContext('2d');
+      ctx0.font = `${item.negrito ? '800' : '400'} ${tam}px ${fonte.familia}`;
+      const largura = Math.ceil(Math.max(...linhas.map((l) => ctx0.measureText(l).width), 10)) + 40;
+      canvas.width = largura; canvas.height = Math.ceil(tam * 1.18 * linhas.length) + 40;
+      const ctx = canvas.getContext('2d');
+      ctx.font = `${item.negrito ? '800' : '400'} ${tam}px ${fonte.familia}`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      linhas.forEach((linha, i) => {
+        const y = 20 + tam * 1.18 * (i + 0.5);
+        if (item.contorno) { ctx.lineWidth = tam / 12; ctx.strokeStyle = '#14213d'; ctx.strokeText(linha, largura / 2, y); }
+        ctx.fillStyle = item.cor || '#14213d';
+        ctx.fillText(linha, largura / 2, y);
+      });
+      canvas.toBlob(async (blob) => resolve(new Uint8Array(await blob.arrayBuffer())), 'image/png');
+    });
+  }
   const btnPacote = $('#est-baixar-artes');
   if (btnPacote) btnPacote.addEventListener('click', async () => {
     const resumo = resumoEstudio();
     const arquivos = [];
-    const usadas = {};
-    ['frente','costas'].forEach((lado) => est.itens[lado]
-      .filter((i) => i.tipo === 'arte' && !i.placeholder && i.src)
-      .forEach((i) => {
-        let nome = (i.nomeArquivo || 'arte.png').replace(/[\\/:*?"<>|]/g, '-');
-        if (usadas[nome]) nome = nome.replace(/(\.[^.]+)?$/, '-' + (++usadas[nome]) + '$1'); else usadas[nome] = 1;
-        arquivos.push({ nome, dados: dataUrlParaBytes(i.src) });
-      }));
+    for (const elemento of listarElementos(est.itens)) {
+      arquivos.push({ nome: elemento.arquivo,
+        dados: elemento.item.tipo === 'arte' ? dataUrlParaBytes(elemento.item.src)
+          : await renderizarTextoPng(elemento.item) });
+    }
     const criada = await exportarMockup();
-    arquivos.push({ nome: 'camiseta-criada.png', dados: new Uint8Array(await criada.arrayBuffer()) });
+    arquivos.push({ nome: 'camiseta-montada-frente-costas.png', dados: new Uint8Array(await criada.arrayBuffer()) });
     arquivos.push({ nome: 'resumo-pedido.txt', dados: new TextEncoder().encode(textoResumoPacote(resumo)) });
     const zip = criarZip(arquivos);
     const url = URL.createObjectURL(new Blob([zip], { type: 'application/zip' }));
     const a = document.createElement('a');
     a.href = url; a.download = 'artes-meu-pedido-mys.zip'; a.click();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
-    dizerIA('Baixei o pacote com suas artes originais, a imagem da camiseta criada e o resumo. Agora: 1) fecha o pedido pelo WhatsApp aqui da página; 2) na conversa, anexa esse arquivo artes-meu-pedido-mys.zip. Assim a fábrica recebe tudo pra imprimir do seu jeito.');
+    dizerIA('Baixei o pacote com cada elemento em arquivo separado (artes originais e textos), a imagem da camiseta montada e o resumo com os tamanhos. Agora: 1) fecha o pedido pelo WhatsApp aqui da página; 2) na conversa, anexa esse arquivo artes-meu-pedido-mys.zip. Assim a fábrica recebe tudo pra imprimir do seu jeito.');
     /* Reforço: cópia no servidor da loja (pode sumir em deploy; oficial é o WhatsApp). */
     try {
       const totalBytes = arquivos.reduce((soma, x) => soma + x.dados.length, 0);
