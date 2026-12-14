@@ -3,7 +3,7 @@
 // Estratégia: a loja em si (HTML/JS/CSS) SEMPRE vem da rede quando há
 // internet, para ninguém ficar preso numa versão velha (preço, catálogo);
 // só imagens e ícones usam cache. API sempre vai à rede, sem cache.
-const CACHE = 'mys-estampa-v2';
+const CACHE = 'mys-estampa-v3';
 const ASSETS = [
   '/',
   '/index.html',
@@ -17,6 +17,22 @@ const ASSETS = [
   '/icon-512.png',
   '/icon-512-maskable.png',
   '/manifest.webmanifest',
+  '/img/mockup-careca-frente.jpg',
+  '/img/mockup-careca-frente-mascara.png',
+  '/img/mockup-careca-costas.jpg',
+  '/img/mockup-careca-costas-mascara.png',
+  '/img/mockup-polo-frente.jpg',
+  '/img/mockup-polo-frente-mascara.png',
+  '/img/mockup-polo-costas.jpg',
+  '/img/mockup-polo-costas-mascara.png',
+  '/img/mockup-regata-frente.jpg',
+  '/img/mockup-regata-frente-mascara.png',
+  '/img/mockup-regata-costas.jpg',
+  '/img/mockup-regata-costas-mascara.png',
+  '/img/mockup-manga-longa-frente.jpg',
+  '/img/mockup-manga-longa-frente-mascara.png',
+  '/img/mockup-manga-longa-costas.jpg',
+  '/img/mockup-manga-longa-costas-mascara.png',
 ];
 
 self.addEventListener('install', (event) => {
