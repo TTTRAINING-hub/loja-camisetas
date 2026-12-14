@@ -1085,15 +1085,20 @@ if (typeof document !== 'undefined' && window.Loja) {
     b.type = 'button';
     b.className = 'cor' + (cor === est.cor ? ' selecionada' : '');
     b.dataset.nome = cor.nome;
-    b.innerHTML = `<span class="amostra" style="background:${cor.hex}"></span>${cor.nome}`;
+    b.innerHTML = `<span class="amostra" style="background:${cor.hex}"></span><span class="cor-nome">${cor.nome}</span>`;
+    b.setAttribute('aria-label', 'Cor ' + cor.nome);
     b.addEventListener('click', () => selecionarCorEstudio(cor));
     coresEl.appendChild(b);
   });
   function selecionarCorEstudio(cor) {
     est.cor = cor;
     coresEl.querySelectorAll('.cor').forEach((x) => x.classList.toggle('selecionada', x.dataset.nome === cor.nome));
+    const nomeCor = $('#est-cor-nome');
+    if (nomeCor) nomeCor.textContent = cor.nome;
     render();
   }
+  const nomeCorInicial = $('#est-cor-nome');
+  if (nomeCorInicial) nomeCorInicial.textContent = est.cor.nome;
 
   document.querySelectorAll('[data-lado]').forEach((b) => b.addEventListener('click', () => trocarLado(b.dataset.lado)));
   const btnVirar = $('#est-virar');
@@ -1176,6 +1181,8 @@ if (typeof document !== 'undefined' && window.Loja) {
       });
       if (ultimo) marcarUltimo(ultimo.item, ultimo.lado);
       render();
+      const palcoManual = document.getElementById('est-palco-wrap');
+      if (palcoManual) palcoManual.scrollIntoView({ behavior: 'smooth', block: 'start' });
       dizerIA(imagens.length > 1
         ? `Coloquei suas ${imagens.length} imagens na camiseta. Arraste com o dedo ou o mouse para arrumar, ou me diga onde cada uma fica — por exemplo: "essa no peito" e "a outra bem grande nas costas".`
         : 'Coloquei sua imagem na camiseta. Se quiser mudar de lugar, é só me dizer: "no peito", "bem grande no meio" ou "nas costas".');
@@ -1204,10 +1211,10 @@ if (typeof document !== 'undefined' && window.Loja) {
     renderChips(CHIPS_DEPOIS_DA_IMAGEM);
   }
 
+  /* Upload por <label for="est-arte-input">: o toque abre o seletor de
+     arquivo nativo do celular. Clique programático em input escondido
+     não abria nada no aparelho do Flavio (teste real 14/12). */
   const inputArte = $('#est-arte-input');
-  $('#est-arte-botao').addEventListener('click', () => inputArte.click());
-  const btnEnviarTopo = $('#est-enviar-estampa-topo');
-  if (btnEnviarTopo) btnEnviarTopo.addEventListener('click', () => inputArte.click());
   const btnFalarIA = $('#est-falar-ia');
   if (btnFalarIA) btnFalarIA.addEventListener('click', () => {
     const caixa = $('#ia-chat-box');
@@ -1317,6 +1324,8 @@ if (typeof document !== 'undefined' && window.Loja) {
     document.querySelectorAll('#est-golas .est-opcao').forEach((x) => x.classList.toggle('ativa', x.dataset.valor === est.gola));
     document.querySelectorAll('#est-tecnicas .est-opcao').forEach((x) => x.classList.toggle('ativa', x.dataset.valor === est.tecnica));
     coresEl.querySelectorAll('.cor').forEach((x) => x.classList.toggle('selecionada', x.dataset.nome === est.cor.nome));
+    const nomeCorSync = $('#est-cor-nome');
+    if (nomeCorSync) nomeCorSync.textContent = est.cor.nome;
     const qtd = $('#est-quantidade');
     if (qtd) qtd.value = est.quantidade;
   }
@@ -1380,6 +1389,8 @@ if (typeof document !== 'undefined' && window.Loja) {
     const item = est.itens[est.lado].find((i) => i.id === Number(grupo.dataset.item));
     if (!item) return;
     est.selecionadoId = item.id;
+    const detalhesArte = $('#est-detalhes-arte');
+    if (detalhesArte) detalhesArte.open = true;
     ultimoItemId = item.id;
     const p = pontoSVG(evento);
     const acao = evento.target.dataset ? evento.target.dataset.acao : null;
@@ -1417,47 +1428,6 @@ if (typeof document !== 'undefined' && window.Loja) {
   palco.addEventListener('pointerup', fimArrasto);
   palco.addEventListener('pointercancel', fimArrasto);
 
-  /* ---------- Assistente de montagem antigo ---------- */
-  const assistente = { ocasiao: 'time', estilo: 'chamativo' };
-  function ligarChips(containerId, chave) {
-    const el = $(containerId);
-    if (!el) return;
-    el.querySelectorAll('[data-valor]').forEach((b) => b.addEventListener('click', () => {
-      assistente[chave] = b.dataset.valor;
-      el.querySelectorAll('[data-valor]').forEach((x) => x.classList.toggle('ativa', x.dataset.valor === b.dataset.valor));
-    }));
-  }
-  ligarChips('#est-assistente-ocasiao', 'ocasiao');
-  ligarChips('#est-assistente-estilo', 'estilo');
-
-  const btnAssistente = $('#est-assistente-montar');
-  if (btnAssistente) btnAssistente.addEventListener('click', () => {
-    const proposta = montarProposta({
-      ocasiao: assistente.ocasiao,
-      estilo: assistente.estilo,
-      corNome: est.cor.nome,
-      corHex: est.cor.hex,
-      texto: $('#est-assistente-texto').value,
-      texto2: $('#est-assistente-texto2').value,
-      temLogo: $('#est-assistente-logo').checked,
-    });
-    est.modeloId = proposta.modeloId;
-    est.gola = proposta.gola;
-    est.tecnica = proposta.tecnica;
-    est.itens.frente = proposta.frente;
-    est.itens.costas = proposta.costas;
-    est.selecionadoId = null;
-    ultimoItemId = null;
-    est.lado = 'frente';
-    const caixa = $('#est-assistente-resultado');
-    caixa.hidden = false;
-    caixa.innerHTML = `<strong>Proposta montada.</strong> ${esc(proposta.explicacao)}<br>
-      <small>Arraste os itens para ajustar, troque cor, gola, tecido e técnica nos controles abaixo. Se marcou que tem logo/foto, envie o arquivo em "Enviar minha arte" e posicione onde quiser.</small>`;
-    sincronizarControles();
-    render();
-    const palcoWrap = document.getElementById('est-palco-wrap');
-    if (palcoWrap) palcoWrap.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  });
 
   /* ---------- Exportar mockup PNG (frente + costas) ---------- */
   function svgParaImagem(svgTexto) {
@@ -1849,7 +1819,6 @@ if (typeof document !== 'undefined' && window.Loja) {
     });
   }
   if (iaAnexo && iaAnexoInput) {
-    iaAnexo.addEventListener('click', () => iaAnexoInput.click());
     iaAnexoInput.addEventListener('change', () => {
       const arquivos = iaAnexoInput.files;
       iaAnexoInput.value = '';
