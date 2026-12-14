@@ -1235,6 +1235,12 @@ if (typeof document !== 'undefined' && window.Loja) {
   const viewEstudio = document.querySelector('.view[data-view="estudio"]');
   const iaOverlay = document.getElementById('ia-overlay');
   const btnVerCamisa = document.getElementById('est-ver-camisa');
+  /* Garantia de tela cheia: overlay e botão flutuante moram direto no
+     <body>. Dentro da .view (animação com transform + rolagem própria)
+     o position:fixed ficava preso à aba: topo e tabbar apareciam por
+     cima do chat e o botão flutuante sumia atrás da tabbar. */
+  if (iaOverlay && iaOverlay.parentNode !== document.body) document.body.appendChild(iaOverlay);
+  if (btnVerCamisa && btnVerCamisa.parentNode !== document.body) document.body.appendChild(btnVerCamisa);
   let chatAberto = false;
 
   function ajustarAlturaChat() {
