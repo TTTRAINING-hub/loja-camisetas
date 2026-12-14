@@ -870,10 +870,11 @@ if (typeof document !== 'undefined' && window.Loja) {
     }
     const selecao = selecionado ? `
       <rect x="${item.x - larguraCaixa / 2 - 8}" y="${item.y - alturaCaixa / 2 - 8}" width="${larguraCaixa + 16}" height="${alturaCaixa + 16}" fill="none" stroke="#1d4fa1" stroke-width="2.5" stroke-dasharray="7 5" rx="8"/>
-      <circle data-acao="redimensionar" cx="${item.x + larguraCaixa / 2 + 8}" cy="${item.y + alturaCaixa / 2 + 8}" r="13" fill="#1d4fa1" stroke="#fff" stroke-width="3" style="cursor:nwse-resize"/>
-      <circle data-acao="girar" cx="${item.x}" cy="${item.y - alturaCaixa / 2 - 34}" r="13" fill="#0a1f44" stroke="#fff" stroke-width="3" style="cursor:grab"/>
+      <circle data-acao="redimensionar" cx="${item.x + larguraCaixa / 2 + 8}" cy="${item.y + alturaCaixa / 2 + 8}" r="17" fill="#1d4fa1" stroke="#fff" stroke-width="3" style="cursor:nwse-resize"/>
+      <circle data-acao="girar" cx="${item.x}" cy="${item.y - alturaCaixa / 2 - 34}" r="17" fill="#0a1f44" stroke="#fff" stroke-width="3" style="cursor:grab"/>
       <line x1="${item.x}" y1="${item.y - alturaCaixa / 2 - 8}" x2="${item.x}" y2="${item.y - alturaCaixa / 2 - 22}" stroke="#0a1f44" stroke-width="2.5"/>` : '';
-    return `<g data-item="${item.id}" transform="${rot}" style="cursor:move;touch-action:none">${corpo}${selecao}</g>`;
+    const toque = `<rect x="${item.x - larguraCaixa / 2 - 14}" y="${item.y - alturaCaixa / 2 - 14}" width="${larguraCaixa + 28}" height="${alturaCaixa + 28}" fill="rgba(0,0,0,0)"/>`;
+    return `<g data-item="${item.id}" transform="${rot}" style="cursor:move;touch-action:none">${toque}${corpo}${selecao}</g>`;
   }
 
   /* Mockup fotográfico: foto real da peça lisa (ghost mannequin) tingida
@@ -918,21 +919,21 @@ if (typeof document !== 'undefined' && window.Loja) {
     const href = hrefMockup(lado);
     const escala = variante === 'oversized' ? ' transform="translate(300 320) scale(1.09 .97) translate(-300 -320)"' : '';
     const guias = (!paraExportar && est.guias) ? `
-      <rect x="205" y="178" width="190" height="300" fill="none" stroke="#7c3aed" stroke-opacity=".5" stroke-dasharray="7 6" stroke-width="2" rx="6"/>
-      <text x="300" y="168" text-anchor="middle" font-size="14" fill="#7c3aed" opacity=".9">área da estampa</text>
-      ${lado === 'frente' ? '<rect x="340" y="196" width="72" height="64" fill="none" stroke="#7c3aed" stroke-opacity=".35" stroke-dasharray="4 5" stroke-width="1.6" rx="6"/>' : ''}` : '';
+      <rect pointer-events="none" x="205" y="178" width="190" height="300" fill="none" stroke="#7c3aed" stroke-opacity=".5" stroke-dasharray="7 6" stroke-width="2" rx="6"/>
+      <text pointer-events="none" x="300" y="168" text-anchor="middle" font-size="14" fill="#7c3aed" opacity=".9">área da estampa</text>
+      ${lado === 'frente' ? '<rect pointer-events="none" x="340" y="196" width="72" height="64" fill="none" stroke="#7c3aed" stroke-opacity=".35" stroke-dasharray="4 5" stroke-width="1.6" rx="6"/>' : ''}` : '';
     const itens = est.itens[lado].map((i) =>
       itemSVG(i, !paraExportar && lado === est.lado && i.id === est.selecionadoId)).join('');
     return `<svg viewBox="0 0 600 640" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Camiseta, ${lado}">
       <defs>
         <mask id="mascara-${lado}"><image href="${hrefMascara(lado)}" x="58" y="14" width="484" height="566" preserveAspectRatio="xMidYMid meet"/></mask>
       </defs>
-      <ellipse cx="300" cy="596" rx="180" ry="17" fill="#4c1d95" opacity=".14"/>
+      <ellipse cx="300" cy="596" rx="180" ry="17" fill="#4c1d95" opacity=".14" pointer-events="none"/>
       <g${escala}>
-        <image href="${href}" x="58" y="14" width="484" height="566" preserveAspectRatio="xMidYMid meet"/>
-        <rect x="40" y="0" width="520" height="600" fill="${est.cor.hex}" mask="url(#mascara-${lado})" style="mix-blend-mode:multiply" opacity=".94"/>
+        <image href="${href}" x="58" y="14" width="484" height="566" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>
+        <rect x="40" y="0" width="520" height="600" fill="${est.cor.hex}" mask="url(#mascara-${lado})" style="mix-blend-mode:multiply" opacity=".94" pointer-events="none"/>
         <g opacity=".98">${itens}</g>
-        <image href="${href}" x="58" y="14" width="484" height="566" preserveAspectRatio="xMidYMid meet" mask="url(#mascara-${lado})" style="mix-blend-mode:overlay" opacity=".38"/>
+        <image href="${href}" x="58" y="14" width="484" height="566" preserveAspectRatio="xMidYMid meet" mask="url(#mascara-${lado})" style="mix-blend-mode:overlay" opacity=".38" pointer-events="none"/>
       </g>
       ${guias}
     </svg>`;
@@ -1383,8 +1384,27 @@ if (typeof document !== 'undefined' && window.Loja) {
       y: (evento.clientY - ret.top) / ret.height * 640,
     };
   }
+  const ponteiros = new Map();
+  let pinca = null;
   palco.addEventListener('pointerdown', (evento) => {
-    const grupo = evento.target.closest('[data-item]');
+    ponteiros.set(evento.pointerId, { x: evento.clientX, y: evento.clientY });
+    const grupo = evento.target.closest ? evento.target.closest('[data-item]') : null;
+    if (ponteiros.size === 2) {
+      /* Segundo dedo: pinca no item selecionado (ou no tocado). */
+      const alvo = (grupo && est.itens[est.lado].find((i) => i.id === Number(grupo.dataset.item)))
+        || est.itens[est.lado].find((i) => i.id === est.selecionadoId);
+      if (alvo) {
+        est.selecionadoId = alvo.id;
+        const [a, b] = [...ponteiros.values()];
+        pinca = { item: alvo, dist: Math.hypot(a.x - b.x, a.y - b.y) || 1,
+          larguraInicial: alvo.tipo === 'arte' ? alvo.largura : alvo.tamanho };
+        arrasto = null;
+        palco.setPointerCapture(evento.pointerId);
+        evento.preventDefault();
+        render();
+        return;
+      }
+    }
     if (!grupo) { est.selecionadoId = null; render(); return; }
     const item = est.itens[est.lado].find((i) => i.id === Number(grupo.dataset.item));
     if (!item) return;
@@ -1407,6 +1427,16 @@ if (typeof document !== 'undefined' && window.Loja) {
     evento.preventDefault();
   });
   palco.addEventListener('pointermove', (evento) => {
+    if (ponteiros.has(evento.pointerId)) ponteiros.set(evento.pointerId, { x: evento.clientX, y: evento.clientY });
+    if (pinca && ponteiros.size >= 2) {
+      const [a, b] = [...ponteiros.values()];
+      const escala = Math.hypot(a.x - b.x, a.y - b.y) / pinca.dist;
+      if (pinca.item.tipo === 'arte') pinca.item.largura = Math.max(36, Math.min(420, pinca.larguraInicial * escala));
+      else pinca.item.tamanho = Math.max(12, Math.min(210, pinca.larguraInicial * escala));
+      evento.preventDefault();
+      render();
+      return;
+    }
     if (!arrasto) return;
     const p = pontoSVG(evento);
     const { item } = arrasto;
@@ -1422,9 +1452,14 @@ if (typeof document !== 'undefined' && window.Loja) {
       const angulo = Math.atan2(p.y - item.y, p.x - item.x);
       item.rotacao = Math.round(arrasto.rotacaoInicial + (angulo - arrasto.anguloInicial) * 180 / Math.PI);
     }
+    evento.preventDefault();
     render();
   });
-  const fimArrasto = () => { arrasto = null; };
+  const fimArrasto = (evento) => {
+    if (evento) ponteiros.delete(evento.pointerId);
+    if (ponteiros.size < 2) pinca = null;
+    if (ponteiros.size === 0) arrasto = null;
+  };
   palco.addEventListener('pointerup', fimArrasto);
   palco.addEventListener('pointercancel', fimArrasto);
 
