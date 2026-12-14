@@ -129,6 +129,7 @@ function normalizarItemCarrinho(dados) {
       frente: Array.isArray(resumo.frente) ? [...resumo.frente] : [],
       costas: Array.isArray(resumo.costas) ? [...resumo.costas] : [],
       artesDetalhadas: Array.isArray(resumo.artesDetalhadas) ? resumo.artesDetalhadas.map((a) => ({ ...a })) : [],
+      elementos: Array.isArray(resumo.elementos) ? resumo.elementos.map((a) => ({ ...a })) : [],
       textosDetalhados: Array.isArray(resumo.textosDetalhados) ? resumo.textosDetalhados.map((t) => ({ ...t })) : [],
     } : null,
     quantidades,
@@ -205,9 +206,14 @@ function mensagemWhatsAppCarrinho(itens, dados) {
       if (item.estudio.tecnicaNome) linhas.push(`Técnica: ${item.estudio.tecnicaNome}`);
       linhas.push(item.estudio.frente.length ? `Frente: ${item.estudio.frente.join('; ')}` : 'Frente: sem estampa');
       linhas.push(item.estudio.costas.length ? `Costas: ${item.estudio.costas.join('; ')}` : 'Costas: sem estampa');
-      (item.estudio.artesDetalhadas || []).forEach((a, i) => {
-        linhas.push(`Arte ${i + 1}: ${a.nome} — ${String(a.posicao).toLowerCase()}, ${a.lado}`);
+      (item.estudio.elementos || []).forEach((a) => {
+        linhas.push(`Arte ${a.indice}: ${a.arquivo} — ${a.descricao}, ${a.lado}, aprox. ${String(a.tamanhoCm).replace('.', ',')} cm`);
       });
+      if (!(item.estudio.elementos || []).length) {
+        (item.estudio.artesDetalhadas || []).forEach((a, i) => {
+          linhas.push(`Arte ${i + 1}: ${a.nome} — ${String(a.posicao).toLowerCase()}, ${a.lado}`);
+        });
+      }
     }
     linhas.push(`Preço por peça: ${brl(item.unitario)}`);
     linhas.push(`Subtotal deste item: ${brl(item.subtotal)}`);
