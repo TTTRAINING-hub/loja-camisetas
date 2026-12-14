@@ -382,7 +382,6 @@ tbody td:first-child{font-weight:900;color:var(--laranja)}
   box-shadow:var(--sombra-forte);
   border:1px solid rgba(255,255,255,.12);
 }
-@media(min-width:960px){.estudio-palco{position:sticky;top:calc(var(--topo-h) + 18px)}}
 .est-palco-topo{display:flex;flex-wrap:wrap;gap:.6rem;justify-content:center;align-items:center;margin-bottom:.6rem}
 .est-lados{display:inline-flex;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);
   border-radius:999px;padding:4px;backdrop-filter:blur(8px)}
@@ -950,8 +949,8 @@ label.est-acao-principal:active{transform:scale(.98)}
 .est-detalhes .campo{margin-top:.4rem}
 .est-detalhes-controles{background:#fff;box-shadow:var(--sombra);padding:.2rem 1.1rem 1.1rem;margin-top:0}
 
-/* Preview sempre visível: palco fixo no topo enquanto os controles rolam */
-.estudio-palco{position:sticky;top:8px;z-index:5}
+/* SEM sticky (falhou 3 testes reais): a camisa fica no fluxo normal. */
+.estudio-palco{position:static}
 @media(max-width:959px){
   .estudio-palco{top:6px;padding:.65rem .65rem .75rem;border-radius:22px}
   .est-palco-topo{margin-bottom:.25rem}
@@ -966,12 +965,9 @@ label.est-acao-principal:active{transform:scale(.98)}
   .est-acao-principal svg{width:19px;height:19px}
 }
 @media(max-width:959px){
-  #est-palco svg{height:min(23dvh,260px)}
-  .est-guias{display:none}
-  .est-cores-palco .cor .amostra{width:36px;height:36px}
-  .est-cores-palco .cor{min-width:40px}
-  /* chat rola pra baixo do preview fixo, nunca atrás dele */
-  .ia-chat{scroll-margin-top:470px}
+  #est-palco svg{height:min(44dvh,430px)}
+  .est-cores-palco .cor .amostra{width:38px;height:38px}
+  .est-cores-palco .cor{min-width:42px}
 }
 
 /* Arrasto da arte com o dedo: a pagina nao rouba o gesto e a face
@@ -980,33 +976,49 @@ label.est-acao-principal:active{transform:scale(.98)}
 .flip:not(.virado) .face-costas{pointer-events:none}
 .flip.virado .face-frente{pointer-events:none}
 
-/* Correcoes teste real 14/12: input de arquivo invisivel de verdade,
-   preview fixo ao rolar no celular. */
+/* Input de arquivo invisível de verdade (label abre o seletor). */
 .input-arquivo-oculto{position:absolute!important;width:1px!important;height:1px!important;
   opacity:0!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;
   pointer-events:none!important;margin:0!important;padding:0!important;border:0!important}
-@media(max-width:959px){
-  .estudio-palco{position:sticky;top:6px;z-index:6;align-self:flex-start;width:100%}
-  .ia-entrada{scroll-margin-bottom:40dvh}
-}
 
-/* Preview compacto ao rolar/abrir o chat: faixa fina no topo com a
-   camisa pequena e as cores, liberando a tela pro chat e controles.
-   No topo da tela o cartão volta ao tamanho cheio. */
-@media(max-width:959px){
-  .estudio-palco{transition:padding .25s ease}
-  #est-palco svg{transition:height .25s ease}
-  .estudio-palco.compacto{padding:.45rem .6rem .55rem;border-radius:18px}
-  .estudio-palco.compacto .est-palco-topo{margin-bottom:.1rem}
-  .estudio-palco.compacto #est-palco svg{height:min(13dvh,110px)}
-  .estudio-palco.compacto .est-cores-palco{margin-top:.1rem}
-  .estudio-palco.compacto .est-cores-rotulo{font-size:.82rem;margin-bottom:.15rem}
-  .estudio-palco.compacto .est-cores-palco .cores{padding:.15rem .1rem .25rem;gap:.4rem}
-  .estudio-palco.compacto .est-cores-palco .cor{min-width:32px}
-  .estudio-palco.compacto .est-cores-palco .cor .amostra{width:28px;height:28px}
-  .estudio-palco.compacto .est-detalhes,
-  .estudio-palco.compacto .est-acoes-topo{display:none}
-  /* chat rola pra baixo da faixa compacta, nunca atrás dela */
-  .ia-chat{scroll-margin-top:210px}
-  #ia-input{scroll-margin-top:210px;scroll-margin-bottom:45dvh}
-}
+/* =====================================================================
+   Nova arquitetura 14/12 (3 testes reais derrubaram o sticky):
+   camisa no fluxo normal no topo, botão flutuante "Ver a camisa" e
+   chat da IA em TELA CHEIA com campo fixo embaixo.
+   ===================================================================== */
+.est-ver-camisa{position:fixed;right:.9rem;bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 14px);
+  z-index:65;display:inline-flex;align-items:center;gap:.45rem;font:inherit;font-weight:850;font-size:.95rem;
+  color:#fff;background:#7c3aed;border:0;border-radius:999px;padding:.8rem 1.15rem;min-height:52px;cursor:pointer;
+  box-shadow:0 14px 30px -10px rgba(124,58,237,.85)}
+.est-ver-camisa[hidden]{display:none}
+.est-ver-camisa svg{width:21px;height:21px}
+.est-ver-camisa:active{transform:scale(.96)}
+@media(min-width:960px){.est-ver-camisa{bottom:22px}}
+
+.ia-overlay{position:fixed;inset:0;z-index:100;background:#f7f5ff}
+.ia-overlay[hidden]{display:none}
+.ia-tela{display:flex;flex-direction:column;height:100dvh;height:var(--ia-altura,100dvh);
+  max-width:760px;margin:0 auto;background:linear-gradient(180deg,#f4f1ff,#faf9ff)}
+.ia-tela-topo{flex:none;display:flex;align-items:center;gap:.8rem;padding:.6rem .9rem;
+  background:rgba(255,255,255,.94);border-bottom:1px solid var(--linha);
+  box-shadow:0 8px 24px -18px rgba(76,29,149,.5)}
+.ia-mini{flex:none;width:58px;height:62px;border-radius:14px;background:#fff;border:1px solid var(--linha);
+  display:flex;align-items:center;justify-content:center;overflow:hidden}
+.ia-mini svg{height:58px;width:auto;max-width:54px}
+.ia-tela-titulo{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
+.ia-tela-titulo strong{color:#2e1065;font-size:1.08rem}
+.ia-tela-titulo span{color:var(--texto-2);font-size:.86rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ia-fechar{flex:none;width:50px;height:50px;border-radius:50%;border:2px solid var(--linha);
+  background:#fff;color:#2e1065;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.ia-fechar svg{width:22px;height:22px}
+.ia-fechar:active{transform:scale(.93)}
+.ia-tela-corpo{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;padding:1rem .95rem .6rem}
+.ia-tela-corpo .ia-dica{margin:0 0 .8rem}
+.ia-tela-corpo .ia-mensagens{max-height:none;overflow:visible;background:transparent;border:0;padding:0;margin-top:0}
+.ia-entrada-tela{flex:none;margin-top:0;padding:.65rem .8rem calc(.65rem + env(safe-area-inset-bottom));
+  background:rgba(255,255,255,.96);border-top:1px solid var(--linha)}
+.ia-entrada-tela #ia-input{font-size:16px;min-height:54px}
+.ia-entrada-tela .ia-anexo{width:54px;height:54px}
+.ia-entrada-tela .ia-enviar{min-height:54px}
+body.ia-aberto{overflow:hidden}
