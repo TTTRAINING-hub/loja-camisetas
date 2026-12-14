@@ -387,3 +387,65 @@ if (typeof document !== 'undefined') {
   renderCatalogo('todos');
   trocarModelo(estado.modelo.id);
 }
+
+if (typeof window !== 'undefined' && typeof document !== 'undefined' && typeof window.addEventListener === 'function') {
+  /* ---------------- PWA: baixar o app na tela inicial ----------------
+     Mesmo padrão do TT Training: service worker com network-first para a
+     loja nunca ficar presa numa versão velha, botão de instalação com
+     beforeinstallprompt e instruções de fallback quando o navegador
+     não oferece o prompt (iPhone, por exemplo). */
+  let promptInstalar = null;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    promptInstalar = e;
+  });
+  window.addEventListener('appinstalled', () => {
+    promptInstalar = null;
+    document.body.classList.add('app-instalado');
+  });
+  if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) {
+    document.body.classList.add('app-instalado');
+  }
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/sw.js').then((reg) => {
+        // Checa atualização toda vez que a loja abre e recarrega quando
+        // uma versão nova assume, para ninguém ficar preso na versão velha.
+        reg.update().catch(() => {});
+        let recarregando = false;
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (recarregando) return;
+          recarregando = true;
+          window.location.reload();
+        });
+      }).catch(() => {});
+    });
+  }
+  window.instalarApp = async function () {
+    if (promptInstalar) {
+      promptInstalar.prompt();
+      const escolha = await promptInstalar.userChoice.catch(() => null);
+      promptInstalar = null;
+      if (escolha && escolha.outcome === 'accepted') {
+        document.body.classList.add('app-instalado');
+        return;
+      }
+      if (escolha && escolha.outcome === 'dismissed') return;
+    }
+    const ehIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    const fundo = document.createElement('div');
+    fundo.className = 'instalar-fundo';
+    fundo.innerHTML = '<div class="instalar-caixa" role="dialog" aria-modal="true" aria-label="Baixar o app da MYS Estampa">' +
+      '<h3>Baixar o app da MYS Estampa</h3>' +
+      '<p>O app instala direto do navegador, sem loja e sem custo. Depois de instalar, a MYS Estampa abre em tela cheia com o ícone na tela inicial, como um aplicativo normal.</p>' +
+      (ehIOS
+        ? '<p><b>No iPhone (Safari):</b><br>1. Toque em <b>Compartilhar</b> (o quadrado com a seta).<br>2. Toque em <b>Adicionar à Tela de Início</b>.<br>3. Toque em <b>Adicionar</b>.</p>'
+        : '<p><b>No Android (Chrome):</b><br>1. Toque nos <b>três pontinhos ⋮</b> no canto superior.<br>2. Toque em <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.<br>3. Confirme em <b>Instalar</b>.</p>') +
+      '<p>Se a opção não aparecer no menu, atualize a página e tente de novo: o navegador só oferece a instalação depois de carregar a loja por completo.</p>' +
+      '<button class="btn btn-primario" type="button">Entendi</button></div>';
+    fundo.addEventListener('click', (e) => {
+      if (e.target === fundo || e.target.closest('button')) fundo.remove();
+    });
+    document.body.appendChild(fundo);
+  };
+}
