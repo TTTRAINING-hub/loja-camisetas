@@ -1,11 +1,12 @@
 'use strict';
 /* Estúdio de Criação de Camiseta da MYS Estampa (Make Your Self) —
-   o cliente monta a peça na própria loja:
-   modelo/tecido, gola, técnica, cor, arte enviada posicionada na frente e nas
-   costas (arrastar, redimensionar, girar), textos (nome, número, frase),
-   assistente de montagem por ocasião e exportação do mockup em PNG.
-   Sem custo de API: tudo roda no navegador do cliente. O mockup é ilustrativo;
-   a arte final é conferida e aprovada no WhatsApp antes da produção. */
+   o cliente monta a peça na própria loja, do jeito mais simples possível:
+   conversando com a IA de criação em português (manda a imagem no chat e diz
+   onde ela fica) ou pelos controles manuais (arrastar, redimensionar, girar).
+   A camiseta gira frente/costas no palco. Sem custo de API: a "IA" é um motor
+   de regras em português que roda no navegador do cliente (interpretarComando,
+   função pura e testável em Node). O mockup é ilustrativo; a arte final é
+   conferida e aprovada no WhatsApp antes da produção. */
 
 const GOLAS = [
   { id: 'careca', nome: 'Gola careca (redonda)', desc: 'A clássica, serve para quase tudo.' },
@@ -19,15 +20,26 @@ const TECNICAS = [
   { id: 'dtf', nome: 'DTF', desc: 'Impressão digital transferida para a peça. Aceita qualquer tecido e cor, logo detalhado e foto, com acabamento limpo.' },
 ];
 
-/* Posições prontas no desenho da peça (viewBox 600x640, centro x=300). */
+/* Posições prontas no desenho da peça (viewBox 600x640, centro x=300).
+   "Peito esquerdo" é o lado esquerdo de quem veste (à direita de quem olha),
+   onde a logo de empresa/time costuma ficar. */
 const POSICOES = {
   'peito-esquerdo': { rotulo: 'Peito esquerdo', x: 388, y: 228, largura: 92 },
+  'peito-direito': { rotulo: 'Peito direito', x: 212, y: 228, largura: 92 },
   'centro': { rotulo: 'Centro da frente', x: 300, y: 322, largura: 250 },
   'faixa': { rotulo: 'Faixa larga', x: 300, y: 300, largura: 330 },
+  'frente-baixo': { rotulo: 'Parte de baixo da frente', x: 300, y: 448, largura: 220 },
+  'manga-esquerda': { rotulo: 'Manga esquerda', x: 452, y: 196, largura: 72 },
+  'manga-direita': { rotulo: 'Manga direita', x: 148, y: 196, largura: 72 },
+  'costas-topo': { rotulo: 'Parte de cima das costas', x: 300, y: 222, largura: 230 },
   'costas-centro': { rotulo: 'Centro das costas', x: 300, y: 322, largura: 250 },
+  'costas-baixo': { rotulo: 'Parte de baixo das costas', x: 300, y: 452, largura: 220 },
   'nome-costas': { rotulo: 'Nome nas costas', x: 300, y: 196, largura: 260 },
   'numero-costas': { rotulo: 'Número nas costas', x: 300, y: 345, largura: 170 },
 };
+function ladoDaPosicao(posicao) {
+  return /costas/.test(posicao || '') ? 'costas' : 'frente';
+}
 
 const FONTES = [
   { id: 'impacto', nome: 'Impacto (time/frase forte)', familia: "'Arial Black', Impact, sans-serif" },
@@ -75,7 +87,7 @@ let seqItem = 0;
 function novoItemArte({ nomeArquivo, posicao = 'centro', src = null, proporcao = 1 }) {
   const p = POSICOES[posicao] || POSICOES.centro;
   return { id: ++seqItem, tipo: 'arte', nomeArquivo: nomeArquivo || 'arte enviada', src, proporcao,
-    x: p.x, y: p.y, largura: p.largura, rotacao: 0, posicao };
+    x: p.x, y: p.y, largura: p.largura, rotacao: 0, posicao, placeholder: !src };
 }
 function novoItemTexto({ texto, fonte = 'impacto', cor = '#14213d', tamanho = 44, posicao = 'centro', negrito = true, contorno = false, x = null, y = null }) {
   const p = POSICOES[posicao] || POSICOES.centro;
@@ -83,9 +95,8 @@ function novoItemTexto({ texto, fonte = 'impacto', cor = '#14213d', tamanho = 44
     x: x === null ? p.x : x, y: y === null ? p.y : y, rotacao: 0, negrito, contorno, posicao };
 }
 
-/* Assistente de montagem: a partir das instruções do cliente (ocasião, cor,
-   textos, tem logo) monta uma proposta completa e editável. Regras da casa,
-   sem API externa e sem custo. */
+/* Assistente de montagem antigo (por ocasião): mantido como caminho alternativo.
+   A partir das instruções do cliente monta uma proposta completa e editável. */
 function montarProposta({ ocasiao, corNome, corHex, texto, texto2, estilo, temLogo }) {
   const contraste = corContraste(corHex);
   const fonte = estilo === 'classico' ? 'classica' : estilo === 'minimalista' ? 'moderna' : 'impacto';
@@ -136,9 +147,511 @@ function descreverItem(item) {
 }
 function descreverItens(itens) { return (itens || []).map(descreverItem); }
 
+/* =====================================================================
+   IA DE CRIAÇÃO POR CHAT — motor de regras em português, custo zero.
+   interpretarComando(texto, opcoes) é FUNÇÃO PURA (não toca no DOM):
+     opcoes = {
+       cores: [{nome, hex}, ...]  // cores da loja; sem isso usa a lista
+                                  // interna espelhada de app.js (CORES)
+       ladoAtual: 'frente'|'costas',
+       temArtePendente: bool,     // imagem enviada no chat aguardando lugar
+       temArte: bool,             // já existe imagem colocada na camiseta
+       temUltimo: bool,           // existe item para ajustar (maior, tira...)
+     }
+   Retorna { acoes: [...], resposta: '...', entendeu: bool }.
+   Ações (a camada de UI aplica ao estado do estúdio):
+     {tipo:'cor', corNome, hex}
+     {tipo:'modelo', modeloId}   {tipo:'gola', gola}   {tipo:'tecnica', tecnica}
+     {tipo:'lado', lado}         {tipo:'virar'}
+     {tipo:'posicionar-arte', posicao, lado, tamanho, referencia}
+         tamanho: 'pequena'|'media'|'grande'|'enorme'|null
+         referencia: 'pendente' (a outra imagem guardada; sem pendente, reserva
+                     lugar novo) | 'ultima' (essa aí, a última colocada) |
+                     'arte' (pendente se houver, senão a última, senão reserva
+                     um lugar "sua imagem aqui" e pede o envio)
+     {tipo:'adicionar-texto', texto, posicao, lado, tamanho, corHex, papel}
+         papel: 'nome'|'numero'|null (nome/número substituem o espaço reservado)
+     {tipo:'ajustar', ajuste, graus?}
+         ajuste: 'maior'|'menor'|'cima'|'baixo'|'esquerda'|'direita'|
+                 'centralizar'|'remover'|'duplicar'|'girar'
+     {tipo:'limpar'}  {tipo:'quantidade', quantidade}
+     {tipo:'remover-fundo'}  {tipo:'adicionar-carrinho'}
+     {tipo:'info', assunto:'preco'|'ajuda'}
+   A resposta é em linguagem simples e acolhedora, sem termo técnico:
+   confirma o que fez e sugere o próximo passo. Limite honesto: é regra,
+   não entende frase fora do vocabulário conhecido — nesse caso pede de
+   novo com exemplos, sem travar.
+   ===================================================================== */
+
+/* Espelho de CORES de app.js, para a função pura funcionar sozinha (Node).
+   No navegador a UI passa Loja.CORES, então a loja manda. */
+const CORES_PADRAO = [
+  { nome: 'Branco', hex: '#ffffff' }, { nome: 'Preto', hex: '#1c1c1e' },
+  { nome: 'Azul-marinho', hex: '#16294d' }, { nome: 'Azul royal', hex: '#2456c8' },
+  { nome: 'Vermelho', hex: '#c0272d' }, { nome: 'Verde', hex: '#1e7d46' },
+  { nome: 'Amarelo', hex: '#f2c230' }, { nome: 'Cinza mescla', hex: '#b9bec7' },
+  { nome: 'Rosa', hex: '#e58bb1' }, { nome: 'Laranja', hex: '#e8701a' },
+  { nome: 'Bordô', hex: '#6e1423' }, { nome: 'Roxo', hex: '#5b2a86' },
+  { nome: 'Azul céu', hex: '#7db3e8' }, { nome: 'Bege', hex: '#d9c7a7' },
+  { nome: 'Verde musgo', hex: '#5a6b3f' }, { nome: 'Marrom', hex: '#6b4226' },
+  { nome: 'Grafite', hex: '#3a3f47' }, { nome: 'Turquesa', hex: '#17a2a2' },
+];
+
+/* Como o cliente fala a cor -> nome da cor na loja. Do mais específico
+   para o mais genérico ("azul marinho" antes de "azul"). */
+const FALA_COR = [
+  [/\bazul[ -]?marinho\b|\bmarinho\b/, 'Azul-marinho'],
+  [/\bazul[ -]?royal\b/, 'Azul royal'],
+  [/\bazul[ -]?(ceu|claro|beb[eê])\b/, 'Azul céu'],
+  [/\bverde[ -]?musgo\b|\bmusgo\b/, 'Verde musgo'],
+  [/\bcinza\b|\bmescla\b/, 'Cinza mescla'],
+  [/\bbord[oô]\b|\bvinho\b/, 'Bordô'],
+  [/\bpret[ao]\b/, 'Preto'],
+  [/\bbranc[ao]\b/, 'Branco'],
+  [/\bvermelh[ao]\b/, 'Vermelho'],
+  [/\bazul\b/, 'Azul royal'],
+  [/\bverde\b/, 'Verde'],
+  [/\bamarel[ao]\b/, 'Amarelo'],
+  [/\brosa\b/, 'Rosa'],
+  [/\blaranja\b/, 'Laranja'],
+  [/\brox[ao]\b|\blilas\b|\bvioleta\b/, 'Roxo'],
+  [/\bbege\b|\bcreme\b/, 'Bege'],
+  [/\bmarrom\b/, 'Marrom'],
+  [/\bgrafite\b/, 'Grafite'],
+  [/\bturquesa\b/, 'Turquesa'],
+];
+
+/* Cor da letra (quando o cliente fala "nome em branco", "letra vermelha"). */
+const COR_LETRA = [
+  [/\bbranc[ao]\b/, '#ffffff'], [/\bpret[ao]\b/, '#1c1c1e'],
+  [/\bvermelh[ao]\b/, '#c0272d'], [/\bazul\b/, '#2456c8'],
+  [/\bamarel[ao]\b/, '#f2c230'], [/\bverde\b/, '#1e7d46'],
+  [/\brosa\b/, '#e58bb1'], [/\blaranja\b/, '#e8701a'],
+  [/\brox[ao]\b/, '#5b2a86'], [/\bcinza\b/, '#6b7280'],
+  [/\bmarrom\b/, '#6b4226'], [/\bdourad[ao]\b/, '#c9a227'],
+  [/\bprata\b|\bpratead[ao]\b/, '#c0c6ce'],
+];
+
+const MODELO_FALA = {
+  'algodao-301': 'algodão (o clássico, ótimo para frase e grupo)',
+  'algodao-penteado': 'algodão penteado (mais macio, cara de peça especial)',
+  'algodao-pima': 'algodão Pima (maciez acima da média)',
+  'pv-lisa': 'malha PV lisa (resistente para o dia a dia)',
+  'pv-estampada': 'malha PV estampada (o melhor custo-benefício do grupo)',
+  'oversized': 'oversized (modelagem ampla e moderna)',
+  'piquet-polo': 'polo piquet (cara de uniforme de empresa)',
+  'dry-basico': 'Dry Fit (tecido leve de esporte, que seca rápido)',
+  'dry-estampa-maior': 'Dry Fit com estampa maior (jeito de uniforme de time)',
+  'uv-regata': 'regata com proteção UV50+',
+  'uv-personalizada': 'camiseta com proteção UV50+ personalizada',
+  'uv-manga-longa': 'manga longa com proteção UV50+',
+};
+
+function normalizarTexto(s) {
+  return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+}
+
+/* Onde fica, em linguagem de gente. */
+const POSICAO_FALA = {
+  'peito-esquerdo': 'no peito esquerdo',
+  'peito-direito': 'no peito direito',
+  'centro': 'no meio da frente',
+  'faixa': 'numa faixa larga na frente',
+  'frente-baixo': 'na parte de baixo da frente',
+  'manga-esquerda': 'na manga esquerda',
+  'manga-direita': 'na manga direita',
+  'costas-topo': 'na parte de cima das costas',
+  'costas-centro': 'no meio das costas',
+  'costas-baixo': 'na parte de baixo das costas',
+  'nome-costas': 'nas costas, em cima, do jeitinho de camisa de time',
+  'numero-costas': 'nas costas, bem no meio, do jeitinho de camisa de time',
+};
+
+function detectarTamanho(n) {
+  if (/\b(enorme|gigante|grandona|grandao|bem grandona|muito grande)\b/.test(n)) return 'enorme';
+  if (/\b(grande|grandinha|maior)\b/.test(n)) return 'grande';
+  if (/\b(pequena|pequeno|pequenina|pequenininha|menor|mini)\b/.test(n)) return 'pequena';
+  if (/\b(media|medio|normal)\b/.test(n)) return 'media';
+  return null;
+}
+
+/* Posição falada -> posição do desenho. ladoAtual resolve "no meio" sozinho. */
+function detectarPosicao(n, ladoAtual) {
+  if (/\bmanga (esquerda|do lado esquerdo)\b/.test(n)) return 'manga-esquerda';
+  if (/\bmanga (direita|do lado direito)\b/.test(n)) return 'manga-direita';
+  if (/\bmanga\b/.test(n)) return 'manga-esquerda';
+  if (/\bpeito esquerdo\b|\blado esquerdo do peito\b/.test(n)) return 'peito-esquerdo';
+  if (/\bpeito direito\b|\blado direito do peito\b/.test(n)) return 'peito-direito';
+  const costas = /\bcostas\b|\batras\b|\bverso\b/.test(n);
+  if (costas && /\b(topo|cima|ombros?|nuca|alto)\b/.test(n)) return 'costas-topo';
+  if (costas && /\b(baixo|embaixo|barra)\b/.test(n)) return 'costas-baixo';
+  if (costas) return 'costas-centro';
+  if (/\bbarriga\b/.test(n)) return 'frente-baixo';
+  if (/\b(centro|meio) do peito\b/.test(n)) return 'centro';
+  if (/\bpeito\b|\bbolso\b/.test(n)) return 'peito-esquerdo';
+  if (/\bfaixa\b/.test(n)) return 'faixa';
+  if (/\bparte de baixo\b|\bembaixo\b|\bbarra\b/.test(n)) {
+    return ladoAtual === 'costas' ? 'costas-baixo' : 'frente-baixo';
+  }
+  if (/\bfrente\b/.test(n)) return 'centro';
+  if (/\b(centro|meio)\b/.test(n)) return ladoAtual === 'costas' ? 'costas-centro' : 'centro';
+  if (/\bem cima\b|\btopo\b|\balto\b/.test(n)) {
+    return ladoAtual === 'costas' ? 'costas-topo' : 'peito-esquerdo';
+  }
+  return null;
+}
+
+/* Divide a frase em instruções: "logo no peito e nome grande nas costas" = 2.
+   Trecho entre aspas (a frase que o cliente quer escrita) fica protegido. */
+function dividirInstrucoes(original) {
+  const protegidos = [];
+  const semAspas = String(original).replace(/["“”«]([^"“”»]{1,80})["“”»]/g, (m, dentro) => {
+    protegidos.push(dentro);
+    return '\u0001' + (protegidos.length - 1) + '\u0001';
+  });
+  const partes = [];
+  semAspas.split(/\s*(?:,|;|\bdepois\b|\btamb[ée]m\b)\s*/i).forEach((trecho) => {
+    const t = trecho.trim();
+    if (!t) return;
+    /* "escreve ..." guarda o resto inteiro: a frase escrita pode ter "e". */
+    if (/\b(escrev|frase|texto)\w*/i.test(normalizarTexto(t))) { partes.push(t); return; }
+    t.split(/\s+(?:e|com)\s+/i).forEach((p) => { if (p.trim()) partes.push(p.trim()); });
+  });
+  return partes.map((p) => p.replace(/\u0001(\d+)\u0001/g, (m, i) => '"' + protegidos[Number(i)] + '"'));
+}
+
+/* Limpa o texto que o cliente quer escrito, tirando as palavras de comando
+   ("nas costas", "bem grande", "por favor"...) que não fazem parte dele. */
+function limparTextoEscrito(bruto) {
+  let t = String(bruto || '').trim();
+  const entreAspas = t.match(/["“”«]([^"“”»]+)["“”»]/);
+  if (entreAspas) return entreAspas[1].trim();
+  t = t.replace(/^(o\s+texto|a\s+frase|texto|frase)\s+/i, '');
+  t = t.replace(/\b(nas costas|na frente|no peito( esquerdo| direito)?|no meio( da frente| das costas)?|na manga( esquerda| direita)?|na barriga|atr[áa]s|bem grande|grande|pequeno|pequena|enorme|por favor|pra mim|para mim)\b/gi, ' ');
+  t = t.replace(/\s+/g, ' ').replace(/^[:\-–\s]+|[:\-–\s.]+$/g, '').trim();
+  return t;
+}
+
+function interpretarComando(textoBruto, opcoes) {
+  const op = opcoes || {};
+  const cores = (op.cores && op.cores.length) ? op.cores : CORES_PADRAO;
+  const ladoAtual = op.ladoAtual === 'costas' ? 'costas' : 'frente';
+  const original = String(textoBruto || '').trim();
+  const acoes = [];
+  const falas = [];
+  let perguntaPendente = false; /* resposta já termina com pergunta: sem sugestão extra */
+
+  if (!original) {
+    return { acoes, entendeu: false,
+      resposta: 'Pode me dizer o que você quer na camiseta. Por exemplo: "coloca a imagem no peito" ou "escreve Maria nas costas". Se tiver a foto da estampa, manda pelo botão aqui embaixo que eu coloco pra você.' };
+  }
+
+  const inteiro = normalizarTexto(original);
+
+  /* Conversa simples que não muda a camiseta. */
+  if (/^(oi|ola|opa|bom dia|boa tarde|boa noite|e ai)\b/.test(inteiro) && inteiro.length < 30) {
+    return { acoes, entendeu: true,
+      resposta: 'Oi! Que bom te ver por aqui. Me manda a foto ou a imagem da estampa que eu coloco na camiseta pra você. Depois é só me dizer onde ela fica: no peito, no meio da frente ou nas costas.' };
+  }
+  if (/\b(obrigad[ao]|valeu|muito bom|ficou (lind|bonit|otim|perfeit)|adorei|gostei muito)\w*/.test(inteiro) && !/\b(apaga|tira|remove|muda|troca)\b/.test(inteiro)) {
+    return { acoes, entendeu: true,
+      resposta: 'Fico feliz que gostou! Quando estiver do seu jeito, aperta o botão de colocar no carrinho aqui da página, escolha os tamanhos e finalize. Qualquer ajuste, é só me falar.' };
+  }
+  if (/\b(ajuda|como funciona|nao sei|me ajuda|o que (voce|vc) faz)\b/.test(inteiro)) {
+    return { acoes: [{ tipo: 'info', assunto: 'ajuda' }], entendeu: true,
+      resposta: 'É bem simples, eu faço junto com você: 1) manda a foto ou a imagem da estampa pelo botão aqui embaixo; 2) me diz onde ela fica — no peito, no meio da frente ou nas costas; 3) se quiser, me diz a cor, tipo "camisa preta", ou um nome para escrever atrás. Pode falar do seu jeito que eu entendo.' };
+  }
+
+  const clausulas = dividirInstrucoes(original);
+
+  clausulas.forEach((clausula) => {
+    const n = normalizarTexto(clausula);
+    const tamanho = detectarTamanho(n);
+    const posicao = detectarPosicao(n, ladoAtual);
+    const falaPosicao = posicao ? POSICAO_FALA[posicao] : null;
+    const ehTexto = /\b(escrev\w*|texto|frase|nome|numero|letra)\b/.test(n);
+
+    /* ---- limpar tudo / começar de novo ---- */
+    if (/\b(apaga|limpa|remove|tira|exclui)\w*\s+(tudo|todas|geral)\b/.test(n)
+      || /\b(comeca|comecar|recomeca|recomecar)\w*\s+(de novo|do zero|outra vez)\b/.test(n)
+      || /^nao gostei[.!]?$/.test(n.trim())) {
+      /* "não gostei, apaga tudo" chega em duas cláusulas: limpa uma vez só. */
+      if (!acoes.some((a) => a.tipo === 'limpar')) {
+        acoes.push({ tipo: 'limpar' });
+        falas.push('Pronto, apaguei as estampas e deixei a camiseta limpinha para a gente começar de novo.');
+      }
+      return;
+    }
+
+    /* ---- tirar o fundo branco da imagem ---- */
+    if (/\b(tira|tirar|remove|remover|apaga)\w*\s+(o\s+)?fundo\b/.test(n)) {
+      acoes.push({ tipo: 'remover-fundo' });
+      falas.push('Tirei o fundo branco da sua imagem, assim ela fica limpinha na camiseta.');
+      return;
+    }
+
+    /* ---- virar a camiseta / ver frente ou costas ---- */
+    if (/\b(volta|voltar|mostra|mostrar|ver|vai|ir)\w*\s+(pra|para|pro)?\s*(a\s+)?frente\b/.test(n)) {
+      acoes.push({ tipo: 'lado', lado: 'frente' });
+      falas.push('Voltei para a frente da camiseta.');
+      return;
+    }
+    if (/\b(mostra|mostrar|ver|vai|ir|vira|virar)\w*\s+(pra|para|pro)?\s*(as\s+|a\s+)?costas\b/.test(n)
+      || /\b(vira|virar|gira|girar)\w*\s+(a\s+)?(camiseta|camisa|peca)\b/.test(n)
+      || /^(vira|virar|gira|girar)[.!]?$/.test(n.trim())) {
+      if (/\bcostas\b/.test(n)) {
+        acoes.push({ tipo: 'lado', lado: 'costas' });
+        falas.push('Virei a camiseta: agora você está vendo as costas.');
+      } else {
+        acoes.push({ tipo: 'virar' });
+        falas.push(ladoAtual === 'frente'
+          ? 'Virei a camiseta: agora você está vendo as costas.'
+          : 'Virei a camiseta de volta: agora você está vendo a frente.');
+      }
+      return;
+    }
+
+    /* ---- preço / fechar pedido ---- */
+    if (/\b(quanto custa|qual o preco|preco|valor|custa quanto)\b/.test(n)) {
+      acoes.push({ tipo: 'info', assunto: 'preco' });
+      falas.push('O preço aparece aqui na página, pertinho da camiseta, e cai quando a quantidade aumenta: a partir de 20 peças já paga menos por unidade, e em 50 cai mais ainda.');
+      return;
+    }
+    if (/\b(carrinho|fechar o pedido|fecha o pedido|finalizar|comprar|quero fechar)\b/.test(n)) {
+      acoes.push({ tipo: 'adicionar-carrinho' });
+      return; /* a confirmação vem da UI, depois de colocar no carrinho de verdade */
+    }
+
+    /* ---- quantidade ---- */
+    const qtd = n.match(/\b(\d{1,3})\s*(camisetas|camiseta|pecas|peca|unidades|unidade)\b/)
+      || n.match(/\bquantidade\s*(de\s*)?(\d{1,3})\b/);
+    if (qtd) {
+      const quantidade = parseInt(qtd[1] || qtd[2], 10);
+      if (quantidade > 0) {
+        acoes.push({ tipo: 'quantidade', quantidade });
+        falas.push(quantidade < 10
+          ? `Anotei ${quantidade} peças. Só um aviso: nosso pedido mínimo é de 10 peças, então calculei o preço com 10.`
+          : `Anotei ${quantidade} peças e já atualizei o preço aqui na página.`);
+        /* não retorna: a mesma frase pode trazer outra instrução */
+      }
+    }
+
+    /* ---- cor da camiseta (não confundir com cor da letra) ---- */
+    const falaCorCamisa = /\b(camiseta|camisa|peca|cor|muda|troca|deixa|quero|pinta)\b/.test(n) || !ehTexto;
+    if (falaCorCamisa) {
+      for (const [padrao, nomeCor] of FALA_COR) {
+        if (padrao.test(n)) {
+          const cor = cores.find((c) => normalizarTexto(c.nome) === normalizarTexto(nomeCor));
+          if (cor) {
+            acoes.push({ tipo: 'cor', corNome: cor.nome, hex: cor.hex });
+            falas.push(`Troquei a cor da camiseta para ${cor.nome.toLowerCase()}.`);
+          }
+          break;
+        }
+      }
+    }
+
+    /* ---- modelo / tecido ---- */
+    let modeloId = null;
+    if (/\bmanga longa\b/.test(n)) modeloId = 'uv-manga-longa';
+    else if (/\bregata\b/.test(n)) modeloId = 'uv-regata';
+    else if (/\b(polo|piquet)\b/.test(n) && !/\bgola polo\b/.test(n)) modeloId = 'piquet-polo';
+    else if (/\boversized\b|\bbem larg[ao]\b/.test(n)) modeloId = 'oversized';
+    else if (/\bpima\b/.test(n)) modeloId = 'algodao-pima';
+    else if (/\bpenteado\b/.test(n)) modeloId = 'algodao-penteado';
+    else if (/\bdry ?fit\b|\bdry\b/.test(n)) modeloId = /\b(time|uniforme|estampa (maior|grande))\b/.test(n) ? 'dry-estampa-maior' : 'dry-basico';
+    else if (/\bmalha pv\b|\bpv\b/.test(n)) modeloId = /\blisa\b/.test(n) ? 'pv-lisa' : 'pv-estampada';
+    else if (/\buv\b|\bprotecao (do )?sol\b/.test(n)) modeloId = 'uv-personalizada';
+    else if (/\balgodao\b/.test(n)) modeloId = 'algodao-301';
+    if (modeloId) {
+      acoes.push({ tipo: 'modelo', modeloId });
+      falas.push(`Troquei o modelo para ${MODELO_FALA[modeloId] || modeloId}.`);
+      if (modeloId === 'piquet-polo') acoes.push({ tipo: 'gola', gola: 'polo' });
+    }
+
+    /* ---- gola ---- */
+    if (/\bgola v\b|\bdecote v\b/.test(n)) {
+      acoes.push({ tipo: 'gola', gola: 'v' });
+      falas.push('Deixei a gola em V, visual mais leve.');
+    } else if (/\bgola (careca|redonda)\b/.test(n)) {
+      acoes.push({ tipo: 'gola', gola: 'careca' });
+      falas.push('Deixei a gola redonda, a clássica.');
+    } else if (/\bgola polo\b/.test(n)) {
+      acoes.push({ tipo: 'gola', gola: 'polo' });
+      falas.push('Deixei a gola polo, com colarinho e botões.');
+    }
+
+    /* ---- técnica de estampa ---- */
+    if (/\bsublima\w*\b/.test(n)) {
+      acoes.push({ tipo: 'tecnica', tecnica: 'sublimada' });
+      falas.push('Anotei a estampa sublimada: cor viva que não racha, ótima em tecido claro de poliéster ou Dry Fit.');
+    } else if (/\bdtf\b/.test(n)) {
+      acoes.push({ tipo: 'tecnica', tecnica: 'dtf' });
+      falas.push('Anotei a estampa em DTF: aceita qualquer tecido e cor, com detalhe limpo.');
+    } else if (/\b(silk|serigrafia)\b/.test(n)) {
+      acoes.push({ tipo: 'tecnica', tecnica: 'silk' });
+      falas.push('Anotei a estampa em silk: tinta na peça, ótima para frase e desenho de cor chapada.');
+    }
+
+    /* ---- ajustes no último item (maior, pra cima, tira isso...) ---- */
+    const ajuste = (() => {
+      if (/\b(tira|tirar|remove|remover|apaga|apagar|exclui|excluir)\w*\s+(isso|essa|esse|dai|da[ií]|a imagem|a foto|a estampa|a logo|o escudo|o nome|o numero|o texto)\b/.test(n)
+        || /^(tira|remove|apaga)[.!]?$/.test(n.trim())) return 'remover';
+      if (/\b(duplica|duplicar|copia|copiar|repete|repetir|outra igual)\b/.test(n)) return 'duplicar';
+      if (/\bcentraliza\w*\b|\bno centro certinho\b/.test(n)) return 'centralizar';
+      if (/\b(gira|girar|rotaciona|inclina|entorta)\w*\b/.test(n) && !/\b(camiseta|camisa|peca)\b/.test(n)) return 'girar';
+      if (/\b(sobe|subir|pra cima|para cima|mais pra cima|mais para cima|um pouco acima)\b/.test(n)) return 'cima';
+      if (/\b(desce|descer|pra baixo|para baixo|mais pra baixo|mais para baixo|um pouco abaixo)\b/.test(n)) return 'baixo';
+      if (/\b(pra|para|mais pra|mais para)\s+(a\s+)?esquerda\b/.test(n)) return 'esquerda';
+      if (/\b(pra|para|mais pra|mais para)\s+(a\s+)?direita\b/.test(n)) return 'direita';
+      if (/\b(deixa|deixar|fica|ficar|aumenta|aumentar)\w*(\s+\w+){0,3}?\s+(bem\s+|muito\s+|um pouco\s+)?(maior|grande)\b/.test(n)
+        || /^(maior|bem maior|um pouco maior)[.!]?$/.test(n.trim())) return 'maior';
+      if (/\b(deixa|deixar|fica|ficar|diminui|diminuir)\w*(\s+\w+){0,3}?\s+(bem\s+|muito\s+|um pouco\s+)?(menor|pequena|pequeno)\b/.test(n)
+        || /^(menor|bem menor|um pouco menor)[.!]?$/.test(n.trim())) return 'menor';
+      return null;
+    })();
+    /* Ajuste com lugar nomeado ("deixar bem grande no meio") vira posicionar,
+       mais abaixo. Ajuste puro ("deixar maior", "tira isso daí") é aqui. */
+    const ajusteComLugar = ajuste && (ajuste === 'maior' || ajuste === 'menor') && posicao;
+    if (ajuste && !ajusteComLugar) {
+      if (op.temUltimo === false && !op.temArte && !op.temArtePendente) {
+        falas.push('Ainda não tem nenhuma estampa na camiseta para eu ajustar. Me manda a imagem pelo botão aqui embaixo, ou me diz um nome para escrever, que eu coloco pra você.');
+        perguntaPendente = true;
+      } else {
+        const graus = ajuste === 'girar' ? (/\besquerda\b/.test(n) ? -10 : 10) : undefined;
+        acoes.push({ tipo: 'ajustar', ajuste, ...(graus !== undefined ? { graus } : {}) });
+        falas.push({
+          maior: 'Deixei maior. Se ainda estiver pequeno, é só dizer "maior" de novo.',
+          menor: 'Deixei menor. Se quiser ainda menor, é só dizer "menor" de novo.',
+          cima: 'Subi um pouquinho.',
+          baixo: 'Desci um pouquinho.',
+          esquerda: 'Movi um pouquinho para a esquerda.',
+          direita: 'Movi um pouquinho para a direita.',
+          centralizar: 'Centralizei certinho no meio.',
+          remover: 'Tirei. A camiseta ficou sem essa estampa.',
+          duplicar: 'Fiz uma cópia igualzinha. Arraste com o dedo ou o mouse para onde quiser, ou me diga o lugar.',
+          girar: 'Girei um pouquinho.',
+        }[ajuste]);
+      }
+      return;
+    }
+
+    /* ---- nome / número (camisa de time) ---- */
+    const corLetra = (() => {
+      if (!ehTexto) return null;
+      for (const [padrao, hex] of COR_LETRA) if (padrao.test(n)) return hex;
+      return null;
+    })();
+    const mNumero = clausula.match(/\bn[úu]mero\s*(?:é|eh|de)?\s*(\d{1,3})\b/i)
+      || clausula.match(/\bn[ºo°]\s*(\d{1,3})\b/i);
+    const pedeNumero = /\bn[úu]mero\b/i.test(clausula);
+    const mNome = clausula.match(/\bnome\s+(?:é|eh|de)?\s*([A-Za-zÀ-ÖØ-öø-ÿ]+(?:\s+[A-Za-zÀ-ÖØ-öø-ÿ]+){0,2})/i);
+    const pedeNome = /\bnome\b/i.test(clausula);
+    const nomeLimpo = mNome ? limparTextoEscrito(mNome[1])
+      .replace(/\s+(em|de|na cor|com a cor)\s+\S+.*$/i, '')
+      .replace(/\b(grande|pequeno|pequena|enorme|nas|na|no|bem|em|com)\b.*$/i, '').trim() : '';
+    const nomeValido = nomeLimpo && !/^(nas|na|no|grande|pequeno|pequena|enorme|bem|costas|frente)$/i.test(nomeLimpo)
+      ? nomeLimpo : '';
+
+    if (pedeNome || pedeNumero) {
+      if (pedeNome) {
+        if (nomeValido) {
+          acoes.push({ tipo: 'adicionar-texto', texto: nomeValido.toUpperCase(), posicao: 'nome-costas',
+            lado: 'costas', tamanho: tamanho || 'media', corHex: corLetra, papel: 'nome' });
+          falas.push(`Escrevi ${nomeValido.toUpperCase()} nas costas, em cima, do jeitinho de camisa de time.`);
+        } else {
+          acoes.push({ tipo: 'adicionar-texto', texto: 'SEU NOME', posicao: 'nome-costas',
+            lado: 'costas', tamanho: tamanho || 'media', corHex: corLetra, papel: 'nome', reservado: true });
+          falas.push('Deixei o espaço do nome nas costas. Qual nome você quer? É só me dizer, por exemplo: "nome Maria".');
+          perguntaPendente = true;
+        }
+      }
+      if (pedeNumero) {
+        if (mNumero) {
+          acoes.push({ tipo: 'adicionar-texto', texto: mNumero[1], posicao: 'numero-costas',
+            lado: 'costas', tamanho: tamanho || 'media', corHex: corLetra, papel: 'numero' });
+          falas.push(`Coloquei o número ${mNumero[1]} bem grande nas costas.`);
+        } else {
+          acoes.push({ tipo: 'adicionar-texto', texto: '10', posicao: 'numero-costas',
+            lado: 'costas', tamanho: tamanho || 'media', corHex: corLetra, papel: 'numero', reservado: true });
+          falas.push('Deixei um número de exemplo nas costas. Qual número você quer? É só me dizer, por exemplo: "número 7".');
+          perguntaPendente = true;
+        }
+      }
+      return;
+    }
+
+    /* ---- escrever um texto / frase ---- */
+    const mEscreve = clausula.match(/\b(?:escrev\w*|coloca\w*|p[õo]e\w*|bota\w*)\s+(?:o\s+texto|a\s+frase|texto|frase)?\s*[:\-]?\s*(.+)$/i);
+    const pedeTexto = /\b(escrev\w*|texto|frase)\b/i.test(clausula);
+    if (pedeTexto && mEscreve) {
+      const textoEscrito = limparTextoEscrito(mEscreve[1]);
+      const destino = posicao || (ladoAtual === 'costas' ? 'costas-centro' : 'centro');
+      if (textoEscrito && textoEscrito.length >= 2) {
+        acoes.push({ tipo: 'adicionar-texto', texto: textoEscrito, posicao: destino,
+          lado: ladoDaPosicao(destino), tamanho: tamanho || 'media', corHex: corLetra, papel: null });
+        falas.push(`Escrevi "${textoEscrito}" ${POSICAO_FALA[destino]}.`);
+      } else {
+        falas.push('Claro! O que você quer escrito na camiseta? Pode me dizer assim: escreve "Feliz aniversário" na frente.');
+        perguntaPendente = true;
+      }
+      return;
+    }
+
+    /* ---- imagem / logo / foto / estampa ---- */
+    const falaArte = /\b(logo|logomarca|arte|imagem|foto|estampa|desenho|escudo|figura|essa|esse|a outra|outra)\b/.test(n);
+    const verboColocar = /\b(coloca|colocar|poe|por|bota|botar|quero|deixa|deixar|move|mover|leva|levar)\w*\b/.test(n);
+    if (falaArte || (posicao && (verboColocar || tamanho || ajusteComLugar))) {
+      const destino = posicao || (ladoAtual === 'costas' ? 'costas-centro' : 'centro');
+      const referencia = /\b(a outra|outra|segunda|proxima)\b/.test(n) ? 'pendente'
+        : /\b(essa|esse|isso)\b/.test(n) ? 'ultima' : 'arte';
+      acoes.push({ tipo: 'posicionar-arte', posicao: destino, lado: ladoDaPosicao(destino),
+        tamanho: ajusteComLugar ? (ajuste === 'maior' ? 'grande' : 'pequena') : tamanho, referencia });
+      const tamanhoFala = tamanho === 'enorme' ? 'bem grandona '
+        : tamanho === 'grande' ? 'bem grande '
+        : tamanho === 'pequena' ? 'pequenininha ' : '';
+      if (referencia === 'pendente' && !op.temArtePendente) {
+        falas.push(`Reservei o lugar ${POSICAO_FALA[destino]} para a outra imagem. Me manda ela pelo botão de foto aqui embaixo que eu coloco aí.`);
+        perguntaPendente = true;
+      } else if (referencia === 'arte' && !op.temArtePendente && !op.temArte) {
+        falas.push(`Reservei o lugar ${tamanhoFala}${POSICAO_FALA[destino]}. Agora me manda a foto ou a imagem da estampa pelo botão aqui embaixo que eu coloco ela aí pra você.`);
+        perguntaPendente = true;
+      } else {
+        falas.push(`Pronto, coloquei sua imagem ${tamanhoFala}${POSICAO_FALA[destino]}.`);
+      }
+      return;
+    }
+    /* Cláusula só de cor/modelo/gola/técnica/quantidade já gerou ação acima. */
+  });
+
+  if (!acoes.length && !falas.length) {
+    return { acoes, entendeu: false,
+      resposta: 'Não entendi direitinho, mas eu te ajudo. Você pode me dizer assim: "coloca a imagem no peito", "quero a imagem bem grande atrás", "escreve Maria nas costas" ou "camisa preta". Se tiver a foto da estampa, manda pelo botão aqui embaixo que eu coloco pra você.' };
+  }
+
+  /* Sugestão de próximo passo, sem repetir pergunta já feita. */
+  let sugestao = '';
+  if (!perguntaPendente) {
+    const tipos = acoes.map((a) => a.tipo);
+    if (tipos.includes('adicionar-carrinho')) sugestao = '';
+    else if (tipos.includes('posicionar-arte') || tipos.includes('adicionar-texto')) {
+      sugestao = ' Se quiser ajustar, diga "deixar maior", "um pouco pra cima" ou "tira isso daí". E pode me mandar outra imagem também.';
+    } else if (tipos.includes('limpar')) {
+      sugestao = ' Me manda a imagem da estampa ou me diz um nome para escrever que a gente monta de novo.';
+    } else if (tipos.includes('lado') || tipos.includes('virar')) {
+      sugestao = ' Me diz o que você quer colocar aí, ou manda a imagem pelo botão aqui embaixo.';
+    } else if (tipos.some((t) => ['cor', 'modelo', 'gola', 'tecnica', 'quantidade'].includes(t))) {
+      sugestao = ' Agora me manda a imagem da estampa, ou me diz o que escrever na camiseta.';
+    }
+  }
+
+  return { acoes, entendeu: true, resposta: (falas.join(' ') + sugestao).trim() };
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { GOLAS, TECNICAS, POSICOES, FONTES, luminancia, corContraste,
-    tecnicaCompativel, variantePeca, montarProposta, descreverItens, novoItemArte, novoItemTexto };
+    tecnicaCompativel, variantePeca, montarProposta, descreverItens, novoItemArte,
+    novoItemTexto, interpretarComando, normalizarTexto, CORES_PADRAO, ladoDaPosicao };
 }
 
 /* ---------------- Interface do estúdio (só no navegador) ---------------- */
@@ -158,6 +671,10 @@ if (typeof document !== 'undefined' && window.Loja) {
     guias: true,
     quantidade: 20,
   };
+  /* Imagens enviadas no chat aguardando o cliente dizer onde ficam,
+     e o último item mexido (para "deixar maior", "tira isso daí"...). */
+  const pendentes = [];
+  let ultimoItemId = null;
 
   /* ---------- Desenho da peça (SVG) ---------- */
   function caminhoPeca(variante) {
@@ -175,13 +692,16 @@ if (typeof document !== 'undefined' && window.Loja) {
 
   function golaSVG(lado) {
     const escuro = luminancia(est.cor.hex) > 0.55 ? 'rgba(10,31,68,.28)' : 'rgba(255,255,255,.35)';
+    const costura = 'stroke="rgba(0,0,0,.20)" stroke-width="1.8" stroke-dasharray="5 4" fill="none"';
     if (lado === 'costas') {
-      return `<path d="M242 80 Q300 112 358 80" fill="none" stroke="${escuro}" stroke-width="10"/>
-              <path d="M242 80 Q300 112 358 80" fill="none" stroke="rgba(0,0,0,.18)" stroke-width="2"/>`;
+      return `<path d="M242 80 Q300 112 358 80" fill="none" stroke="${escuro}" stroke-width="11"/>
+              <path d="M248 88 Q300 116 352 88" ${costura}/>
+              <rect x="282" y="94" width="36" height="15" rx="2" fill="rgba(255,255,255,.85)" stroke="rgba(0,0,0,.18)"/>
+              <text x="300" y="105" text-anchor="middle" font-size="9.5" font-weight="700" fill="#51617d">MYS</text>`;
     }
     if (est.gola === 'v') {
-      return `<path d="M242 80 L300 182 L358 80" fill="none" stroke="${escuro}" stroke-width="13" stroke-linejoin="round"/>
-              <path d="M242 80 L300 182 L358 80" fill="none" stroke="rgba(0,0,0,.16)" stroke-width="2"/>`;
+      return `<path d="M242 80 L300 182 L358 80" fill="none" stroke="${escuro}" stroke-width="14" stroke-linejoin="round"/>
+              <path d="M250 88 L300 174 L350 88" ${costura}/>`;
     }
     if (est.gola === 'polo') {
       const c = est.cor.hex;
@@ -193,8 +713,9 @@ if (typeof document !== 'undefined' && window.Loja) {
               <circle cx="300" cy="216" r="5" fill="rgba(0,0,0,.35)"/>
               <circle cx="300" cy="244" r="5" fill="rgba(0,0,0,.35)"/>`;
     }
-    return `<path d="M242 80 Q300 146 358 80" fill="none" stroke="${escuro}" stroke-width="14"/>
-            <path d="M242 80 Q300 146 358 80" fill="none" stroke="rgba(0,0,0,.16)" stroke-width="2"/>`;
+    return `<path d="M242 80 Q300 146 358 80" fill="none" stroke="${escuro}" stroke-width="15"/>
+            <path d="M250 90 Q300 148 350 90" ${costura}/>
+            <path d="M258 84 Q300 138 342 84" fill="none" stroke="rgba(0,0,0,.10)" stroke-width="5"/>`;
   }
 
   function itemSVG(item, selecionado) {
@@ -207,9 +728,9 @@ if (typeof document !== 'undefined' && window.Loja) {
       if (item.src) {
         corpo = `<image href="${item.src}" x="${item.x - larguraCaixa / 2}" y="${item.y - alturaCaixa / 2}" width="${larguraCaixa}" height="${alturaCaixa}" preserveAspectRatio="xMidYMid meet"/>`;
       } else {
-        corpo = `<rect x="${item.x - larguraCaixa / 2}" y="${item.y - alturaCaixa / 2}" width="${larguraCaixa}" height="${alturaCaixa}" rx="10" fill="rgba(255,255,255,.75)" stroke="#1d4fa1" stroke-width="2.5" stroke-dasharray="8 6"/>
-          <text x="${item.x}" y="${item.y - 4}" text-anchor="middle" font-size="17" font-weight="700" fill="#0a1f44">sua arte aqui</text>
-          <text x="${item.x}" y="${item.y + 20}" text-anchor="middle" font-size="13" fill="#51617d">${esc(item.nomeArquivo)}</text>`;
+        corpo = `<rect x="${item.x - larguraCaixa / 2}" y="${item.y - alturaCaixa / 2}" width="${larguraCaixa}" height="${alturaCaixa}" rx="10" fill="rgba(255,255,255,.78)" stroke="#1d4fa1" stroke-width="2.5" stroke-dasharray="8 6"/>
+          <text x="${item.x}" y="${item.y - 4}" text-anchor="middle" font-size="16" font-weight="700" fill="#0a1f44">sua imagem aqui</text>
+          <text x="${item.x}" y="${item.y + 20}" text-anchor="middle" font-size="12.5" fill="#51617d">mande pelo chat</text>`;
       }
     } else {
       const fonte = (FONTES.find((f) => f.id === item.fonte) || FONTES[0]).familia;
@@ -238,28 +759,46 @@ if (typeof document !== 'undefined' && window.Loja) {
       : 'Q300 112 242 80 Z';
     const guias = (!paraExportar && est.guias) ? `
       <rect x="196" y="168" width="208" height="316" fill="none" stroke="#1d4fa1" stroke-opacity=".45" stroke-dasharray="7 6" stroke-width="2" rx="6"/>
-      <text x="300" y="160" text-anchor="middle" font-size="14" fill="#1d4fa1" opacity=".8">área de impressão</text>
+      <text x="300" y="160" text-anchor="middle" font-size="14" fill="#1d4fa1" opacity=".85">área da estampa</text>
       ${lado === 'frente' ? '<rect x="348" y="192" width="80" height="72" fill="none" stroke="#1d4fa1" stroke-opacity=".35" stroke-dasharray="4 5" stroke-width="1.6" rx="6"/>' : ''}` : '';
-    const itens = est.itens[lado].map((i) => itemSVG(i, !paraExportar && i.id === est.selecionadoId)).join('');
-    return `<svg viewBox="0 0 600 640" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Mockup da camiseta, ${lado}">
+    const itens = est.itens[lado].map((i) =>
+      itemSVG(i, !paraExportar && lado === est.lado && i.id === est.selecionadoId)).join('');
+    const costura = 'stroke="rgba(0,0,0,.22)" stroke-width="2" stroke-dasharray="6 5" fill="none"';
+    const mangaCostura = variante === 'curta' || variante === 'oversized'
+      ? `<path d="M112 202 L168 254 M488 202 L432 254" ${costura}/>
+         <path d="M196 118 L160 252 M404 118 L440 252" fill="none" stroke="rgba(0,0,0,.10)" stroke-width="7" stroke-linecap="round"/>`
+      : variante === 'manga-longa'
+        ? `<path d="M122 452 L180 472 M478 452 L420 472" ${costura}/>`
+        : `<path d="M202 120 C196 162 198 202 204 232 M398 120 C404 162 402 202 396 232" ${costura}/>`;
+    return `<svg viewBox="0 0 600 640" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Camiseta, ${lado}">
       <defs>
         <linearGradient id="sombra-${lado}" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stop-color="#000" stop-opacity=".20"/><stop offset=".22" stop-color="#000" stop-opacity="0"/>
-          <stop offset=".5" stop-color="#fff" stop-opacity=".10"/><stop offset=".78" stop-color="#000" stop-opacity="0"/>
-          <stop offset="1" stop-color="#000" stop-opacity=".20"/>
+          <stop offset="0" stop-color="#000" stop-opacity=".22"/><stop offset=".18" stop-color="#000" stop-opacity=".04"/>
+          <stop offset=".38" stop-color="#fff" stop-opacity=".13"/><stop offset=".55" stop-color="#fff" stop-opacity=".03"/>
+          <stop offset=".8" stop-color="#000" stop-opacity=".04"/><stop offset="1" stop-color="#000" stop-opacity=".22"/>
         </linearGradient>
         <linearGradient id="luz-${lado}" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#fff" stop-opacity=".14"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/>
-          <stop offset="1" stop-color="#000" stop-opacity=".12"/>
+          <stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".3" stop-color="#fff" stop-opacity="0"/>
+          <stop offset=".82" stop-color="#000" stop-opacity=".03"/><stop offset="1" stop-color="#000" stop-opacity=".14"/>
         </linearGradient>
+        <pattern id="tecido-${lado}" width="5" height="5" patternUnits="userSpaceOnUse">
+          <path d="M0 2.5 H5 M2.5 0 V5" stroke="rgba(0,0,0,.055)" stroke-width="1"/>
+          <path d="M0 .5 H5" stroke="rgba(255,255,255,.06)" stroke-width="1"/>
+        </pattern>
+        <clipPath id="recorte-${lado}"><path d="${d} ${fechamento}"/></clipPath>
       </defs>
-      <ellipse cx="300" cy="592" rx="190" ry="20" fill="#0a1f44" opacity=".14"/>
-      <path d="${d} ${fechamento}" fill="${est.cor.hex}" stroke="rgba(10,31,68,.35)" stroke-width="2.5" stroke-linejoin="round"/>
-      <path d="${d} ${fechamento}" fill="url(#sombra-${lado})"/>
-      <path d="${d} ${fechamento}" fill="url(#luz-${lado})"/>
-      <path d="M205 300 q14 90 4 190 M395 300 q-14 90 -4 190" fill="none" stroke="rgba(0,0,0,.07)" stroke-width="10" stroke-linecap="round"/>
-      <path d="M230 470 q70 16 140 0" fill="none" stroke="rgba(0,0,0,.06)" stroke-width="8" stroke-linecap="round"/>
-      <line x1="196" y1="540" x2="404" y2="540" stroke="rgba(0,0,0,.22)" stroke-width="2" stroke-dasharray="6 5"/>
+      <ellipse cx="300" cy="592" rx="195" ry="20" fill="#0a1f44" opacity=".15"/>
+      <path d="${d} ${fechamento}" fill="${est.cor.hex}" stroke="rgba(10,31,68,.38)" stroke-width="2.5" stroke-linejoin="round"/>
+      <g clip-path="url(#recorte-${lado})">
+        <path d="${d} ${fechamento}" fill="url(#tecido-${lado})"/>
+        <path d="${d} ${fechamento}" fill="url(#sombra-${lado})"/>
+        <path d="${d} ${fechamento}" fill="url(#luz-${lado})"/>
+        <path d="M212 268 q-8 110 2 216 M388 268 q8 110 -2 216" fill="none" stroke="rgba(0,0,0,.08)" stroke-width="11" stroke-linecap="round"/>
+        <path d="M236 500 q64 14 128 0 M244 150 q-16 44 -12 92 M356 150 q16 44 12 92" fill="none" stroke="rgba(0,0,0,.06)" stroke-width="8" stroke-linecap="round"/>
+        <path d="M252 210 q48 18 96 0" fill="none" stroke="rgba(255,255,255,.10)" stroke-width="9" stroke-linecap="round"/>
+      </g>
+      ${mangaCostura}
+      <path d="M196 538 H404 M196 550 H404" ${costura}/>
       ${golaSVG(lado)}
       ${guias}
       ${itens}
@@ -278,28 +817,66 @@ if (typeof document !== 'undefined' && window.Loja) {
       tecnica: est.tecnica,
       tecnicaNome: TECNICAS.find((t) => t.id === est.tecnica).nome,
       corNome: est.cor.nome,
+      corHex: est.cor.hex,
       frente: descreverItens(est.itens.frente),
       costas: descreverItens(est.itens.costas),
-      artes: [...est.itens.frente, ...est.itens.costas].filter((i) => i.tipo === 'arte').map((i) => i.nomeArquivo),
+      artes: [...est.itens.frente, ...est.itens.costas].filter((i) => i.tipo === 'arte' && !i.placeholder).map((i) => i.nomeArquivo),
+      quantidade: est.quantidade,
+      quantidadeEstimada: est.quantidade,
     };
   }
   function itemSelecionado() {
     return est.itens[est.lado].find((i) => i.id === est.selecionadoId) || null;
   }
+  function acharItem(id) {
+    for (const lado of ['frente', 'costas']) {
+      const item = est.itens[lado].find((i) => i.id === id);
+      if (item) return { item, lado };
+    }
+    return null;
+  }
+  function ultimoItem() {
+    return (ultimoItemId && acharItem(ultimoItemId)) || null;
+  }
+  function marcarUltimo(item, lado) {
+    ultimoItemId = item ? item.id : null;
+    est.selecionadoId = item ? item.id : null;
+    if (lado) est.lado = lado;
+  }
+  function trocarLado(lado) {
+    est.lado = lado === 'costas' ? 'costas' : 'frente';
+    const sel = acharItem(est.selecionadoId);
+    if (!sel || sel.lado !== est.lado) est.selecionadoId = null;
+    render();
+  }
 
-  /* ---------- Renderização ---------- */
+  /* ---------- Renderização (palco com giro frente/costas) ---------- */
   function render() {
-    $('#est-palco').innerHTML = svgPeca(est.lado, false);
+    const flip = $('#est-flip');
+    const faceFrente = document.querySelector('.face-frente');
+    const faceCostas = document.querySelector('.face-costas');
+    if (flip && faceFrente && faceCostas) {
+      /* Contrato do palco: as duas faces sempre desenhadas, o CSS gira
+         o conjunto quando #est-flip ganha a classe .virado. */
+      faceFrente.innerHTML = svgPeca('frente', false);
+      faceCostas.innerHTML = svgPeca('costas', false);
+      flip.classList.toggle('virado', est.lado === 'costas');
+    } else {
+      $('#est-palco').innerHTML = svgPeca(est.lado, false);
+    }
     document.querySelectorAll('[data-lado]').forEach((b) => {
       const ativo = b.dataset.lado === est.lado;
       b.classList.toggle('ativo', ativo);
       b.setAttribute('aria-selected', ativo ? 'true' : 'false');
     });
-    $('#est-lado-rotulo').textContent = est.lado === 'frente' ? 'Frente da peça' : 'Costas da peça';
+    const rotulo = $('#est-lado-rotulo');
+    if (rotulo) rotulo.textContent = est.lado === 'frente' ? 'Frente da camiseta' : 'Costas da camiseta';
     const compat = tecnicaCompativel(est.tecnica, est.modeloId, est.cor.hex);
     const aviso = $('#est-aviso-tecnica');
-    aviso.hidden = compat.ok;
-    aviso.textContent = compat.aviso;
+    if (aviso) {
+      aviso.hidden = compat.ok;
+      aviso.textContent = compat.aviso;
+    }
     renderPreco();
     renderControlesItem();
   }
@@ -319,7 +896,7 @@ if (typeof document !== 'undefined' && window.Loja) {
     const caixa = $('#est-item-controles');
     caixa.hidden = !item;
     if (!item) return;
-    $('#est-item-nome').textContent = item.tipo === 'arte' ? `Arte: ${item.nomeArquivo}` : `Texto: "${item.texto.split('\n')[0]}"`;
+    $('#est-item-nome').textContent = item.tipo === 'arte' ? `Imagem: ${item.nomeArquivo}` : `Texto: "${item.texto.split('\n')[0]}"`;
     const tamanho = item.tipo === 'arte' ? item.largura : item.tamanho;
     const slider = $('#est-item-tamanho');
     slider.min = item.tipo === 'arte' ? 40 : 14;
@@ -374,47 +951,126 @@ if (typeof document !== 'undefined' && window.Loja) {
     render();
   }
 
-  document.querySelectorAll('[data-lado]').forEach((b) => b.addEventListener('click', () => {
-    est.lado = b.dataset.lado;
-    est.selecionadoId = null;
-    render();
-  }));
+  document.querySelectorAll('[data-lado]').forEach((b) => b.addEventListener('click', () => trocarLado(b.dataset.lado)));
+  const btnVirar = $('#est-virar');
+  if (btnVirar) btnVirar.addEventListener('click', () => trocarLado(est.lado === 'frente' ? 'costas' : 'frente'));
   $('#est-guias').addEventListener('change', (e) => { est.guias = e.target.checked; render(); });
   $('#est-quantidade').addEventListener('input', (e) => {
     est.quantidade = Math.max(Loja.MINIMO, Math.min(999, parseInt(e.target.value, 10) || Loja.MINIMO));
     renderPreco();
   });
 
-  /* ---------- Arte enviada pelo cliente ---------- */
+  /* ---------- Imagens enviadas (manual e pelo chat) ---------- */
+  function lerImagem(arquivo) {
+    return new Promise((resolve) => {
+      const leitor = new FileReader();
+      leitor.onload = () => {
+        const img = new Image();
+        img.onload = () => resolve({
+          nomeArquivo: arquivo.name, src: leitor.result,
+          proporcao: img.naturalWidth / Math.max(1, img.naturalHeight),
+        });
+        img.onerror = () => resolve(null);
+        img.src = leitor.result;
+      };
+      leitor.onerror = () => resolve(null);
+      leitor.readAsDataURL(arquivo);
+    });
+  }
+
+  /* Coloca uma imagem guardada/placeholder no lugar pedido. */
+  const FATOR_TAMANHO = { pequena: 0.62, media: 1, grande: 1.35, enorme: 1.7 };
+  function aplicarPosicaoArte(item, posicao, tamanho) {
+    const p = POSICOES[posicao] || POSICOES.centro;
+    item.x = p.x; item.y = p.y; item.posicao = posicao;
+    if (tamanho) {
+      const teto = posicao.startsWith('manga') ? 96 : 370;
+      item.largura = Math.max(44, Math.min(teto, p.largura * (FATOR_TAMANHO[tamanho] || 1)));
+    } else if (!item.largura) {
+      item.largura = p.largura;
+    }
+  }
+  function moverItemPara(item, ladoDestino, posicao, tamanho) {
+    for (const lado of ['frente', 'costas']) {
+      est.itens[lado] = est.itens[lado].filter((i) => i.id !== item.id);
+    }
+    aplicarPosicaoArte(item, posicao, tamanho);
+    est.itens[ladoDestino].push(item);
+    marcarUltimo(item, ladoDestino);
+  }
+  function placeholderExistente() {
+    for (const lado of ['frente', 'costas']) {
+      const item = est.itens[lado].find((i) => i.tipo === 'arte' && i.placeholder);
+      if (item) return { item, lado };
+    }
+    return null;
+  }
+
+  /* Recebe imagens (várias de uma vez). origem 'chat': a primeira entra no
+     lugar reservado ou no meio do lado atual, as outras ficam guardadas
+     esperando o cliente dizer onde vão. origem 'manual': todas entram no
+     lado atual, uma um pouquinho deslocada da outra. */
+  async function receberImagens(arquivos, origem) {
+    const imagens = (await Promise.all([...arquivos].map(lerImagem))).filter(Boolean);
+    if (!imagens.length) {
+      dizerIA('Não consegui abrir essa imagem. Tenta mandar de novo, de preferência uma foto ou imagem do celular mesmo, que eu coloco pra você.');
+      return;
+    }
+    if (origem === 'manual') {
+      let ultimo = null;
+      imagens.forEach((img, i) => {
+        const reservado = placeholderExistente();
+        if (reservado) {
+          Object.assign(reservado.item, img, { placeholder: false });
+          ultimo = reservado;
+        } else {
+          const item = novoItemArte({ ...img, posicao: est.lado === 'frente' ? 'centro' : 'costas-centro' });
+          item.x += i * 26; item.y += i * 26;
+          est.itens[est.lado].push(item);
+          ultimo = { item, lado: est.lado };
+        }
+      });
+      if (ultimo) marcarUltimo(ultimo.item, ultimo.lado);
+      render();
+      dizerIA(imagens.length > 1
+        ? `Coloquei suas ${imagens.length} imagens na camiseta. Arraste com o dedo ou o mouse para arrumar, ou me diga onde cada uma fica — por exemplo: "essa no peito" e "a outra bem grande nas costas".`
+        : 'Coloquei sua imagem na camiseta. Se quiser mudar de lugar, é só me dizer: "no peito", "bem grande no meio" ou "nas costas".');
+      return;
+    }
+    /* chat */
+    const [primeira, ...resto] = imagens;
+    resto.forEach((img) => pendentes.push(img));
+    const reservado = placeholderExistente();
+    if (reservado) {
+      Object.assign(reservado.item, primeira, { placeholder: false });
+      marcarUltimo(reservado.item, reservado.lado);
+      render();
+      dizerIA('Recebi! Coloquei sua imagem bem no lugar que você tinha escolhido. Ficou bom assim?'
+        + (resto.length ? ` A outra imagem ficou guardada aqui comigo: me diga onde ela vai, por exemplo "a outra bem grande nas costas".` : ' Se quiser, diga "deixar maior" ou "colocar nas costas".'));
+    } else {
+      const posicao = est.lado === 'frente' ? 'centro' : 'costas-centro';
+      const item = novoItemArte({ ...primeira, posicao });
+      est.itens[est.lado].push(item);
+      marcarUltimo(item, est.lado);
+      render();
+      dizerIA(imagens.length > 1
+        ? `Recebi suas ${imagens.length} imagens! Coloquei a primeira no meio ${est.lado === 'frente' ? 'da frente' : 'das costas'}. Me diga onde vai a outra — por exemplo: "a outra no peito" ou "a outra bem grande nas costas".`
+        : `Recebi sua imagem e coloquei no meio ${est.lado === 'frente' ? 'da frente' : 'das costas'}. Quer ela em outro lugar? É só me dizer: "no peito", "bem grande" ou "nas costas".`);
+    }
+    renderChips(CHIPS_DEPOIS_DA_IMAGEM);
+  }
+
   const inputArte = $('#est-arte-input');
   $('#est-arte-botao').addEventListener('click', () => inputArte.click());
   inputArte.addEventListener('change', () => {
-    const arquivo = inputArte.files && inputArte.files[0];
+    const arquivos = inputArte.files;
     inputArte.value = '';
-    if (!arquivo) return;
-    const leitor = new FileReader();
-    leitor.onload = () => {
-      const img = new Image();
-      img.onload = () => {
-        const item = novoItemArte({
-          nomeArquivo: arquivo.name,
-          posicao: est.lado === 'frente' ? 'centro' : 'costas-centro',
-          src: leitor.result,
-          proporcao: img.naturalWidth / Math.max(1, img.naturalHeight),
-        });
-        est.itens[est.lado].push(item);
-        est.selecionadoId = item.id;
-        render();
-      };
-      img.src = leitor.result;
-    };
-    leitor.readAsDataURL(arquivo);
+    if (arquivos && arquivos.length) receberImagens(arquivos, 'manual');
   });
 
-  /* Remover fundo branco da logo (ajuda quem manda logo em JPG) */
-  $('#est-remover-fundo').addEventListener('click', () => {
-    const item = itemSelecionado();
-    if (!item || item.tipo !== 'arte' || !item.src) return;
+  /* Remover fundo branco da imagem (ajuda quem manda logo em JPG) */
+  function removerFundoItem(item, aoTerminar) {
+    if (!item || item.tipo !== 'arte' || !item.src) { if (aoTerminar) aoTerminar(false); return; }
     const img = new Image();
     img.onload = () => {
       const canvas = document.createElement('canvas');
@@ -431,9 +1087,12 @@ if (typeof document !== 'undefined' && window.Loja) {
       ctx.putImageData(dados, 0, 0);
       item.src = canvas.toDataURL('image/png');
       render();
+      if (aoTerminar) aoTerminar(true);
     };
+    img.onerror = () => { if (aoTerminar) aoTerminar(false); };
     img.src = item.src;
-  });
+  }
+  $('#est-remover-fundo').addEventListener('click', () => removerFundoItem(itemSelecionado()));
 
   /* Posições prontas para o item selecionado */
   const posicoesEl = $('#est-posicoes');
@@ -442,25 +1101,16 @@ if (typeof document !== 'undefined' && window.Loja) {
     b.type = 'button'; b.className = 'est-chip'; b.textContent = pos.rotulo;
     b.addEventListener('click', () => {
       const item = itemSelecionado();
-      const destinoLado = id.includes('costas') || id === 'nome-costas' || id === 'numero-costas' ? 'costas' : 'frente';
-      if (!item) {
-        est.lado = destinoLado;
-        render();
-        return;
-      }
-      if (destinoLado !== est.lado) {
-        est.itens[est.lado] = est.itens[est.lado].filter((i) => i.id !== item.id);
-        est.itens[destinoLado].push(item);
-        est.lado = destinoLado;
-      }
-      item.x = pos.x; item.y = pos.y; item.posicao = id;
+      const destinoLado = ladoDaPosicao(id);
+      if (!item) { trocarLado(destinoLado); return; }
+      moverItemPara(item, destinoLado, id, null);
       if (item.tipo === 'arte') item.largura = pos.largura;
       render();
     });
     posicoesEl.appendChild(b);
   });
 
-  /* ---------- Texto ---------- */
+  /* ---------- Texto manual ---------- */
   const selFonte = $('#est-texto-fonte');
   FONTES.forEach((f) => {
     const opt = document.createElement('option');
@@ -481,7 +1131,7 @@ if (typeof document !== 'undefined' && window.Loja) {
       contorno: $('#est-texto-contorno').checked,
     });
     est.itens[est.lado].push(item);
-    est.selecionadoId = item.id;
+    marcarUltimo(item, est.lado);
     render();
   });
 
@@ -514,6 +1164,8 @@ if (typeof document !== 'undefined' && window.Loja) {
     document.querySelectorAll('#est-golas .est-opcao').forEach((x) => x.classList.toggle('ativa', x.dataset.valor === est.gola));
     document.querySelectorAll('#est-tecnicas .est-opcao').forEach((x) => x.classList.toggle('ativa', x.dataset.valor === est.tecnica));
     coresEl.querySelectorAll('.cor').forEach((x) => x.classList.toggle('selecionada', x.dataset.nome === est.cor.nome));
+    const qtd = $('#est-quantidade');
+    if (qtd) qtd.value = est.quantidade;
   }
 
   /* ---------- Controles do item selecionado ---------- */
@@ -521,11 +1173,13 @@ if (typeof document !== 'undefined' && window.Loja) {
     const item = itemSelecionado(); if (!item) return;
     if (item.tipo === 'arte') item.largura = parseInt(e.target.value, 10);
     else item.tamanho = parseInt(e.target.value, 10);
+    ultimoItemId = item.id;
     render();
   });
   $('#est-item-rotacao').addEventListener('input', (e) => {
     const item = itemSelecionado(); if (!item) return;
     item.rotacao = parseInt(e.target.value, 10);
+    ultimoItemId = item.id;
     render();
   });
   $('#est-item-centralizar').addEventListener('click', () => {
@@ -537,13 +1191,14 @@ if (typeof document !== 'undefined' && window.Loja) {
     const item = itemSelecionado(); if (!item) return;
     const copia = { ...item, id: ++seqItem, x: item.x + 24, y: item.y + 24 };
     est.itens[est.lado].push(copia);
-    est.selecionadoId = copia.id;
+    marcarUltimo(copia, est.lado);
     render();
   });
   $('#est-item-excluir').addEventListener('click', () => {
     const item = itemSelecionado(); if (!item) return;
     est.itens[est.lado] = est.itens[est.lado].filter((i) => i.id !== item.id);
     est.selecionadoId = null;
+    if (ultimoItemId === item.id) ultimoItemId = null;
     render();
   });
   $('#est-item-frente').addEventListener('click', () => {
@@ -557,7 +1212,9 @@ if (typeof document !== 'undefined' && window.Loja) {
   const palco = $('#est-palco');
   let arrasto = null;
   function pontoSVG(evento) {
-    const svg = palco.querySelector('svg');
+    /* O svg da face ativa (frente ou costas, conforme o giro). */
+    const svg = palco.querySelector(est.lado === 'costas' ? '.face-costas svg' : '.face-frente svg')
+      || palco.querySelector('svg');
     const ret = svg.getBoundingClientRect();
     return {
       x: (evento.clientX - ret.left) / ret.width * 600,
@@ -570,6 +1227,7 @@ if (typeof document !== 'undefined' && window.Loja) {
     const item = est.itens[est.lado].find((i) => i.id === Number(grupo.dataset.item));
     if (!item) return;
     est.selecionadoId = item.id;
+    ultimoItemId = item.id;
     const p = pontoSVG(evento);
     const acao = evento.target.dataset ? evento.target.dataset.acao : null;
     arrasto = {
@@ -589,7 +1247,7 @@ if (typeof document !== 'undefined' && window.Loja) {
     const p = pontoSVG(evento);
     const { item } = arrasto;
     if (arrasto.modo === 'mover') {
-      item.x = Math.max(90, Math.min(510, arrasto.itemX + (p.x - arrasto.inicioX)));
+      item.x = Math.max(70, Math.min(530, arrasto.itemX + (p.x - arrasto.inicioX)));
       item.y = Math.max(90, Math.min(580, arrasto.itemY + (p.y - arrasto.inicioY)));
       item.posicao = 'personalizada';
     } else if (arrasto.modo === 'redimensionar') {
@@ -606,10 +1264,11 @@ if (typeof document !== 'undefined' && window.Loja) {
   palco.addEventListener('pointerup', fimArrasto);
   palco.addEventListener('pointercancel', fimArrasto);
 
-  /* ---------- Assistente de montagem ---------- */
+  /* ---------- Assistente de montagem antigo ---------- */
   const assistente = { ocasiao: 'time', estilo: 'chamativo' };
   function ligarChips(containerId, chave) {
     const el = $(containerId);
+    if (!el) return;
     el.querySelectorAll('[data-valor]').forEach((b) => b.addEventListener('click', () => {
       assistente[chave] = b.dataset.valor;
       el.querySelectorAll('[data-valor]').forEach((x) => x.classList.toggle('ativa', x.dataset.valor === b.dataset.valor));
@@ -618,7 +1277,8 @@ if (typeof document !== 'undefined' && window.Loja) {
   ligarChips('#est-assistente-ocasiao', 'ocasiao');
   ligarChips('#est-assistente-estilo', 'estilo');
 
-  $('#est-assistente-montar').addEventListener('click', () => {
+  const btnAssistente = $('#est-assistente-montar');
+  if (btnAssistente) btnAssistente.addEventListener('click', () => {
     const proposta = montarProposta({
       ocasiao: assistente.ocasiao,
       estilo: assistente.estilo,
@@ -634,6 +1294,7 @@ if (typeof document !== 'undefined' && window.Loja) {
     est.itens.frente = proposta.frente;
     est.itens.costas = proposta.costas;
     est.selecionadoId = null;
+    ultimoItemId = null;
     est.lado = 'frente';
     const caixa = $('#est-assistente-resultado');
     caixa.hidden = false;
@@ -641,7 +1302,8 @@ if (typeof document !== 'undefined' && window.Loja) {
       <small>Arraste os itens para ajustar, troque cor, gola, tecido e técnica nos controles abaixo. Se marcou que tem logo/foto, envie o arquivo em "Enviar minha arte" e posicione onde quiser.</small>`;
     sincronizarControles();
     render();
-    document.getElementById('est-palco-wrap').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const palcoWrap = document.getElementById('est-palco-wrap');
+    if (palcoWrap) palcoWrap.scrollIntoView({ behavior: 'smooth', block: 'center' });
   });
 
   /* ---------- Exportar mockup PNG (frente + costas) ---------- */
@@ -686,14 +1348,13 @@ if (typeof document !== 'undefined' && window.Loja) {
     nota.textContent = 'Mockup baixado. No fechamento pelo WhatsApp, anexe essa imagem e a arte original em boa qualidade.';
   });
 
-  /* ---------- Fechar pedido com o mockup ---------- */
+  /* ---------- Fechar pedido / adicionar ao carrinho ---------- */
   $('#est-fechar').addEventListener('click', async () => {
     const resumo = resumoEstudio();
-    const primeiraArte = resumo.artes[0] || null;
     Loja.aplicarEstudio({
       modeloId: est.modeloId,
       corNome: est.cor.nome,
-      arteNome: primeiraArte,
+      arteNome: resumo.artes[0] || null,
       resumo,
     });
     const nota = $('#est-exportar-nota');
@@ -701,5 +1362,286 @@ if (typeof document !== 'undefined' && window.Loja) {
     nota.textContent = 'Mockup levado para o pedido abaixo. Baixe a imagem do mockup aqui no estúdio e anexe no WhatsApp junto com a arte original.';
   });
 
+  function adicionarAoCarrinho() {
+    const resumo = resumoEstudio();
+    const unit = Loja.precoUnitario(modeloAtual().preco, est.quantidade);
+    const pacote = {
+      ...resumo,
+      precoUnitarioEstimado: unit,
+      totalEstimado: Math.round(unit * est.quantidade * 100) / 100,
+    };
+    if (typeof Loja.adicionarAoCarrinho === 'function') {
+      Loja.adicionarAoCarrinho(pacote);
+      dizerIA(`Pronto! Coloquei sua camiseta no carrinho: ${modeloAtual().nome}, cor ${est.cor.nome.toLowerCase()}, ${est.quantidade} peças por ${Loja.brl(pacote.totalEstimado)} no total estimado. Agora escolha os tamanhos (P, M, G...) e aperte o botão de fechar o pedido. Se quiser mudar alguma coisa na estampa, é só me falar antes.`);
+    } else {
+      Loja.aplicarEstudio({
+        modeloId: est.modeloId,
+        corNome: est.cor.nome,
+        arteNome: resumo.artes[0] || null,
+        resumo: pacote,
+      });
+      dizerIA('Pronto! Levei sua camiseta para a parte de fechar o pedido, logo abaixo. Agora escolha os tamanhos (P, M, G...), confira a quantidade e aperte o botão de fechar. Se quiser mudar alguma coisa na estampa, volta aqui e me fala.');
+    }
+  }
+  const btnCarrinho = $('#est-adicionar-carrinho');
+  if (btnCarrinho) btnCarrinho.addEventListener('click', adicionarAoCarrinho);
+
+  /* =====================================================================
+     CHAT DA IA DE CRIAÇÃO
+     ===================================================================== */
+  const iaMensagens = $('#ia-mensagens');
+  const iaChips = $('#ia-chips');
+  const iaInput = $('#ia-input');
+  const iaEnviar = $('#ia-enviar');
+  const iaAnexo = $('#ia-anexo');
+  const iaAnexoInput = $('#ia-anexo-input');
+
+  const CHIPS_INICIAIS = [
+    'Colocar minha imagem no peito',
+    'Imagem bem grande no meio da frente',
+    'Escrever um nome nas costas',
+    'Camisa preta',
+    'Virar a camiseta',
+    'Deixar maior',
+  ];
+  const CHIPS_DEPOIS_DA_IMAGEM = [
+    'Colocar no peito',
+    'Deixar bem grande no meio',
+    'Colocar nas costas',
+    'Deixar maior',
+    'Tirar o fundo branco',
+    'Virar a camiseta',
+  ];
+
+  function bolha(classe, texto) {
+    if (!iaMensagens) return null;
+    const div = document.createElement('div');
+    div.className = 'ia-msg ' + classe;
+    div.textContent = texto;
+    iaMensagens.appendChild(div);
+    iaMensagens.scrollTop = iaMensagens.scrollHeight;
+    return div;
+  }
+  function dizerIA(texto) { bolha('ia', texto); }
+
+  function renderChips(lista) {
+    if (!iaChips) return;
+    iaChips.innerHTML = '';
+    lista.forEach((rotulo) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ia-chip';
+      b.textContent = rotulo;
+      b.addEventListener('click', () => enviarComando(rotulo));
+      iaChips.appendChild(b);
+    });
+  }
+
+  /* Aplica as ações de interpretarComando ao estado. Tudo reflete nos
+     controles manuais (sincronizarControles + render) e vice-versa. */
+  function aplicarAcoes(acoes) {
+    acoes.forEach((acao) => {
+      switch (acao.tipo) {
+        case 'cor': {
+          const cor = Loja.CORES.find((c) => c.nome === acao.corNome);
+          if (cor) selecionarCorEstudio(cor);
+          break;
+        }
+        case 'modelo':
+          if (Loja.CATALOGO.some((p) => p.id === acao.modeloId)) est.modeloId = acao.modeloId;
+          break;
+        case 'gola': est.gola = acao.gola; break;
+        case 'tecnica': est.tecnica = acao.tecnica; break;
+        case 'lado': est.lado = acao.lado; break;
+        case 'virar': est.lado = est.lado === 'frente' ? 'costas' : 'frente'; break;
+        case 'quantidade':
+          est.quantidade = Math.max(Loja.MINIMO, Math.min(999, acao.quantidade));
+          break;
+        case 'limpar':
+          est.itens.frente = []; est.itens.costas = [];
+          pendentes.length = 0;
+          est.selecionadoId = null; ultimoItemId = null;
+          break;
+        case 'posicionar-arte': {
+          let item = null;
+          if (acao.referencia === 'pendente') {
+            const img = pendentes.shift();
+            item = img ? novoItemArte({ ...img, posicao: acao.posicao })
+              : novoItemArte({ nomeArquivo: 'sua imagem', posicao: acao.posicao });
+            est.itens[acao.lado].push(item);
+            aplicarPosicaoArte(item, acao.posicao, acao.tamanho);
+            marcarUltimo(item, acao.lado);
+          } else if (acao.referencia === 'ultima') {
+            const ultimo = ultimoItem();
+            const ultimaArte = ultimo && ultimo.item.tipo === 'arte' ? ultimo : null;
+            if (ultimaArte) {
+              moverItemPara(ultimaArte.item, acao.lado, acao.posicao, acao.tamanho);
+            } else if (pendentes.length) {
+              item = novoItemArte({ ...pendentes.shift(), posicao: acao.posicao });
+              est.itens[acao.lado].push(item);
+              aplicarPosicaoArte(item, acao.posicao, acao.tamanho);
+              marcarUltimo(item, acao.lado);
+            } else {
+              item = novoItemArte({ nomeArquivo: 'sua imagem', posicao: acao.posicao });
+              est.itens[acao.lado].push(item);
+              aplicarPosicaoArte(item, acao.posicao, acao.tamanho);
+              marcarUltimo(item, acao.lado);
+            }
+          } else { /* 'arte': pendente, senão a última, senão reserva o lugar */
+            if (pendentes.length) {
+              item = novoItemArte({ ...pendentes.shift(), posicao: acao.posicao });
+              est.itens[acao.lado].push(item);
+              aplicarPosicaoArte(item, acao.posicao, acao.tamanho);
+              marcarUltimo(item, acao.lado);
+            } else {
+              const artes = [...est.itens.frente, ...est.itens.costas].filter((i) => i.tipo === 'arte');
+              const existente = artes[artes.length - 1];
+              if (existente) moverItemPara(existente, acao.lado, acao.posicao, acao.tamanho);
+              else {
+                item = novoItemArte({ nomeArquivo: 'sua imagem', posicao: acao.posicao });
+                est.itens[acao.lado].push(item);
+                aplicarPosicaoArte(item, acao.posicao, acao.tamanho);
+                marcarUltimo(item, acao.lado);
+              }
+            }
+          }
+          break;
+        }
+        case 'adicionar-texto': {
+          const baseTamanho = { 'nome-costas': 42, 'numero-costas': 150, 'peito-esquerdo': 26,
+            'peito-direito': 26, 'centro': 48, 'costas-centro': 42, 'faixa': 44 }[acao.posicao] || 40;
+          const tamanho = Math.round(baseTamanho * (FATOR_TAMANHO[acao.tamanho] || 1));
+          /* Nome/número de verdade substitui o espaço reservado, sem duplicar. */
+          const reservado = acao.papel && !acao.reservado
+            ? est.itens[acao.lado].find((i) => i.tipo === 'texto' && i.papel === acao.papel && i.reservado)
+            : null;
+          if (reservado) {
+            reservado.texto = acao.texto;
+            reservado.reservado = false;
+            if (acao.corHex) reservado.cor = acao.corHex;
+            marcarUltimo(reservado, acao.lado);
+          } else {
+            const item = novoItemTexto({
+              texto: acao.texto, posicao: acao.posicao, tamanho,
+              cor: acao.corHex || corContraste(est.cor.hex),
+            });
+            item.papel = acao.papel || null;
+            item.reservado = Boolean(acao.reservado);
+            est.itens[acao.lado].push(item);
+            marcarUltimo(item, acao.lado);
+          }
+          break;
+        }
+        case 'ajustar': {
+          const alvo = (itemSelecionado() && { item: itemSelecionado(), lado: est.lado }) || ultimoItem();
+          if (!alvo) break;
+          const { item, lado } = alvo;
+          est.lado = lado;
+          if (acao.ajuste === 'maior') {
+            if (item.tipo === 'arte') item.largura = Math.min(420, item.largura * 1.22);
+            else item.tamanho = Math.min(210, Math.round(item.tamanho * 1.22));
+          } else if (acao.ajuste === 'menor') {
+            if (item.tipo === 'arte') item.largura = Math.max(36, item.largura / 1.22);
+            else item.tamanho = Math.max(12, Math.round(item.tamanho / 1.22));
+          } else if (acao.ajuste === 'cima') item.y = Math.max(90, item.y - 24);
+          else if (acao.ajuste === 'baixo') item.y = Math.min(580, item.y + 24);
+          else if (acao.ajuste === 'esquerda') item.x = Math.max(70, item.x - 24);
+          else if (acao.ajuste === 'direita') item.x = Math.min(530, item.x + 24);
+          else if (acao.ajuste === 'centralizar') item.x = 300;
+          else if (acao.ajuste === 'girar') item.rotacao = (item.rotacao + (acao.graus || 10)) % 360;
+          else if (acao.ajuste === 'duplicar') {
+            const copia = { ...item, id: ++seqItem, x: Math.min(500, item.x + 28), y: Math.min(560, item.y + 28) };
+            est.itens[lado].push(copia);
+            marcarUltimo(copia, lado);
+            break;
+          } else if (acao.ajuste === 'remover') {
+            est.itens[lado] = est.itens[lado].filter((i) => i.id !== item.id);
+            est.selecionadoId = null;
+            if (ultimoItemId === item.id) ultimoItemId = null;
+            break;
+          }
+          if (['cima', 'baixo', 'esquerda', 'direita', 'centralizar'].includes(acao.ajuste)) {
+            item.posicao = 'personalizada';
+          }
+          marcarUltimo(item, lado);
+          break;
+        }
+        case 'remover-fundo': {
+          const alvo = ultimoItem();
+          const item = alvo && alvo.item.tipo === 'arte' && alvo.item.src ? alvo.item
+            : [...est.itens.frente, ...est.itens.costas].filter((i) => i.tipo === 'arte' && i.src).pop();
+          if (item) removerFundoItem(item);
+          break;
+        }
+        case 'adicionar-carrinho':
+          /* depois do render, para a confirmação sair com o estado final */
+          setTimeout(adicionarAoCarrinho, 0);
+          break;
+        case 'info':
+        default:
+          break;
+      }
+    });
+    sincronizarControles();
+    render();
+  }
+
+  function enviarComando(texto) {
+    const limpo = String(texto || '').trim();
+    if (!limpo) return;
+    bolha('eu', limpo);
+    const resultado = interpretarComando(limpo, {
+      cores: Loja.CORES,
+      ladoAtual: est.lado,
+      temArtePendente: pendentes.length > 0,
+      temArte: [...est.itens.frente, ...est.itens.costas].some((i) => i.tipo === 'arte' && !i.placeholder),
+      temUltimo: Boolean(ultimoItem() || itemSelecionado()),
+    });
+    aplicarAcoes(resultado.acoes);
+    if (resultado.resposta) dizerIA(resultado.resposta);
+    if (resultado.acoes.some((a) => a.tipo === 'info' && a.assunto === 'preco')) {
+      const unit = Loja.precoUnitario(modeloAtual().preco, est.quantidade);
+      dizerIA(`Na sua montagem de agora (${modeloAtual().nome}, ${est.quantidade} peças), sai ${Loja.brl(unit)} por peça, ${Loja.brl(Math.round(unit * est.quantidade * 100) / 100)} no total estimado.`);
+    }
+  }
+
+  if (iaEnviar && iaInput) {
+    iaEnviar.addEventListener('click', () => {
+      enviarComando(iaInput.value);
+      iaInput.value = '';
+      iaInput.focus();
+    });
+    iaInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        enviarComando(iaInput.value);
+        iaInput.value = '';
+      }
+    });
+  }
+  if (iaAnexo && iaAnexoInput) {
+    iaAnexo.addEventListener('click', () => iaAnexoInput.click());
+    iaAnexoInput.addEventListener('change', () => {
+      const arquivos = iaAnexoInput.files;
+      iaAnexoInput.value = '';
+      if (!arquivos || !arquivos.length) return;
+      const div = bolha('eu', arquivos.length > 1 ? `Enviei ${arquivos.length} imagens` : 'Enviei uma imagem');
+      if (div) {
+        [...arquivos].slice(0, 4).forEach((arquivo) => {
+          const img = document.createElement('img');
+          img.alt = 'Imagem enviada';
+          img.style.cssText = 'display:block;max-width:120px;max-height:120px;border-radius:8px;margin-top:6px';
+          img.src = URL.createObjectURL(arquivo);
+          div.appendChild(img);
+        });
+      }
+      receberImagens(arquivos, 'chat');
+    });
+  }
+
   render();
+  renderChips(CHIPS_INICIAIS);
+  if (iaMensagens && !iaMensagens.children.length) {
+    dizerIA('Oi! Eu te ajudo a montar sua camiseta. Me manda a foto ou a imagem da estampa que eu coloco pra você — é só apertar o botão de foto aqui embaixo. Depois é só me dizer onde ela fica: no peito, no meio da frente ou nas costas. Se preferir, toque numa das sugestões aqui embaixo.');
+  }
 }
