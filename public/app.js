@@ -128,6 +128,8 @@ function normalizarItemCarrinho(dados) {
       tecnicaNome: resumo.tecnicaNome || null,
       frente: Array.isArray(resumo.frente) ? [...resumo.frente] : [],
       costas: Array.isArray(resumo.costas) ? [...resumo.costas] : [],
+      artesDetalhadas: Array.isArray(resumo.artesDetalhadas) ? resumo.artesDetalhadas.map((a) => ({ ...a })) : [],
+      textosDetalhados: Array.isArray(resumo.textosDetalhados) ? resumo.textosDetalhados.map((t) => ({ ...t })) : [],
     } : null,
     quantidades,
     quantidade,
@@ -203,6 +205,9 @@ function mensagemWhatsAppCarrinho(itens, dados) {
       if (item.estudio.tecnicaNome) linhas.push(`Técnica: ${item.estudio.tecnicaNome}`);
       linhas.push(item.estudio.frente.length ? `Frente: ${item.estudio.frente.join('; ')}` : 'Frente: sem estampa');
       linhas.push(item.estudio.costas.length ? `Costas: ${item.estudio.costas.join('; ')}` : 'Costas: sem estampa');
+      (item.estudio.artesDetalhadas || []).forEach((a, i) => {
+        linhas.push(`Arte ${i + 1}: ${a.nome} — ${String(a.posicao).toLowerCase()}, ${a.lado}`);
+      });
     }
     linhas.push(`Preço por peça: ${brl(item.unitario)}`);
     linhas.push(`Subtotal deste item: ${brl(item.subtotal)}`);
@@ -215,7 +220,7 @@ function mensagemWhatsAppCarrinho(itens, dados) {
   linhas.push(`Pagamento: ${pagamento}`);
   linhas.push('Prazo: produção em 10 dias úteis após aprovação da arte e confirmação do pagamento.');
   if (lista.some((i) => i.estudio)) {
-    linhas.push('Vou anexar aqui na conversa a imagem do mockup (frente e costas) e a arte original em boa qualidade.');
+    linhas.push('Vou anexar aqui na conversa o pacote artes-meu-pedido-mys.zip com as artes originais e a imagem da camiseta criada (frente e costas).');
   }
   if (d.nome) linhas.push(`Nome: ${d.nome}`);
   if (d.cidade || d.cep) linhas.push(`Entrega: ${[d.cidade, d.cep].filter(Boolean).join(' — CEP ')}`);
