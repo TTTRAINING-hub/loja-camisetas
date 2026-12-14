@@ -989,3 +989,24 @@ label.est-acao-principal:active{transform:scale(.98)}
   .estudio-palco{position:sticky;top:6px;z-index:6;align-self:flex-start;width:100%}
   .ia-entrada{scroll-margin-bottom:40dvh}
 }
+
+/* Preview compacto ao rolar/abrir o chat: faixa fina no topo com a
+   camisa pequena e as cores, liberando a tela pro chat e controles.
+   No topo da tela o cartão volta ao tamanho cheio. */
+@media(max-width:959px){
+  .estudio-palco{transition:padding .25s ease}
+  #est-palco svg{transition:height .25s ease}
+  .estudio-palco.compacto{padding:.45rem .6rem .55rem;border-radius:18px}
+  .estudio-palco.compacto .est-palco-topo{margin-bottom:.1rem}
+  .estudio-palco.compacto #est-palco svg{height:min(13dvh,110px)}
+  .estudio-palco.compacto .est-cores-palco{margin-top:.1rem}
+  .estudio-palco.compacto .est-cores-rotulo{font-size:.82rem;margin-bottom:.15rem}
+  .estudio-palco.compacto .est-cores-palco .cores{padding:.15rem .1rem .25rem;gap:.4rem}
+  .estudio-palco.compacto .est-cores-palco .cor{min-width:32px}
+  .estudio-palco.compacto .est-cores-palco .cor .amostra{width:28px;height:28px}
+  .estudio-palco.compacto .est-detalhes,
+  .estudio-palco.compacto .est-acoes-topo{display:none}
+  /* chat rola pra baixo da faixa compacta, nunca atrás dela */
+  .ia-chat{scroll-margin-top:210px}
+  #ia-input{scroll-margin-top:210px;scroll-margin-bottom:45dvh}
+}
