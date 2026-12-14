@@ -695,10 +695,58 @@ function interpretarComando(textoBruto, opcoes) {
   return { acoes, entendeu: true, resposta: (falas.join(' ') + sugestao).trim() };
 }
 
+
+/* ---------- Pacote de artes (ZIP sem biblioteca, método store) ----------
+   A fábrica precisa das artes ORIGINAIS pra imprimir: o pacote reúne cada
+   arquivo upado sem reduzir, a imagem da camiseta criada e o resumo. */
+const CRC_TABELA = (() => { const t=[]; for(let n=0;n<256;n++){let c=n; for(let k=0;k<8;k++) c=c&1?0xEDB88320^(c>>>1):c>>>1; t[n]=c>>>0;} return t; })();
+function crc32(dados){ let c=0xFFFFFFFF; for(let i=0;i<dados.length;i++) c=CRC_TABELA[(c^dados[i])&0xFF]^(c>>>8); return (c^0xFFFFFFFF)>>>0; }
+function criarZip(arquivos){
+  const enc=new TextEncoder(); const partes=[]; const central=[]; let desloc=0;
+  for(const arq of arquivos){
+    const nome=enc.encode(arq.nome); const dados=arq.dados; const crc=crc32(dados);
+    const local=new DataView(new ArrayBuffer(30));
+    local.setUint32(0,0x04034b50,true); local.setUint16(4,20,true); local.setUint16(6,0x0800,true);
+    local.setUint32(14,crc,true); local.setUint32(18,dados.length,true); local.setUint32(22,dados.length,true);
+    local.setUint16(26,nome.length,true);
+    partes.push(new Uint8Array(local.buffer),nome,dados);
+    const cen=new DataView(new ArrayBuffer(46));
+    cen.setUint32(0,0x02014b50,true); cen.setUint16(4,20,true); cen.setUint16(6,20,true); cen.setUint16(8,0x0800,true);
+    cen.setUint32(16,crc,true); cen.setUint32(20,dados.length,true); cen.setUint32(24,dados.length,true);
+    cen.setUint16(28,nome.length,true); cen.setUint32(42,desloc,true);
+    central.push(new Uint8Array(cen.buffer),nome);
+    desloc+=30+nome.length+dados.length;
+  }
+  const tamCentral=central.reduce((a,c)=>a+c.length,0);
+  const fim=new DataView(new ArrayBuffer(22));
+  fim.setUint32(0,0x06054b50,true); fim.setUint16(8,arquivos.length,true); fim.setUint16(10,arquivos.length,true);
+  fim.setUint32(12,tamCentral,true); fim.setUint32(16,desloc,true);
+  const total=desloc+tamCentral+22; const saida=new Uint8Array(total); let pos=0;
+  for(const parte of [...partes,...central,new Uint8Array(fim.buffer)]){ saida.set(parte,pos); pos+=parte.length; }
+  return saida;
+}
+function dataUrlParaBytes(dataUrl){
+  const base64=String(dataUrl||'').split(',')[1]||'';
+  const bin=typeof atob!=='undefined'?atob(base64):Buffer.from(base64,'base64').toString('binary');
+  const bytes=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i); return bytes;
+}
+function textoResumoPacote(resumo){
+  const linhas=['MYS Estampa — resumo do pedido','',
+    `Modelo: ${resumo.modeloNome}`,`Cor: ${resumo.corNome}`,`Gola: ${resumo.golaNome}`,
+    `Técnica: ${resumo.tecnicaNome}`,`Quantidade estimada: ${resumo.quantidade} peças`,'','Artes originais neste pacote:'];
+  (resumo.artesDetalhadas||[]).forEach((a,i)=>linhas.push(`Arte ${i+1}: ${a.nome} — ${a.posicao}, ${a.lado}`));
+  if(!(resumo.artesDetalhadas||[]).length) linhas.push('(nenhuma arte enviada — só textos)');
+  linhas.push('','Textos criados:');
+  (resumo.textosDetalhados||[]).forEach((t)=>linhas.push(`"${t.texto}" — fonte ${t.fonte}, cor ${t.cor}, ${t.posicao}, ${t.lado}, tamanho ${t.tamanho}`));
+  if(!(resumo.textosDetalhados||[]).length) linhas.push('(nenhum texto)');
+  linhas.push('','A imagem camiseta-criada.png mostra a peça pronta (frente e costas).');
+  return linhas.join('\n');
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { GOLAS, TECNICAS, POSICOES, FONTES, luminancia, corContraste,
     tecnicaCompativel, variantePeca, montarProposta, descreverItens, novoItemArte,
-    novoItemTexto, interpretarComando, normalizarTexto, CORES_PADRAO, ladoDaPosicao };
+    novoItemTexto, interpretarComando, normalizarTexto, CORES_PADRAO, ladoDaPosicao, criarZip, crc32, dataUrlParaBytes, textoResumoPacote };
 }
 
 /* ---------------- Interface do estúdio (só no navegador) ---------------- */
@@ -875,6 +923,13 @@ if (typeof document !== 'undefined' && window.Loja) {
       frente: descreverItens(est.itens.frente),
       costas: descreverItens(est.itens.costas),
       artes: [...est.itens.frente, ...est.itens.costas].filter((i) => i.tipo === 'arte' && !i.placeholder).map((i) => i.nomeArquivo),
+      artesDetalhadas: ['frente','costas'].flatMap((lado) => est.itens[lado]
+        .filter((i) => i.tipo === 'arte' && !i.placeholder)
+        .map((i) => ({ nome: i.nomeArquivo, posicao: (POSICOES[i.posicao]||{}).rotulo || i.posicao, lado }))),
+      textosDetalhados: ['frente','costas'].flatMap((lado) => est.itens[lado]
+        .filter((i) => i.tipo === 'texto')
+        .map((i) => ({ texto: i.texto, fonte: i.fonte, cor: i.cor, tamanho: i.tamanho,
+          posicao: (POSICOES[i.posicao]||{}).rotulo || i.posicao, lado }))),
       quantidade: est.quantidade,
       quantidadeEstimada: est.quantidade,
     };
@@ -1446,6 +1501,42 @@ if (typeof document !== 'undefined' && window.Loja) {
       dizerIA('Pronto! Levei sua camiseta para a parte de fechar o pedido, logo abaixo. Agora escolha os tamanhos (P, M, G...), confira a quantidade e aperte o botão de fechar. Se quiser mudar alguma coisa na estampa, volta aqui e me fala.');
     }
   }
+  const btnPacote = $('#est-baixar-artes');
+  if (btnPacote) btnPacote.addEventListener('click', async () => {
+    const resumo = resumoEstudio();
+    const arquivos = [];
+    const usadas = {};
+    ['frente','costas'].forEach((lado) => est.itens[lado]
+      .filter((i) => i.tipo === 'arte' && !i.placeholder && i.src)
+      .forEach((i) => {
+        let nome = (i.nomeArquivo || 'arte.png').replace(/[\\/:*?"<>|]/g, '-');
+        if (usadas[nome]) nome = nome.replace(/(\.[^.]+)?$/, '-' + (++usadas[nome]) + '$1'); else usadas[nome] = 1;
+        arquivos.push({ nome, dados: dataUrlParaBytes(i.src) });
+      }));
+    const criada = await exportarMockup();
+    arquivos.push({ nome: 'camiseta-criada.png', dados: new Uint8Array(await criada.arrayBuffer()) });
+    arquivos.push({ nome: 'resumo-pedido.txt', dados: new TextEncoder().encode(textoResumoPacote(resumo)) });
+    const zip = criarZip(arquivos);
+    const url = URL.createObjectURL(new Blob([zip], { type: 'application/zip' }));
+    const a = document.createElement('a');
+    a.href = url; a.download = 'artes-meu-pedido-mys.zip'; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    dizerIA('Baixei o pacote com suas artes originais, a imagem da camiseta criada e o resumo. Agora: 1) fecha o pedido pelo WhatsApp aqui da página; 2) na conversa, anexa esse arquivo artes-meu-pedido-mys.zip. Assim a fábrica recebe tudo pra imprimir do seu jeito.');
+    /* Reforço: cópia no servidor da loja (pode sumir em deploy; oficial é o WhatsApp). */
+    try {
+      const totalBytes = arquivos.reduce((soma, x) => soma + x.dados.length, 0);
+      if (totalBytes < 15 * 1024 * 1024) {
+        const paraBase64 = (bytes) => {
+          let bin = '';
+          for (let i = 0; i < bytes.length; i += 32768) bin += String.fromCharCode(...bytes.subarray(i, i + 32768));
+          return btoa(bin);
+        };
+        fetch('/api/artes', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ pedidoId: 'pedido-' + Date.now().toString(36),
+            arquivos: arquivos.map((x) => ({ nome: x.nome, dadosBase64: paraBase64(x.dados) })) }) }).catch(() => {});
+      }
+    } catch (e) { /* reforço opcional; o canal oficial é o WhatsApp */ }
+  });
   const btnCarrinho = $('#est-adicionar-carrinho');
   if (btnCarrinho) btnCarrinho.addEventListener('click', adicionarAoCarrinho);
 
