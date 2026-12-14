@@ -1022,6 +1022,8 @@ if (typeof document !== 'undefined' && window.Loja) {
       aviso.hidden = compat.ok;
       aviso.textContent = compat.aviso;
     }
+    const nomeCorRender = $('#est-cor-nome');
+    if (nomeCorRender) nomeCorRender.textContent = est.cor.nome;
     renderPreco();
     renderControlesItem();
   }
@@ -1218,10 +1220,11 @@ if (typeof document !== 'undefined' && window.Loja) {
   const inputArte = $('#est-arte-input');
   const btnFalarIA = $('#est-falar-ia');
   if (btnFalarIA) btnFalarIA.addEventListener('click', () => {
-    const caixa = $('#ia-chat-box');
-    if (caixa) caixa.scrollIntoView({ behavior: 'smooth', block: 'start' });
     const campo = $('#ia-input');
-    if (campo) setTimeout(() => campo.focus({ preventScroll: true }), 450);
+    if (campo) {
+      campo.focus(); /* sincrono no toque: abre o teclado no celular */
+      setTimeout(() => campo.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
+    }
   });
   inputArte.addEventListener('change', () => {
     const arquivos = inputArte.files;
