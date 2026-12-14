@@ -642,3 +642,259 @@ body.app-instalado .btn-instalar,body.app-instalado .btn-instalar-rodape{display
 .filtros:has(.filtro[data-filtro="empresa"].ativo)~.grade-produtos .produto:nth-child(1){--foto:url("img/empresa-equipe.jpg")}
 .filtros:has(.filtro[data-filtro="empresa"].ativo)~.grade-produtos .produto:nth-child(2){--foto:url("img/catalogo-pv-estampada.jpg")}
 .filtros:has(.filtro[data-filtro="empresa"].ativo)~.grade-produtos .produto:nth-child(3){--foto:url("img/catalogo-polo.jpg")}
+
+/* =====================================================================
+   v3 — Visual claro estilo Pacdora (referências do Flavio, 14/12)
+   Fundo lavanda/branco, painéis brancos arredondados, roxo de acento,
+   laranja só nos CTAs de compra, ícones finos proporcionais (24px),
+   sessões separadas: cada aba substitui a anterior e rola por dentro.
+   ===================================================================== */
+:root{
+  --marinho:#2e1065; --marinho-2:#4c1d95; --azul:#7c3aed; --azul-claro:#a78bfa;
+  --violeta:#7c3aed; --gelo:#f7f5ff; --gelo-2:#efeaff; --linha:#e6def7;
+  --texto:#241b3a; --texto-2:#5d5470;
+  --grad-marca:linear-gradient(135deg,#7c3aed,#8b5cf6);
+  --grad-azul:linear-gradient(135deg,#8b5cf6,#7c3aed);
+  --sombra:0 1px 3px rgba(76,29,149,.05),0 10px 30px -14px rgba(76,29,149,.18);
+  --sombra-forte:0 2px 6px rgba(76,29,149,.07),0 22px 44px -18px rgba(76,29,149,.28);
+  --topo-h:60px; --tabbar-h:62px;
+}
+body{background:linear-gradient(180deg,#f4f1ff 0%,#faf9ff 34%,#eef2ff 100%);font-size:16.5px}
+h1,h2,h3{color:#2e1065}
+h2::after{background:linear-gradient(90deg,#8b5cf6,#c4b5fd);height:4px;width:44px}
+a{color:#7c3aed}
+
+/* Sessões de verdade: a página não rola; cada aba rola por dentro */
+html,body{height:100%}
+body{overflow:hidden}
+main{height:calc(100dvh - var(--topo-h) - var(--tabbar-h) - env(safe-area-inset-bottom))}
+@media(min-width:960px){main{height:calc(100dvh - var(--topo-h))}}
+.view.ativa{height:100%;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#c4b5fd transparent}
+.view[data-view="estudio"].ativa{overflow:hidden}
+.secao{padding:1.7rem 1.15rem}
+
+/* Topo claro */
+.topo{background:rgba(255,255,255,.88);color:#2e1065;box-shadow:0 1px 0 var(--linha),0 10px 30px -18px rgba(76,29,149,.35);border-bottom:1px solid var(--linha)}
+.marca{color:#2e1065}
+.marca .logo{height:38px;width:38px;border-radius:10px;box-shadow:none}
+.marca small{color:#7c3aed}
+.menu a{color:#5d5470}
+.menu a:hover{color:#2e1065;background:#efeaff}
+.menu a.ativo{color:#7c3aed;background:#efeaff;box-shadow:none}
+.menu a.menu-destaque{background:#7c3aed;box-shadow:0 8px 20px -10px rgba(124,58,237,.8)}
+.btn-instalar{background:#fff;color:#7c3aed;border:1.5px solid var(--linha)}
+.btn-instalar:hover{background:#efeaff}
+.btn-claro{color:#2e1065;border-color:var(--linha)}
+.btn-claro:hover{border-color:#a78bfa}
+
+/* Tabbar fina e elegante, sem ícone gigante */
+.tabbar{padding:.25rem .4rem calc(.25rem + env(safe-area-inset-bottom));background:rgba(255,255,255,.94);border-top:1px solid var(--linha);box-shadow:0 -8px 26px -18px rgba(76,29,149,.4)}
+.tab{min-height:52px;font-size:.74rem;color:#5d5470;border-radius:12px}
+.tab svg{width:22px;height:22px;stroke-width:1.8}
+.tab.ativo{color:#7c3aed}
+.tab.ativo::after{background:#7c3aed}
+.tab-central{color:#5d5470}
+.tab-central-icone{width:42px;height:42px;margin-top:-16px;background:#7c3aed;border:3px solid #fff;box-shadow:0 10px 22px -10px rgba(124,58,237,.85)}
+.tab-central-icone svg{width:22px;height:22px}
+.tab-central.ativo{color:#7c3aed}
+.tab-central.ativo .tab-central-icone{box-shadow:0 10px 22px -8px rgba(124,58,237,.9),0 0 0 3px rgba(124,58,237,.25)}
+
+/* Hero claro */
+.hero{background:transparent;color:var(--texto);padding:1.9rem 1.15rem 2rem}
+.hero::before{background:radial-gradient(circle,rgba(167,139,250,.35),transparent 65%)}
+.hero::after{background:radial-gradient(circle,rgba(255,154,61,.28),transparent 65%)}
+.selo{background:#fff;border:1px solid var(--linha);color:#7c3aed;box-shadow:var(--sombra)}
+.selo-azul{background:#efeaff;color:#6d28d9;border-color:#ddd0fb;box-shadow:none}
+.hero h1{color:#2e1065}
+.hero h1 span{background:linear-gradient(92deg,#7c3aed,#a78bfa);-webkit-background-clip:text;background-clip:text}
+.hero-sub{color:var(--texto-2)}
+.hero-fatos li{background:#fff;border:1px solid var(--linha);box-shadow:var(--sombra);backdrop-filter:none}
+.hero-fatos strong::before{background:#7c3aed}
+.hero-fatos span{color:var(--texto-2)}
+.hero .btn-claro{background:#fff;color:#2e1065;border-color:var(--linha)}
+.hero .btn-claro:hover{background:#efeaff}
+.hero-nota{color:var(--texto-2)}
+.hero-arte img{border-radius:24px;box-shadow:var(--sombra-forte)}
+.hero-selo{font-size:.78rem;padding:.42rem .8rem;box-shadow:0 10px 24px -12px rgba(76,29,149,.45)}
+.hero-selo-2{background:#7c3aed}
+
+/* Ícones proporcionais em todo o app */
+.cartao svg,.caminho svg{width:24px;height:24px;padding:0;background:none;border-radius:0;stroke:#7c3aed;margin-bottom:.6rem}
+.caminho-estudio svg{background:none;stroke:#7c3aed}
+.upload svg{width:24px;height:24px;stroke:#7c3aed}
+.fluxo-num,.passo-num{width:38px;height:38px;font-size:1.15rem;border-radius:50%;box-shadow:0 8px 18px -8px rgba(255,122,26,.8)}
+.etapa{width:24px;height:24px;font-size:.82rem;border-radius:8px;vertical-align:-6px;box-shadow:none}
+.etapa-ia{width:auto}
+.logo-rodape{height:76px;width:76px;border-radius:16px;box-shadow:var(--sombra)}
+
+/* Seções que eram escuras viram painéis claros */
+.secao-azul{background:#fff;border:1px solid var(--linha);border-radius:28px;margin:1.2rem auto;max-width:1140px;box-shadow:var(--sombra)}
+.secao-azul::before{display:none}
+.secao-azul h2{color:#2e1065}
+.secao-azul .secao-sub{color:var(--texto-2)}
+.passos li{background:#f7f5ff;border:1px solid var(--linha);backdrop-filter:none}
+.passos h3{color:#2e1065}
+.passos p{color:var(--texto-2)}
+.prazo-destaque{background:#efeaff;border:1px solid #ddd0fb;color:#2e1065}
+.prazo-destaque strong{color:#7c3aed}
+.caminho-estudio{background:#fff;border:2px solid #ddd0fb}
+.caminho-estudio::before{display:none}
+.caminho-estudio h3{color:#2e1065}
+.caminho-estudio p{color:var(--texto-2)}
+.chamada-final{background:linear-gradient(rgba(255,255,255,.88),rgba(243,240,255,.92)),url("img/hero-grupo.jpg") center/cover no-repeat;color:var(--texto);border-radius:28px;margin:1.2rem auto;max-width:1140px;border:1px solid var(--linha)}
+.chamada-final::before{display:none}
+.chamada-final h2{color:#2e1065}
+.chamada-final p{color:var(--texto-2)}
+.chamada-final .btn-claro{background:#fff;color:#2e1065;border-color:var(--linha)}
+.rodape{background:transparent;color:var(--texto-2)}
+.rodape strong{color:#2e1065}
+.btn-instalar-rodape{background:#fff;color:#7c3aed;border:1.5px solid var(--linha)}
+.btn-instalar-rodape:hover{background:#efeaff}
+
+/* Catálogo, formulários, resumo claros */
+.filtro{color:#2e1065}
+.filtro:hover{border-color:#a78bfa}
+.filtro.ativo{background:#7c3aed}
+.produto::before{background:linear-gradient(90deg,#c4b5fd,#8b5cf6);height:4px}
+.produto .tag{background:#efeaff;color:#6d28d9}
+fieldset{border-radius:22px}
+legend{color:#2e1065}
+.campo{color:#2e1065}
+.campo input:focus,.campo select:focus,.campo textarea:focus{border-color:#8b5cf6;box-shadow:0 0 0 4px rgba(124,58,237,.14)}
+.opcoes label:has(input:checked){border-color:#8b5cf6;background:#f3efff;box-shadow:0 0 0 3px rgba(124,58,237,.12)}
+.opcoes input{accent-color:#7c3aed}
+.upload{border-color:#c4b5fd;background:#faf8ff}
+.upload:hover{border-color:#ff7a1a;background:#fff7ef}
+.tamanho strong{color:#2e1065}
+.tamanho button{color:#2e1065}
+.previa{background:linear-gradient(180deg,#fff,#f3efff)}
+.resumo{background:#fff;color:var(--texto);border:1px solid var(--linha);box-shadow:var(--sombra)}
+.resumo::before{display:none}
+.resumo h3{color:#2e1065}
+.resumo dl div{border-bottom:1px solid var(--linha)}
+.resumo dt{color:var(--texto-2)}
+.resumo-total strong{color:#ff7a1a}
+.resumo-pagamento{color:var(--texto-2)}
+.resumo-alerta{color:#b3261e}
+.resumo-nota{color:var(--texto-2)}
+thead th{background:#7c3aed}
+tbody td:first-child{color:#7c3aed}
+.faq summary{color:#2e1065}
+.faq summary::after{background:#efeaff;color:#7c3aed;width:28px;height:28px;font-size:1.1rem}
+.carrinho-item h3,#carrinho-itens h3{color:#2e1065}
+.carrinho-vazio{border-color:#c4b5fd}
+.carrinho-vazio strong{color:#7c3aed}
+.barra-mobile{bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 10px)}
+
+/* ---------- Estúdio: aplicativo fixo, painel rola, página não ---------- */
+.view[data-view="estudio"] .secao-estudio{height:100%;padding:.9rem 1rem;max-width:1280px;display:flex;flex-direction:column}
+.view[data-view="estudio"] .secao-estudio>.selo,.view[data-view="estudio"] .secao-estudio>h2,.view[data-view="estudio"] .secao-estudio>.secao-sub,.exemplos-estudio{display:none}
+.estudio{flex:1;min-height:0;display:grid;gap:1rem}
+@media(min-width:960px){.estudio{grid-template-columns:1.15fr .85fr;align-items:stretch}}
+.estudio-palco{
+  color:var(--texto);border:1px solid var(--linha);border-radius:26px;
+  background:radial-gradient(90% 70% at 50% 30%,#ffffff 0%,#f3efff 58%,#e9e2ff 100%);
+  box-shadow:var(--sombra);padding:1rem .9rem;display:flex;flex-direction:column;min-height:0;
+}
+@media(min-width:960px){.estudio-palco{position:static}}
+.est-lados{background:#fff;border:1px solid var(--linha)}
+.est-lados button{color:#5d5470;padding:.5rem 1.5rem;min-height:42px}
+.est-lados button.ativo{background:#7c3aed;color:#fff;box-shadow:0 8px 18px -10px rgba(124,58,237,.9)}
+.est-virar{color:#7c3aed;background:#fff;border:1.5px solid var(--linha);min-height:46px;backdrop-filter:none}
+.est-virar svg{width:18px;height:18px}
+.est-virar:hover{background:#efeaff}
+#est-palco{flex:1;min-height:0;padding:.2rem 0 .4rem}
+#est-palco::after{background:radial-gradient(ellipse at center,rgba(76,29,149,.28) 0%,rgba(76,29,149,0) 68%);bottom:.2rem}
+#est-palco svg{width:auto;height:min(56dvh,560px);max-width:94vw;filter:drop-shadow(0 22px 26px rgba(76,29,149,.22))}
+@media(min-width:960px){#est-palco svg{height:min(64dvh,620px)}}
+.estudio-palco .previa-legenda{color:var(--texto-2);font-size:.88rem;margin-top:.3rem}
+.estudio-palco .previa-legenda strong,.estudio-palco #est-lado-rotulo{color:#2e1065}
+.est-guias{color:#5d5470;margin-top:.35rem;min-height:40px}
+.est-guias input{accent-color:#7c3aed}
+.est-acoes-palco{margin-top:.35rem}
+.estudio-palco .dica{color:var(--texto-2)}
+.estudio-controles{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-right:.15rem;scrollbar-width:thin;scrollbar-color:#c4b5fd transparent}
+@media(max-width:959px){
+  .estudio{grid-template-rows:auto 1fr}
+  #est-palco svg{height:min(38dvh,420px)}
+  .estudio-palco{padding:.8rem .7rem}
+  .estudio-palco .previa-legenda{display:none}
+}
+.est-rotulo{color:#2e1065}
+.est-chips button,.est-chip{color:#2e1065}
+.est-chips button:hover,.est-chip:hover{border-color:#a78bfa}
+.est-chips button.ativa{background:#7c3aed}
+.est-opcao strong{color:#2e1065}
+.est-opcao.ativa{border-color:#8b5cf6;background:#f3efff;box-shadow:0 0 0 3px rgba(124,58,237,.12)}
+.est-assistente{border:1.5px solid #ddd0fb}
+.est-check{color:#2e1065}
+.est-check input{accent-color:#7c3aed}
+.est-resultado{background:#f3efff}
+.est-item{border-color:#c4b5fd;background:#faf8ff}
+.est-texto-form input[type=range],.est-item input[type=range]{accent-color:#7c3aed}
+.ia-chat{border:1.5px solid #ddd0fb;background:#fff;box-shadow:var(--sombra)}
+.ia-chat legend{color:#2e1065}
+.ia-mensagens{background:#faf8ff;max-height:260px}
+.ia-msg{box-shadow:0 3px 10px -8px rgba(76,29,149,.35)}
+.ia-msg.eu{background:#7c3aed}
+.ia-msg.ia{border-color:var(--linha)}
+.ia-chips button{color:#2e1065}
+.ia-chips button:hover{border-color:#8b5cf6;color:#7c3aed}
+.ia-anexo{color:#7c3aed;width:48px;height:48px}
+.ia-anexo svg{width:20px;height:20px}
+.ia-anexo:hover{border-color:#8b5cf6;color:#7c3aed}
+#ia-input:focus{border-color:#8b5cf6;box-shadow:0 0 0 4px rgba(124,58,237,.14)}
+.ia-enviar svg{width:18px;height:18px}
+:focus-visible{outline-color:#7c3aed}
+
+/* ---------- Mobile-first de verdade (390px, celular do Flavio) ---------- */
+@media(max-width:640px){
+  body{font-size:16px}
+  .topo{gap:.5rem;padding:0 .7rem}
+  .marca-nome{font-size:.92rem}
+  .marca small{display:none}
+  .btn-topo{padding:.5rem .7rem}
+  .btn-instalar{padding:.5rem .65rem}
+  .secao{padding:1.25rem 1rem}
+  h2{font-size:1.45rem}
+  .secao-sub{font-size:1rem;margin-bottom:1.1rem}
+  .hero{padding:1.4rem 1rem 1.6rem;display:block}
+  .hero h1{font-size:1.95rem;line-height:1.12}
+  .hero-sub{font-size:1rem;margin:.85rem 0 1.1rem}
+  .hero-fatos{grid-template-columns:1fr;gap:.55rem;margin-bottom:1.2rem}
+  .hero-fatos li{padding:.7rem .9rem;display:flex;justify-content:space-between;align-items:center;gap:1rem}
+  .hero-fatos strong{font-size:1.02rem}
+  .hero-fatos span{text-align:right;font-size:.86rem}
+  .hero-acoes{display:grid;grid-template-columns:1fr;gap:.6rem}
+  .hero-acoes .btn{width:100%;min-height:54px}
+  .hero-arte{max-width:100%;margin:1.3rem auto 0}
+  .hero-arte img{aspect-ratio:16/10;border-radius:20px}
+  .hero-selo{font-size:.72rem}
+  .cartoes,.cartoes-3,.caminhos,.fluxo-passos,.passos,.grade-produtos{grid-template-columns:1fr;gap:.85rem}
+  .cartao,.caminho,.fluxo-passo{padding:1.15rem}
+  .foto-cartao{width:calc(100% + 2.3rem);margin:-1.15rem -1.15rem .8rem;aspect-ratio:16/9}
+  .foto-caminho{width:calc(100% + 2.3rem);margin:-1.15rem -1.15rem .3rem;aspect-ratio:16/9}
+  .foto-passo{width:calc(100% + 2.3rem);margin:-1.15rem -1.15rem .2rem;aspect-ratio:16/9}
+  .fluxo-passo h3{font-size:1.22rem}
+  .fluxo-passo .btn{width:100%}
+  .faixa-fotos{grid-template-columns:repeat(3,1fr);gap:.5rem}
+  .faixa-fotos img{border-radius:12px}
+  .produto{padding:1.15rem 1.1rem 1.1rem}
+  .produto::after{margin:-1.15rem -1.1rem .3rem;aspect-ratio:16/10}
+  .produto .preco{font-size:1.45rem}
+  .filtros{flex-wrap:nowrap;overflow-x:auto;padding-bottom:.4rem;-webkit-overflow-scrolling:touch}
+  .filtro{flex:none;min-height:44px;padding:.5rem 1rem}
+  fieldset{padding:1.1rem;border-radius:20px}
+  .campos-duplos{grid-template-columns:1fr}
+  .grade-tamanhos{grid-template-columns:repeat(3,1fr)}
+  table{min-width:0}
+  th,td{padding:.7rem .6rem;font-size:.92rem}
+  .exemplos-grade{grid-template-columns:repeat(2,1fr);gap:.6rem}
+  .secao-azul,.chamada-final{margin:.8rem .6rem;border-radius:22px}
+  .chamada-final{padding:2rem 1.1rem}
+  .ia-mensagens{max-height:190px}
+  .est-opcoes{grid-template-columns:1fr}
+  .cores{gap:.55rem}
+  .cor{min-width:46px}
+  .cor .amostra{width:42px;height:42px}
+}
