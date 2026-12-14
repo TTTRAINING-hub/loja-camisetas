@@ -27,7 +27,7 @@ const PEDIDOS_FILE = path.join(DATA_DIR, 'pedidos.jsonl');
 const WHATSAPP_NUMBER = (process.env.WHATSAPP_NUMBER || '').replace(/\D/g, '');
 
 const app = express();
-app.use(express.json({ limit: '256kb' }));
+app.use(express.json({ limit: '25mb' }));
 
 app.get('/api/health', (req, res) => {
   res.json({ ok: true, servico: 'mys-estampa', whatsappConfigurado: Boolean(WHATSAPP_NUMBER) });
@@ -56,6 +56,33 @@ app.post('/api/pedidos', (req, res) => {
     console.error('Falha ao registrar pedido:', err.message);
   }
   res.status(201).json({ ok: true });
+});
+
+// Reforço: cópia das artes do pedido no servidor. ATENÇÃO: disco efêmero no
+// Render Free (some em deploy/reinício) — o canal oficial é o cliente anexar
+// o pacote original na conversa do WhatsApp.
+app.post('/api/artes', (req, res) => {
+  const { pedidoId, arquivos } = req.body || {};
+  const id = String(pedidoId || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 60);
+  if (!id || !Array.isArray(arquivos) || !arquivos.length || arquivos.length > 12) {
+    return res.status(400).json({ error: 'PACOTE_INVALIDO' });
+  }
+  try {
+    const dir = path.join(DATA_DIR, 'artes', id);
+    fs.mkdirSync(dir, { recursive: true });
+    let salvos = 0;
+    for (const arq of arquivos) {
+      const nome = path.basename(String(arq.nome || 'arte')).replace(/[^\w.\- ]/g, '-').slice(0, 120);
+      const dados = Buffer.from(String(arq.dadosBase64 || ''), 'base64');
+      if (!nome || !dados.length || dados.length > 15 * 1024 * 1024) continue;
+      fs.writeFileSync(path.join(dir, nome), dados);
+      salvos++;
+    }
+    res.status(201).json({ ok: true, pedidoId: id, salvos });
+  } catch (err) {
+    console.error('Falha ao salvar artes:', err.message);
+    res.status(500).json({ error: 'FALHA_SALVAR' });
+  }
 });
 
 // Frontend estático + fallback para a página única.
