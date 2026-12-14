@@ -1069,6 +1069,15 @@ if (typeof document !== 'undefined' && window.Loja) {
 
   const inputArte = $('#est-arte-input');
   $('#est-arte-botao').addEventListener('click', () => inputArte.click());
+  const btnEnviarTopo = $('#est-enviar-estampa-topo');
+  if (btnEnviarTopo) btnEnviarTopo.addEventListener('click', () => inputArte.click());
+  const btnFalarIA = $('#est-falar-ia');
+  if (btnFalarIA) btnFalarIA.addEventListener('click', () => {
+    const caixa = $('#ia-chat-box');
+    if (caixa) caixa.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const campo = $('#ia-input');
+    if (campo) setTimeout(() => campo.focus({ preventScroll: true }), 450);
+  });
   inputArte.addEventListener('change', () => {
     const arquivos = inputArte.files;
     inputArte.value = '';
