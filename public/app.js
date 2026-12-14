@@ -90,8 +90,161 @@ function brl(valor) {
   return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 }
 
+/* ---------------- Carrinho (funções puras, testáveis) ----------------
+   Item guardado: modelo, cor, personalizada/arte, resumo do estúdio
+   (gola/técnica/frente/costas) quando houver, grade de tamanhos,
+   quantidade, preço unitário com desconto de volume do próprio item
+   e subtotal. Mínimo de 10 peças POR ITEM (regra da loja). */
+function normalizarItemCarrinho(dados) {
+  const d = dados || {};
+  const modelo = d.modelo && typeof d.modelo === 'object' ? d.modelo : null;
+  const modeloId = d.modeloId || (modelo && modelo.id) || null;
+  const doCatalogo = CATALOGO.find((p) => p.id === modeloId) || null;
+  const quantidades = {};
+  TAMANHOS.forEach((t) => {
+    const q = d.quantidades ? parseInt(d.quantidades[t], 10) : 0;
+    quantidades[t] = Number.isFinite(q) ? Math.max(0, Math.min(999, q)) : 0;
+  });
+  const somaGrade = TAMANHOS.reduce((s, t) => s + quantidades[t], 0);
+  const quantidade = somaGrade > 0 ? somaGrade
+    : Math.max(0, parseInt(d.quantidade ?? d.totalPecas, 10) || 0);
+  const precoBase = Number(d.precoBase ?? (modelo && modelo.preco) ?? (doCatalogo && doCatalogo.preco)) || 0;
+  const corNome = d.corNome || (typeof d.cor === 'string' ? d.cor : (d.cor && d.cor.nome)) || 'Branco';
+  const corDoCatalogo = CORES.find((c) => c.nome === corNome) || null;
+  const resumo = d.estudio || d.resumo || null;
+  const unitario = precoUnitario(precoBase, quantidade);
+  return {
+    id: d.id || null,
+    modeloId,
+    modeloNome: d.modeloNome || (modelo && modelo.nome) || (doCatalogo && doCatalogo.nome) || 'Camiseta',
+    precoBase,
+    cor: corNome,
+    corHex: d.corHex || (d.cor && d.cor.hex) || (corDoCatalogo && corDoCatalogo.hex) || null,
+    personalizada: d.personalizada !== undefined ? Boolean(d.personalizada) : Boolean(resumo || d.arteNome),
+    arteNome: d.arteNome || null,
+    arteDoEstudio: Boolean(d.arteDoEstudio),
+    estudio: resumo ? {
+      golaNome: resumo.golaNome || null,
+      tecnicaNome: resumo.tecnicaNome || null,
+      frente: Array.isArray(resumo.frente) ? [...resumo.frente] : [],
+      costas: Array.isArray(resumo.costas) ? [...resumo.costas] : [],
+    } : null,
+    quantidades,
+    quantidade,
+    unitario,
+    subtotal: Math.round(unitario * quantidade * 100) / 100,
+  };
+}
+
+function adicionarItemCarrinho(itens, dados) {
+  const atuais = Array.isArray(itens) ? itens : [];
+  const item = normalizarItemCarrinho(dados);
+  if (!item.id) {
+    const maior = atuais.reduce((m, i) => {
+      const n = parseInt(String(i && i.id || '').replace(/\D/g, ''), 10);
+      return Number.isFinite(n) ? Math.max(m, n) : m;
+    }, 0);
+    item.id = 'item-' + (maior + 1);
+  }
+  return [...atuais, item];
+}
+
+function removerItemCarrinho(itens, id) {
+  const atuais = Array.isArray(itens) ? itens : [];
+  if (atuais.some((i) => i && i.id === id)) return atuais.filter((i) => !i || i.id !== id);
+  if (typeof id === 'number' && id >= 0 && id < atuais.length) {
+    return atuais.filter((_, indice) => indice !== id);
+  }
+  return [...atuais];
+}
+
+function totalCarrinho(itens, cep) {
+  const lista = (Array.isArray(itens) ? itens : []).map(normalizarItemCarrinho);
+  const subtotal = Math.round(lista.reduce((s, i) => s + i.subtotal, 0) * 100) / 100;
+  const totalPecas = lista.reduce((s, i) => s + i.quantidade, 0);
+  const frete = lista.length ? estimarFrete(cep, subtotal) : null;
+  return {
+    quantidadeItens: lista.length,
+    totalPecas,
+    subtotal,
+    frete,
+    freteGratis: frete === 0 && lista.length > 0,
+    total: Math.round((subtotal + (frete || 0)) * 100) / 100,
+    itensAbaixoMinimo: lista.filter((i) => i.quantidade < MINIMO).map((i) => i.id),
+  };
+}
+
+/* Mensagem completa e simples do carrinho, para a cliente só conferir
+   e tocar em enviar no WhatsApp. */
+function mensagemWhatsAppCarrinho(itens, dados) {
+  const d = dados || {};
+  const lista = (Array.isArray(itens) ? itens : []).map(normalizarItemCarrinho);
+  const totais = totalCarrinho(lista, d.cep);
+  const pagamento = d.pagamento || regraPagamento({
+    personalizada: lista.some((i) => i.personalizada), cidade: d.cidade,
+  });
+  const linhas = ['Olá, MYS Estampa! Quero fechar meu pedido pelo carrinho:', ''];
+  lista.forEach((item, indice) => {
+    const grade = TAMANHOS.filter((t) => item.quantidades[t] > 0)
+      .map((t) => `${t}: ${item.quantidades[t]}`).join(', ');
+    linhas.push(`Item ${indice + 1}: ${item.modeloNome} — cor ${item.cor}`);
+    linhas.push(grade
+      ? `Tamanhos: ${grade} (${item.quantidade} peças no total)`
+      : `Quantidade: ${item.quantidade} peças (tamanhos a escolher aqui na conversa)`);
+    linhas.push(`Estampa: ${item.personalizada ? 'personalizada' : 'lisa, sem estampa'}`);
+    if (item.personalizada) {
+      linhas.push(`Caminho: ${caminhoTexto(item)}`);
+      linhas.push(item.arteNome
+        ? `Arte: já escolhi o arquivo "${item.arteNome}" na página (envio aqui na conversa)`
+        : 'Arte: ainda vou enviar / quero ajuda para montar');
+    }
+    if (item.estudio) {
+      if (item.estudio.golaNome) linhas.push(`Gola: ${item.estudio.golaNome}`);
+      if (item.estudio.tecnicaNome) linhas.push(`Técnica: ${item.estudio.tecnicaNome}`);
+      linhas.push(item.estudio.frente.length ? `Frente: ${item.estudio.frente.join('; ')}` : 'Frente: sem estampa');
+      linhas.push(item.estudio.costas.length ? `Costas: ${item.estudio.costas.join('; ')}` : 'Costas: sem estampa');
+    }
+    linhas.push(`Preço por peça: ${brl(item.unitario)}`);
+    linhas.push(`Subtotal deste item: ${brl(item.subtotal)}`);
+    linhas.push('');
+  });
+  linhas.push(`Subtotal do carrinho: ${brl(totais.subtotal)}`);
+  linhas.push(`Frete: ${totais.frete === 0 ? 'grátis (pedido acima de R$ 499)'
+    : totais.frete === null ? 'a calcular pelo CEP' : brl(totais.frete) + ' (estimativa da página)'}`);
+  linhas.push(`Total estimado: ${brl(totais.total)}${totais.frete === null ? ' + frete' : ''}`);
+  linhas.push(`Pagamento: ${pagamento}`);
+  linhas.push('Prazo: produção em 10 dias úteis após aprovação da arte e confirmação do pagamento.');
+  if (lista.some((i) => i.estudio)) {
+    linhas.push('Vou anexar aqui na conversa a imagem do mockup (frente e costas) e a arte original em boa qualidade.');
+  }
+  if (d.nome) linhas.push(`Nome: ${d.nome}`);
+  if (d.cidade || d.cep) linhas.push(`Entrega: ${[d.cidade, d.cep].filter(Boolean).join(' — CEP ')}`);
+  if (d.obs) linhas.push(`Observações: ${d.obs}`);
+  return linhas.join('\n');
+}
+
+/* ---------------- Navegação por abas (função pura, testável) ----------------
+   Telas: inicio, catalogo, estudio, pedido, ajuda. Hash canônico: #/rota.
+   Âncoras legadas da página única antiga continuam funcionando e são
+   normalizadas para o hash canônico pelo roteador. */
+const ROTAS = ['inicio', 'catalogo', 'estudio', 'pedido', 'ajuda'];
+const ROTAS_LEGADAS = {
+  inicio: 'inicio', catalogo: 'catalogo', estudio: 'estudio',
+  montar: 'pedido', pedido: 'pedido',
+  medidas: 'ajuda', duvidas: 'ajuda', ajuda: 'ajuda',
+};
+
+function resolverRota(hash) {
+  const bruto = String(hash == null ? '' : hash).trim().toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, ''); // sem acentos: #início -> inicio
+  const limpo = bruto.replace(/^#\/?/, '').replace(/\/+$/, '').split(/[/?]/)[0];
+  if (!limpo) return 'inicio';
+  if (ROTAS.includes(limpo)) return limpo;
+  return ROTAS_LEGADAS[limpo] || 'inicio';
+}
+
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { CATALOGO, CORES, precoUnitario, estimarFrete, regraPagamento, caminhoTexto, MINIMO, FRETE_GRATIS_ACIMA };
+  module.exports = { CATALOGO, CORES, precoUnitario, estimarFrete, regraPagamento, caminhoTexto, MINIMO, FRETE_GRATIS_ACIMA, ROTAS, resolverRota, normalizarItemCarrinho, adicionarItemCarrinho, removerItemCarrinho, totalCarrinho, mensagemWhatsAppCarrinho };
 }
 
 /* ---------------- Interface (só no navegador) ---------------- */
@@ -107,6 +260,89 @@ if (typeof document !== 'undefined') {
     estudio: null, // resumo do mockup montado no Estúdio de Criação (estudio.js)
   };
   estado.quantidades.M = 5; estado.quantidades.G = 5; // exemplo inicial já no mínimo
+
+  /* ---------------- Roteador por abas ----------------
+     Views: <section class="view" data-view="...">, visível só a .ativa.
+     Links: [data-rota] href="#/rota" (tabbar no celular, menu no desktop),
+     item ativo com .ativo. Trocar de aba ativa a view, marca a navegação,
+     rola para o topo e atualiza o hash sem disparar loop de hashchange. */
+  const temWindow = typeof window !== 'undefined';
+  let rotaAtual = resolverRota(temWindow && window.location ? window.location.hash : '');
+  let totalPecasAtual = TAMANHOS.reduce((s, t) => s + estado.quantidades[t], 0);
+  let ignorarHashchange = false;
+
+  /* Barra mobile de total: só na aba Pedido e com peças > 0. */
+  function atualizarBarraMobile() {
+    const barra = $('#barra-mobile');
+    if (barra) barra.hidden = !(rotaAtual === 'pedido' && totalPecasAtual > 0);
+  }
+
+  function ativarRota(rota, opcoes) {
+    const { modoHash = 'push', rolar = true } = opcoes || {};
+    rotaAtual = resolverRota(rota);
+    document.querySelectorAll('.view[data-view]').forEach((view) => {
+      const ativa = view.dataset.view === rotaAtual;
+      view.classList.toggle('ativa', ativa);
+      view.setAttribute('aria-hidden', ativa ? 'false' : 'true');
+    });
+    document.querySelectorAll('[data-rota]').forEach((link) => {
+      const destino = link.dataset.rota || resolverRota(link.getAttribute && link.getAttribute('href'));
+      const ativo = destino === rotaAtual;
+      link.classList.toggle('ativo', ativo);
+      if (ativo) link.setAttribute('aria-current', 'page');
+      else if (link.removeAttribute) link.removeAttribute('aria-current');
+    });
+    if (document.body && document.body.dataset) document.body.dataset.rota = rotaAtual;
+    atualizarBarraMobile();
+
+    const hashCanonico = '#/' + rotaAtual;
+    if (temWindow && window.location && window.location.hash !== hashCanonico && modoHash !== 'nenhum') {
+      let gravou = false;
+      try {
+        if (window.history && typeof window.history.pushState === 'function') {
+          // pushState/replaceState não disparam hashchange: sem loop e sem
+          // o salto de rolagem que atribuir location.hash causaria.
+          if (modoHash === 'replace' && typeof window.history.replaceState === 'function') {
+            window.history.replaceState(null, '', hashCanonico);
+          } else {
+            window.history.pushState(null, '', hashCanonico);
+          }
+          gravou = true;
+        }
+      } catch (e) { gravou = false; }
+      if (!gravou) {
+        ignorarHashchange = true; // o hashchange daqui é nosso, não do usuário
+        window.location.hash = hashCanonico;
+      }
+    }
+    if (rolar && temWindow && typeof window.scrollTo === 'function') window.scrollTo(0, 0);
+    return rotaAtual;
+  }
+
+  function irPara(rota) { return ativarRota(rota, { modoHash: 'push', rolar: true }); }
+  if (temWindow) window.irPara = irPara;
+
+  /* Clique nos links de navegação: intercepta para rolar ao topo mesmo
+     tocando na aba já ativa (href igual não dispararia hashchange). */
+  document.querySelectorAll('[data-rota]').forEach((link) => {
+    link.addEventListener('click', (e) => {
+      const destino = link.dataset.rota || resolverRota(link.getAttribute && link.getAttribute('href'));
+      if (e && typeof e.preventDefault === 'function') e.preventDefault();
+      irPara(destino);
+    });
+  });
+
+  /* Voltar/avançar do navegador e links legados (#estudio, #montar...):
+     ativa a tela e normaliza o hash sem empilhar nova entrada no histórico. */
+  if (temWindow && typeof window.addEventListener === 'function') {
+    window.addEventListener('hashchange', () => {
+      if (ignorarHashchange) { ignorarHashchange = false; return; }
+      ativarRota(resolverRota(window.location ? window.location.hash : ''), { modoHash: 'replace', rolar: true });
+    });
+  }
+
+  /* Rota inicial (padrão: inicio; legado é normalizado com replace). */
+  ativarRota(rotaAtual, { modoHash: 'replace', rolar: true });
 
   /* Catálogo */
   function rotuloCategoria(c) {
@@ -131,7 +367,7 @@ if (typeof document !== 'undefined') {
       el.querySelector('button').addEventListener('click', () => {
         $('#cfg-modelo').value = p.id;
         trocarModelo(p.id);
-        document.getElementById('montar').scrollIntoView({ behavior: 'smooth' });
+        irPara('pedido');
       });
       grade.appendChild(el);
     });
@@ -300,7 +536,9 @@ if (typeof document !== 'undefined') {
     }
     $('#barra-qtd').textContent = `${p.totalPecas} peça(s)`;
     $('#barra-total').textContent = brl(p.total);
-    $('#barra-mobile').hidden = p.totalPecas === 0;
+    totalPecasAtual = p.totalPecas;
+    atualizarBarraMobile(); // só visível na aba Pedido, com peças > 0
+    renderCarrinho(); // frete do carrinho acompanha o CEP digitado
   }
 
   function mensagemWhatsApp(p) {
@@ -339,6 +577,219 @@ if (typeof document !== 'undefined') {
     return linhas.join('\n');
   }
 
+  /* ---------------- Carrinho na tela ----------------
+     Guardado no aparelho (localStorage): se a cliente fechar e voltar,
+     os itens continuam aqui. Frases curtas e próximo passo sempre dito. */
+  const CHAVE_CARRINHO = 'mys-estampa-carrinho-v1';
+  function carregarCarrinho() {
+    try {
+      const salvo = JSON.parse(localStorage.getItem(CHAVE_CARRINHO) || '[]');
+      return Array.isArray(salvo)
+        ? salvo.map(normalizarItemCarrinho).filter((i) => i.quantidade > 0 && i.modeloId)
+        : [];
+    } catch (e) { return []; }
+  }
+  let carrinho = carregarCarrinho();
+  let sequenciaCarrinho = 0;
+  function salvarCarrinho() {
+    try { localStorage.setItem(CHAVE_CARRINHO, JSON.stringify(carrinho)); } catch (e) { /* sem espaço/permissão: segue sem guardar */ }
+  }
+  function avisarCarrinho(mensagem) {
+    const aviso = $('#carrinho-aviso') || $('#resumo-alerta');
+    if (aviso) aviso.textContent = mensagem;
+  }
+
+  function renderCarrinho() {
+    const badge = $('#carrinho-badge');
+    if (badge) {
+      badge.textContent = String(carrinho.length);
+      badge.hidden = carrinho.length === 0;
+    }
+    const vazio = $('#carrinho-vazio');
+    if (vazio) vazio.hidden = carrinho.length > 0;
+    const caixa = $('#carrinho-itens');
+    if (caixa) {
+      caixa.innerHTML = '';
+      carrinho.forEach((item, indice) => {
+        const el = document.createElement('article');
+        el.className = 'carrinho-item';
+        const grade = TAMANHOS.filter((t) => item.quantidades[t] > 0)
+          .map((t) => `${t}: ${item.quantidades[t]}`).join(' · ');
+        const titulo = document.createElement('h3');
+        titulo.textContent = `${indice + 1}. ${item.modeloNome} — cor ${item.cor}`;
+        el.appendChild(titulo);
+        const detalhes = [
+          grade ? `Tamanhos: ${grade} (${item.quantidade} peças)` : `${item.quantidade} peças — tamanhos a escolher`,
+          item.personalizada ? 'Com estampa personalizada' : 'Lisa, sem estampa',
+          item.estudio && item.estudio.golaNome ? `Gola: ${item.estudio.golaNome}` : null,
+          item.estudio && item.estudio.tecnicaNome ? `Técnica: ${item.estudio.tecnicaNome}` : null,
+          item.estudio && item.estudio.frente.length ? `Frente: ${item.estudio.frente.join('; ')}` : null,
+          item.estudio && item.estudio.costas.length ? `Costas: ${item.estudio.costas.join('; ')}` : null,
+          `${brl(item.unitario)} por peça · Subtotal: ${brl(item.subtotal)}`,
+          item.quantidade < MINIMO ? `Atenção: faltam ${MINIMO - item.quantidade} peça(s). O mínimo é ${MINIMO} peças de cada modelo.` : null,
+        ].filter(Boolean);
+        detalhes.forEach((texto) => {
+          const p = document.createElement('p');
+          p.textContent = texto;
+          el.appendChild(p);
+        });
+        const btnEditar = document.createElement('button');
+        btnEditar.type = 'button';
+        btnEditar.className = 'btn btn-claro btn-grande';
+        btnEditar.textContent = 'Editar este item';
+        btnEditar.addEventListener('click', () => editarItemCarrinho(item.id));
+        el.appendChild(btnEditar);
+        const btnRemover = document.createElement('button');
+        btnRemover.type = 'button';
+        btnRemover.className = 'btn btn-claro btn-grande';
+        btnRemover.textContent = 'Tirar do carrinho';
+        btnRemover.addEventListener('click', () => {
+          const confirma = typeof window !== 'undefined' && typeof window.confirm === 'function'
+            ? window.confirm(`Tirar "${item.modeloNome}" do carrinho?`)
+            : true;
+          if (!confirma) return;
+          carrinho = removerItemCarrinho(carrinho, item.id);
+          salvarCarrinho();
+          renderCarrinho();
+          avisarCarrinho(carrinho.length
+            ? 'Pronto, item tirado. Confira o carrinho e feche o pedido quando quiser.'
+            : 'Pronto, item tirado. Seu carrinho ficou vazio. Escolha um modelo para começar de novo.');
+        });
+        el.appendChild(btnRemover);
+        caixa.appendChild(el);
+      });
+    }
+    const resumo = $('#carrinho-resumo');
+    const btnFecharCarrinho = $('#btn-fechar-carrinho');
+    if (resumo) {
+      if (!carrinho.length) {
+        resumo.textContent = '';
+      } else {
+        const cepEl = $('#cfg-cep');
+        const totais = totalCarrinho(carrinho, cepEl ? cepEl.value : '');
+        const freteTxt = totais.frete === 0 ? 'Grátis (pedido acima de R$ 499)'
+          : totais.frete === null ? 'Informe seu CEP no formulário abaixo para estimar'
+            : `${brl(totais.frete)} (estimativa)`;
+        resumo.innerHTML = '';
+        [
+          `Itens no carrinho: ${totais.quantidadeItens} (${totais.totalPecas} peças no total)`,
+          `Subtotal: ${brl(totais.subtotal)}`,
+          `Frete: ${freteTxt}`,
+          `Total estimado: ${brl(totais.total)}${totais.frete === null ? ' + frete' : ''}`,
+          'Confira os itens acima. Quando estiver tudo certo, toque no botão verde para fechar pelo WhatsApp.',
+        ].forEach((texto) => {
+          const p = document.createElement('p');
+          p.textContent = texto;
+          resumo.appendChild(p);
+        });
+      }
+    }
+    if (btnFecharCarrinho) {
+      const totais = totalCarrinho(carrinho, '');
+      btnFecharCarrinho.disabled = !carrinho.length || totais.itensAbaixoMinimo.length > 0 || !estado.whatsappLoja;
+    }
+  }
+
+  /* Coloca um item no carrinho. Devolve {ok} e diz o próximo passo. */
+  function adicionarAoCarrinho(dados) {
+    const item = normalizarItemCarrinho(dados);
+    if (!item.modeloId) {
+      const mensagem = 'Escolha primeiro o modelo da camiseta. Depois toque em "Colocar no carrinho".';
+      avisarCarrinho(mensagem);
+      return { ok: false, mensagem };
+    }
+    if (item.quantidade < MINIMO) {
+      const mensagem = `Faltam ${MINIMO - item.quantidade} peça(s). O mínimo é ${MINIMO} peças de cada modelo. Aumente a quantidade e toque de novo.`;
+      avisarCarrinho(mensagem);
+      return { ok: false, mensagem };
+    }
+    carrinho = adicionarItemCarrinho(carrinho, { ...dados, id: 'item-' + Date.now() + '-' + (++sequenciaCarrinho) });
+    salvarCarrinho();
+    renderCarrinho();
+    const mensagem = 'Pronto! Item guardado no carrinho. Confira acima e, quando terminar, toque no botão verde para fechar pelo WhatsApp.';
+    avisarCarrinho(mensagem);
+    return { ok: true, mensagem, quantidadeItens: carrinho.length };
+  }
+
+  /* Editar: o item volta para o formulário e sai do carrinho, para não
+     duplicar. A cliente mexe e coloca no carrinho de novo. */
+  function editarItemCarrinho(id) {
+    const item = carrinho.find((i) => i.id === id);
+    if (!item) return;
+    carrinho = removerItemCarrinho(carrinho, id);
+    salvarCarrinho();
+    if (item.modeloId && CATALOGO.some((p) => p.id === item.modeloId)) {
+      selModelo.value = item.modeloId;
+      trocarModelo(item.modeloId);
+    }
+    const cor = CORES.find((c) => c.nome === item.cor);
+    if (cor) estado.cor = cor;
+    estado.personalizada = item.personalizada;
+    document.querySelectorAll('input[name="estampa"]').forEach((r) => {
+      r.checked = r.value === (item.personalizada ? 'personalizada' : 'lisa');
+    });
+    $('#bloco-arte').hidden = !item.personalizada;
+    estado.arteNome = item.arteNome;
+    estado.arteDoEstudio = item.arteDoEstudio;
+    if (item.arteNome) {
+      $('#arte-nome').textContent = item.arteNome;
+      $('#arte-info').hidden = false;
+    } else {
+      $('#arte-info').hidden = true;
+    }
+    estado.estudio = item.estudio;
+    const somaGrade = TAMANHOS.reduce((s, t) => s + item.quantidades[t], 0);
+    TAMANHOS.forEach((t) => { estado.quantidades[t] = item.quantidades[t]; });
+    if (somaGrade === 0 && item.quantidade > 0) estado.quantidades.M = item.quantidade;
+    document.querySelectorAll('#cfg-tamanhos input').forEach((input, indice) => {
+      input.value = estado.quantidades[TAMANHOS[indice]];
+    });
+    selecionarCor(estado.cor); // atualiza amostras, resumo e carrinho
+    irPara('pedido');
+    avisarCarrinho('O item voltou para o formulário abaixo. Mude o que quiser e toque em "Colocar no carrinho" de novo.');
+  }
+
+  const btnAdicionarCarrinho = $('#btn-adicionar-carrinho');
+  if (btnAdicionarCarrinho) {
+    btnAdicionarCarrinho.addEventListener('click', () => {
+      const p = pedidoAtual();
+      const resultado = adicionarAoCarrinho(p);
+      if (resultado.ok) irPara('pedido'); // mostra o carrinho, no topo da aba
+    });
+  }
+
+  const btnFecharCarrinho = $('#btn-fechar-carrinho');
+  if (btnFecharCarrinho) {
+    btnFecharCarrinho.addEventListener('click', () => {
+      if (!carrinho.length) {
+        avisarCarrinho('Seu carrinho está vazio. Escolha um modelo e toque em "Colocar no carrinho" primeiro.');
+        return;
+      }
+      const abaixo = carrinho.find((i) => i.quantidade < MINIMO);
+      if (abaixo) {
+        avisarCarrinho(`O item "${abaixo.modeloNome}" tem ${abaixo.quantidade} peça(s). O mínimo é ${MINIMO} peças de cada modelo. Toque em "Editar este item" e aumente a quantidade.`);
+        return;
+      }
+      if (!estado.whatsappLoja) {
+        avisarCarrinho('O fechamento pelo WhatsApp está sendo configurado. Volte em instantes, por favor.');
+        return;
+      }
+      const dados = {
+        nome: $('#cfg-nome').value.trim(), whats: $('#cfg-whats').value.trim(),
+        cidade: $('#cfg-cidade').value.trim(), cep: $('#cfg-cep').value,
+        obs: $('#cfg-obs').value.trim(),
+      };
+      const totais = totalCarrinho(carrinho, dados.cep);
+      fetch('/api/pedidos', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nome: dados.nome, whatsapp: dados.whats, resumo: { carrinho, ...totais } }),
+      }).catch(() => {});
+      const url = `https://wa.me/${estado.whatsappLoja}?text=${encodeURIComponent(mensagemWhatsAppCarrinho(carrinho, dados))}`;
+      window.open(url, '_blank', 'noopener');
+      avisarCarrinho('Abrimos o WhatsApp com seu pedido pronto. Lá, toque em enviar para confirmar. Seu carrinho continua guardado aqui.');
+    });
+  }
+
   $('#btn-fechar').addEventListener('click', () => {
     const p = pedidoAtual();
     if (p.totalPecas < MINIMO || !estado.whatsappLoja) return;
@@ -360,7 +811,7 @@ if (typeof document !== 'undefined') {
   /* Ponte com o Estúdio de Criação (estudio.js): o estúdio lê catálogo/cores/
      preços daqui e devolve as escolhas para este configurador fechar o pedido. */
   window.Loja = {
-    CATALOGO, CORES, precoUnitario, brl, MINIMO, FRETE_GRATIS_ACIMA,
+    CATALOGO, CORES, precoUnitario, brl, MINIMO, FRETE_GRATIS_ACIMA, irPara, resolverRota,
     aplicarEstudio({ modeloId, corNome, arteNome, resumo }) {
       if (modeloId && CATALOGO.some((p) => p.id === modeloId)) {
         selModelo.value = modeloId;
@@ -380,7 +831,28 @@ if (typeof document !== 'undefined') {
       }
       estado.estudio = resumo || null;
       selecionarCor(estado.cor); // atualiza amostras + resumo
-      document.getElementById('montar').scrollIntoView({ behavior: 'smooth' });
+      irPara('pedido');
+    },
+    /* Estúdio -> carrinho: aceita o mesmo formato do aplicarEstudio
+       ({modeloId, corNome, arteNome, resumo}) mais quantidades/quantidade.
+       Sem grade nem quantidade, usa a grade atual do formulário. */
+    adicionarAoCarrinho(dadosDoEstudio) {
+      const d = dadosDoEstudio || {};
+      const resultado = adicionarAoCarrinho({
+        modeloId: d.modeloId || estado.modelo.id,
+        corNome: d.corNome || d.cor || estado.cor.nome,
+        personalizada: true,
+        arteNome: d.arteNome || estado.arteNome,
+        arteDoEstudio: true,
+        estudio: d.resumo || d.estudio || estado.estudio,
+        quantidades: d.quantidades || (d.quantidade || d.totalPecas ? undefined : { ...estado.quantidades }),
+        quantidade: d.quantidade || d.totalPecas,
+      });
+      if (resultado.ok) irPara('pedido'); // mostra o carrinho para conferir e fechar
+      else if (typeof window !== 'undefined' && typeof window.alert === 'function') {
+        window.alert(resultado.mensagem); // aviso claro, sem sair do estúdio
+      }
+      return resultado;
     },
   };
 
