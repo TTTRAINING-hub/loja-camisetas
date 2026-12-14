@@ -914,7 +914,8 @@ if (typeof document !== 'undefined' && window.Loja) {
     }));
   }
 
-  function svgPeca(lado, paraExportar) {
+  function svgPeca(lado, paraExportar, sufixoId) {
+    const mascaraId = 'mascara-' + lado + (sufixoId || '');
     const variante = variantePeca(est.modeloId);
     const href = hrefMockup(lado);
     const escala = variante === 'oversized' ? ' transform="translate(300 320) scale(1.09 .97) translate(-300 -320)"' : '';
@@ -926,14 +927,14 @@ if (typeof document !== 'undefined' && window.Loja) {
       itemSVG(i, !paraExportar && lado === est.lado && i.id === est.selecionadoId)).join('');
     return `<svg viewBox="0 0 600 640" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Camiseta, ${lado}">
       <defs>
-        <mask id="mascara-${lado}"><image href="${hrefMascara(lado)}" x="58" y="14" width="484" height="566" preserveAspectRatio="xMidYMid meet"/></mask>
+        <mask id="${mascaraId}"><image href="${hrefMascara(lado)}" x="58" y="14" width="484" height="566" preserveAspectRatio="xMidYMid meet"/></mask>
       </defs>
       <ellipse cx="300" cy="596" rx="180" ry="17" fill="#4c1d95" opacity=".14" pointer-events="none"/>
       <g${escala}>
         <image href="${href}" x="58" y="14" width="484" height="566" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>
-        <rect x="40" y="0" width="520" height="600" fill="${est.cor.hex}" mask="url(#mascara-${lado})" style="mix-blend-mode:multiply" opacity=".94" pointer-events="none"/>
+        <rect x="40" y="0" width="520" height="600" fill="${est.cor.hex}" mask="url(#${mascaraId})" style="mix-blend-mode:multiply" opacity=".94" pointer-events="none"/>
         <g opacity=".98">${itens}</g>
-        <image href="${href}" x="58" y="14" width="484" height="566" preserveAspectRatio="xMidYMid meet" mask="url(#mascara-${lado})" style="mix-blend-mode:overlay" opacity=".38" pointer-events="none"/>
+        <image href="${href}" x="58" y="14" width="484" height="566" preserveAspectRatio="xMidYMid meet" mask="url(#${mascaraId})" style="mix-blend-mode:overlay" opacity=".38" pointer-events="none"/>
       </g>
       ${guias}
     </svg>`;
@@ -1024,6 +1025,11 @@ if (typeof document !== 'undefined' && window.Loja) {
     }
     const nomeCorRender = $('#est-cor-nome');
     if (nomeCorRender) nomeCorRender.textContent = est.cor.nome;
+    const mini = document.getElementById('ia-mini');
+    if (mini) mini.innerHTML = svgPeca(est.lado, true, '-mini');
+    const miniRotulo = document.getElementById('ia-mini-rotulo');
+    if (miniRotulo) miniRotulo.textContent =
+      (est.lado === 'frente' ? 'Frente' : 'Costas') + ' · ' + est.cor.nome + ' — toque no X pra ver a camisa';
     renderPreco();
     renderControlesItem();
   }
@@ -1219,60 +1225,86 @@ if (typeof document !== 'undefined' && window.Loja) {
      não abria nada no aparelho do Flavio (teste real 14/12). */
   const inputArte = $('#est-arte-input');
 
-  /* Preview compacto: ao rolar a tela do Estúdio ou abrir o chat, o
-     cartão fixo da camisa encolhe pra uma faixa no topo (camisa pequena
-     + cores finas) e libera a tela pro chat/controles. Voltando pro
-     topo, expande de novo. Sem isso o cartão ocupava quase a tela
-     inteira e escondia o campo do chat (teste real 14/12). */
+  /* =====================================================================
+     Nova arquitetura (3 testes reais derrubaram o sticky): camisa no
+     fluxo normal no topo; chat da IA em TELA CHEIA (overlay) com campo
+     fixo embaixo; botão flutuante "Ver a camisa" quando o palco sai
+     da tela. Nada cobre nada: ou está o Estúdio, ou está o chat.
+     ===================================================================== */
   const palcoWrap = document.getElementById('est-palco-wrap');
   const viewEstudio = document.querySelector('.view[data-view="estudio"]');
+  const iaOverlay = document.getElementById('ia-overlay');
+  const btnVerCamisa = document.getElementById('est-ver-camisa');
   let chatAberto = false;
-  function ajustarPreviewCompacto() {
-    if (!palcoWrap) return;
-    const rolagem = Math.max(
-      viewEstudio ? viewEstudio.scrollTop : 0,
-      window.scrollY || 0
-    );
-    const compactoAtual = palcoWrap.classList.contains('compacto');
-    /* histerese: encolhe depois de 140px, só expande perto do topo */
-    const deveCompactar = chatAberto || rolagem > (compactoAtual ? 60 : 140);
-    palcoWrap.classList.toggle('compacto', deveCompactar);
-  }
-  if (viewEstudio) viewEstudio.addEventListener('scroll', ajustarPreviewCompacto, { passive: true });
-  window.addEventListener('scroll', ajustarPreviewCompacto, { passive: true });
-  function mostrarCampoChat() {
-    const campo = $('#ia-input');
-    if (campo) campo.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }
 
-  const btnFalarIA = $('#est-falar-ia');
-  if (btnFalarIA) btnFalarIA.addEventListener('click', () => {
-    const campo = $('#ia-input');
-    chatAberto = true;
-    ajustarPreviewCompacto(); /* encolhe antes de rolar: nada por cima do campo */
-    if (campo) {
-      campo.focus(); /* sincrono no toque: abre o teclado no celular */
-      /* espera a faixa encolher e o teclado abrir, aí centraliza o campo */
-      setTimeout(mostrarCampoChat, 350);
-      setTimeout(mostrarCampoChat, 700);
-    }
-  });
-  const campoIA = $('#ia-input');
-  if (campoIA) {
-    campoIA.addEventListener('focus', () => {
-      chatAberto = true;
-      ajustarPreviewCompacto();
-      setTimeout(mostrarCampoChat, 350);
-    });
-    campoIA.addEventListener('blur', () => {
-      chatAberto = false;
-      ajustarPreviewCompacto();
-    });
+  function ajustarAlturaChat() {
+    /* Teclado aberto encolhe a área visível: a tela do chat acompanha,
+       então o campo de texto fica sempre logo acima do teclado. */
+    if (!iaOverlay) return;
+    const vv = window.visualViewport;
+    if (iaOverlay.style && iaOverlay.style.setProperty)
+      iaOverlay.style.setProperty('--ia-altura', (vv ? vv.height : window.innerHeight) + 'px');
   }
-  /* teclado abrindo/fechando muda a altura visível: recentraliza o campo */
+  function atualizarBotaoVerCamisa() {
+    if (!btnVerCamisa || !palcoWrap || !viewEstudio) return;
+    const noEstudio = viewEstudio.classList.contains('ativa');
+    const palcoForaDaTela = typeof palcoWrap.getBoundingClientRect === 'function'
+      && palcoWrap.getBoundingClientRect().bottom < 70;
+    btnVerCamisa.hidden = !(noEstudio && !chatAberto && palcoForaDaTela);
+  }
+  function abrirChatIA() {
+    if (!iaOverlay) return;
+    chatAberto = true;
+    iaOverlay.hidden = false;
+    document.body.classList.add('ia-aberto');
+    ajustarAlturaChat();
+    render(); /* miniatura atualizada com a camisa como está */
+    atualizarBotaoVerCamisa();
+    const campo = $('#ia-input');
+    if (campo) campo.focus(); /* síncrono no toque: abre o teclado */
+    setTimeout(() => {
+      ajustarAlturaChat();
+      const corpo = document.getElementById('ia-corpo');
+      if (corpo) corpo.scrollTop = corpo.scrollHeight;
+    }, 300);
+  }
+  function fecharChatIA() {
+    if (!iaOverlay) return;
+    chatAberto = false;
+    iaOverlay.hidden = true;
+    document.body.classList.remove('ia-aberto');
+    const campo = $('#ia-input');
+    if (campo && document.activeElement === campo) campo.blur();
+    /* volta pro Estúdio mostrando a camisa criada, no topo */
+    if (palcoWrap && palcoWrap.scrollIntoView) palcoWrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setTimeout(atualizarBotaoVerCamisa, 450);
+  }
+  ['est-falar-ia', 'est-falar-ia-2'].forEach((id) => {
+    const b = document.getElementById(id);
+    if (b) b.addEventListener('click', abrirChatIA);
+  });
+  const btnFecharIA = document.getElementById('ia-fechar');
+  if (btnFecharIA) btnFecharIA.addEventListener('click', fecharChatIA);
+  if (typeof document.addEventListener === 'function') document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && chatAberto) fecharChatIA();
+  });
+  if (btnVerCamisa) btnVerCamisa.addEventListener('click', () => {
+    if (palcoWrap && palcoWrap.scrollIntoView) palcoWrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  if (viewEstudio) viewEstudio.addEventListener('scroll', atualizarBotaoVerCamisa, { passive: true });
+  window.addEventListener('scroll', atualizarBotaoVerCamisa, { passive: true });
+  window.addEventListener('hashchange', () => {
+    /* trocou de aba com o chat aberto: fecha sem rolar pra camisa */
+    if (chatAberto && viewEstudio && !viewEstudio.classList.contains('ativa')) {
+      chatAberto = false;
+      if (iaOverlay) iaOverlay.hidden = true;
+      document.body.classList.remove('ia-aberto');
+    }
+    setTimeout(atualizarBotaoVerCamisa, 60);
+  });
   if (window.visualViewport) {
     window.visualViewport.addEventListener('resize', () => {
-      if (chatAberto && document.activeElement === campoIA) mostrarCampoChat();
+      if (chatAberto) ajustarAlturaChat();
     });
   }
   inputArte.addEventListener('change', () => {
@@ -1684,10 +1716,14 @@ if (typeof document !== 'undefined' && window.Loja) {
     div.className = 'ia-msg ' + classe;
     div.textContent = texto;
     iaMensagens.appendChild(div);
-    iaMensagens.scrollTop = iaMensagens.scrollHeight;
+    rolarChatParaFim();
     return div;
   }
   function dizerIA(texto) { bolha('ia', texto); }
+  function rolarChatParaFim() {
+    const corpo = document.getElementById('ia-corpo');
+    if (corpo) corpo.scrollTop = corpo.scrollHeight;
+  }
 
   function renderChips(lista) {
     if (!iaChips) return;
@@ -1882,7 +1918,7 @@ if (typeof document !== 'undefined' && window.Loja) {
           setTimeout(() => URL.revokeObjectURL(url), 4000);
         });
         div.appendChild(b);
-        iaMensagens.scrollTop = iaMensagens.scrollHeight;
+        rolarChatParaFim();
       }
     }
     if (resultado.acoes.some((a) => a.tipo === 'info' && a.assunto === 'preco')) {
