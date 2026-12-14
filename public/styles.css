@@ -921,3 +921,55 @@ tbody td:first-child{color:#7c3aed}
   .estudio-controles{overflow:visible;min-height:auto;padding-right:0}
   .ia-chat{scroll-margin-top:12px}
 }
+
+/* ---------- Correção 14/12 (teste real no celular): upload nativo, cores
+   junto da camisa, preview fixo e tela enxuta ---------- */
+/* Input de arquivo fora da vista mas NUNCA display:none: quem abre o
+   seletor é o <label for> ligado a ele (toque nativo do celular). */
+.input-arquivo-oculto{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+label.est-acao-principal,label.ia-anexo,label.upload{cursor:pointer;-webkit-tap-highlight-color:transparent}
+label.est-acao-principal:active{transform:scale(.98)}
+
+/* Cores logo abaixo da camisa: fileira de bolinhas que rola de lado */
+.est-cores-palco{margin-top:.35rem;text-align:left}
+.est-cores-rotulo{font-weight:850;color:#2e1065;font-size:.95rem;margin:0 0 .4rem}
+.est-cores-rotulo strong{color:#7c3aed}
+.est-cores-palco .cores{flex-wrap:nowrap;overflow-x:auto;gap:.5rem;padding:.35rem .15rem .5rem;
+  -webkit-overflow-scrolling:touch;scrollbar-width:none}
+.est-cores-palco .cores::-webkit-scrollbar{display:none}
+.est-cores-palco .cor{min-width:44px;padding:0}
+.est-cores-palco .cor .amostra{width:40px;height:40px}
+.est-cores-palco .cor-nome{display:none}
+
+/* Seções recolhíveis claras (modelo/gola/técnica e arte/textos) */
+.est-detalhes{border:1.5px solid var(--linha);border-radius:18px;background:#fff;padding:.2rem 1rem .6rem;margin-top:.6rem;text-align:left}
+.est-detalhes summary{font-weight:850;color:#2e1065;font-size:1rem;min-height:52px;display:flex;align-items:center;gap:.3rem;cursor:pointer;list-style:none}
+.est-detalhes summary::-webkit-details-marker{display:none}
+.est-detalhes summary::after{content:"▾";margin-left:auto;color:#7c3aed;font-size:1.15rem;transition:transform .15s}
+.est-detalhes[open ] summary::after{transform:rotate(180deg)}
+.est-detalhes .campo{margin-top:.4rem}
+.est-detalhes-controles{background:#fff;box-shadow:var(--sombra);padding:.2rem 1.1rem 1.1rem;margin-top:0}
+
+/* Preview sempre visível: palco fixo no topo enquanto os controles rolam */
+.estudio-palco{position:sticky;top:8px;z-index:5}
+@media(max-width:959px){
+  .estudio-palco{top:6px;padding:.65rem .65rem .75rem;border-radius:22px}
+  .est-palco-topo{margin-bottom:.25rem}
+  #est-palco{padding:0}
+  #est-palco svg{height:min(27dvh,300px)}
+  .estudio-palco .previa-legenda{display:none}
+  .est-guias{min-height:34px;font-size:.86rem;margin-top:.15rem}
+  .est-detalhes{margin-top:.45rem}
+  .est-detalhes summary{min-height:46px}
+  .est-acoes-topo{grid-template-columns:1fr 1fr;gap:.5rem;margin-top:.55rem}
+  .est-acao-principal{min-height:54px;font-size:.94rem;padding:.55rem .4rem;text-align:center;line-height:1.2}
+  .est-acao-principal svg{width:19px;height:19px}
+}
+@media(max-width:959px){
+  #est-palco svg{height:min(23dvh,260px)}
+  .est-guias{display:none}
+  .est-cores-palco .cor .amostra{width:36px;height:36px}
+  .est-cores-palco .cor{min-width:40px}
+  /* chat rola pra baixo do preview fixo, nunca atrás dele */
+  .ia-chat{scroll-margin-top:470px}
+}
