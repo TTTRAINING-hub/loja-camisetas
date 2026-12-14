@@ -17,7 +17,7 @@
 <meta name="apple-mobile-web-app-title" content="MYS Estampa">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="logo-mys-simbolo.png">
-<link rel="stylesheet" href="styles.css?v=6">
+<link rel="stylesheet" href="styles.css?v=7">
 </head>
 <body>
 
@@ -364,42 +364,6 @@
         </div>
       </div>
     </div>
-    <!-- Chat da IA em TELA CHEIA: abre por cima de tudo, campo sempre
-         visível embaixo, X volta pro Estúdio. Sem sticky, sem faixa. -->
-    <div class="ia-overlay" id="ia-overlay" hidden role="dialog" aria-modal="true" aria-label="Chat com a IA de criação">
-      <div class="ia-tela">
-        <header class="ia-tela-topo">
-          <div class="ia-mini" id="ia-mini" aria-hidden="true"></div>
-          <div class="ia-tela-titulo">
-            <strong>IA de criação</strong>
-            <span id="ia-mini-rotulo">Peça do seu jeito — ela só cria camiseta</span>
-          </div>
-          <button type="button" class="ia-fechar" id="ia-fechar" aria-label="Fechar o chat e ver a camisa">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
-          </button>
-        </header>
-        <div class="ia-tela-corpo" id="ia-corpo">
-          <p class="dica ia-dica">Descreva a camiseta que você quer (ou anexe sua logo/foto no botão de foto aqui embaixo) e a IA cria a imagem da peça pronta, frente e costas, pra você baixar. A miniatura aí em cima mostra como ela está ficando.</p>
-          <div id="ia-mensagens" class="ia-mensagens" aria-live="polite"></div>
-          <div id="ia-chips" class="ia-chips"></div>
-        </div>
-        <div class="ia-entrada ia-entrada-tela">
-          <label id="ia-anexo" class="ia-anexo" for="ia-anexo-input" aria-label="Anexar logo ou foto" title="Anexar logo ou foto">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.5l-8.5 8.5a5.5 5.5 0 0 1-7.8-7.8L13 5a3.7 3.7 0 0 1 5.2 5.2l-8.2 8.2a1.85 1.85 0 0 1-2.6-2.6L14.5 8.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </label>
-          <input class="input-arquivo-oculto" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0 0 0 0);pointer-events:none" type="file" id="ia-anexo-input" accept="image/png,image/jpeg,image/svg+xml,image/webp" multiple>
-          <input type="text" id="ia-input" placeholder="Ex.: coloca a logo no peito esquerdo" autocomplete="off" enterkeyhint="send">
-          <button type="button" id="ia-enviar" class="ia-enviar" aria-label="Enviar para a IA">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12L20 4l-4.5 16-3.2-6.8L4 12zm8.3 1.2L20 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            <span>Enviar</span>
-          </button>
-        </div>
-      </div>
-    </div>
-    <button type="button" class="est-ver-camisa" id="est-ver-camisa" hidden>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 4 7l2 3 2-1v11h8V9l2 1 2-3-5-3a3 3 0 0 1-6 0z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
-      Ver a camisa
-    </button>
   </section>
   </section>
 
@@ -621,7 +585,43 @@
   <div><span id="barra-qtd">0 peças</span><strong id="barra-total">R$ 0,00</strong></div>
   <a class="btn btn-primario" href="#/pedido">Ver resumo</a>
 </div>
-<script src="app.js?v=6"></script>
-<script src="estudio.js?v=6"></script>
+<!-- Chat da IA em TELA CHEIA: abre por cima de tudo, campo sempre
+     visível embaixo, X volta pro Estúdio. Sem sticky, sem faixa. -->
+<div class="ia-overlay" id="ia-overlay" hidden role="dialog" aria-modal="true" aria-label="Chat com a IA de criação">
+  <div class="ia-tela">
+    <header class="ia-tela-topo">
+      <div class="ia-mini" id="ia-mini" aria-hidden="true"></div>
+      <div class="ia-tela-titulo">
+        <strong>IA de criação</strong>
+        <span id="ia-mini-rotulo">Peça do seu jeito — ela só cria camiseta</span>
+      </div>
+      <button type="button" class="ia-fechar" id="ia-fechar" aria-label="Fechar o chat e ver a camisa">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+      </button>
+    </header>
+    <div class="ia-tela-corpo" id="ia-corpo">
+      <p class="dica ia-dica">Descreva a camiseta que você quer (ou anexe sua logo/foto no botão de foto aqui embaixo) e a IA cria a imagem da peça pronta, frente e costas, pra você baixar. A miniatura aí em cima mostra como ela está ficando.</p>
+      <div id="ia-mensagens" class="ia-mensagens" aria-live="polite"></div>
+      <div id="ia-chips" class="ia-chips"></div>
+    </div>
+    <div class="ia-entrada ia-entrada-tela">
+      <label id="ia-anexo" class="ia-anexo" for="ia-anexo-input" aria-label="Anexar logo ou foto" title="Anexar logo ou foto">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.5l-8.5 8.5a5.5 5.5 0 0 1-7.8-7.8L13 5a3.7 3.7 0 0 1 5.2 5.2l-8.2 8.2a1.85 1.85 0 0 1-2.6-2.6L14.5 8.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </label>
+      <input class="input-arquivo-oculto" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0 0 0 0);pointer-events:none" type="file" id="ia-anexo-input" accept="image/png,image/jpeg,image/svg+xml,image/webp" multiple>
+      <input type="text" id="ia-input" placeholder="Ex.: coloca a logo no peito esquerdo" autocomplete="off" enterkeyhint="send">
+      <button type="button" id="ia-enviar" class="ia-enviar" aria-label="Enviar para a IA">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12L20 4l-4.5 16-3.2-6.8L4 12zm8.3 1.2L20 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>Enviar</span>
+      </button>
+    </div>
+  </div>
+</div>
+<button type="button" class="est-ver-camisa" id="est-ver-camisa" hidden>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 4 7l2 3 2-1v11h8V9l2 1 2-3-5-3a3 3 0 0 1-6 0z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+  Ver a camisa
+</button>
+<script src="app.js?v=7"></script>
+<script src="estudio.js?v=7"></script>
 </body>
 </html>
