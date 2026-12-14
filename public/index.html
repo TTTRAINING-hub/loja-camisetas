@@ -266,13 +266,28 @@
             <div class="face face-costas"></div>
           </div>
         </div>
+        <div class="est-cores-palco">
+          <p class="est-cores-rotulo">Cor da camiseta: <strong id="est-cor-nome">Branco</strong></p>
+          <div class="cores" id="est-cores" role="radiogroup" aria-label="Cor da camiseta"></div>
+        </div>
+        <details class="est-detalhes" id="est-detalhes-modelo">
+          <summary>Modelo, gola e técnica</summary>
+          <label class="campo"><span>Modelo / tecido</span><select id="est-modelo"></select></label>
+          <p class="est-rotulo">Tipo de gola</p>
+          <div class="est-opcoes" id="est-golas"></div>
+          <p class="est-rotulo">Técnica</p>
+          <div class="est-opcoes" id="est-tecnicas"></div>
+          <p class="est-aviso" id="est-aviso-tecnica" hidden></p>
+          <p class="dica tecnica-explica"><strong>Não sabe qual escolher?</strong> Estampada (silk) é a tinta direto no tecido, ótima para desenhos simples. Sublimada faz a arte entrar no tecido e não racha, ideal para camisa clara e esportiva. Impressão digital (DTF) imprime desenhos bem coloridos e detalhados. Na dúvida, deixe como está: a gente confirma a melhor opção com você no WhatsApp.</p>
+        </details>
         <p class="previa-legenda"><span id="est-lado-rotulo">Frente da peça</span> · arraste os itens com o dedo ou o mouse. Mockup ilustrativo: a arte final é conferida e aprovada com você no WhatsApp antes de produzir.</p>
         <label class="est-guias"><input type="checkbox" id="est-guias" checked> Mostrar área de impressão</label>
         <div class="est-acoes-topo">
-          <button class="btn btn-primario btn-grande est-acao-principal" type="button" id="est-enviar-estampa-topo">
+          <label class="btn btn-primario btn-grande est-acao-principal" for="est-arte-input" id="est-enviar-estampa-topo">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0l-4 4m4-4l4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             Enviar minha estampa
-          </button>
+          </label>
+          <input class="input-arquivo-oculto" type="file" id="est-arte-input" accept="image/png,image/jpeg,image/svg+xml,image/webp" multiple>
           <button class="btn btn-ia btn-grande est-acao-principal" type="button" id="est-falar-ia">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H4l2.3-2.9A8 8 0 1 1 21 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
             Falar com a IA pra montar pra mim
@@ -287,10 +302,10 @@
           <div id="ia-mensagens" class="ia-mensagens" aria-live="polite"></div>
           <div id="ia-chips" class="ia-chips"></div>
           <div class="ia-entrada">
-            <button type="button" id="ia-anexo" class="ia-anexo" aria-label="Anexar logo ou foto">
+            <label id="ia-anexo" class="ia-anexo" for="ia-anexo-input" aria-label="Anexar logo ou foto" title="Anexar logo ou foto">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.5l-8.5 8.5a5.5 5.5 0 0 1-7.8-7.8L13 5a3.7 3.7 0 0 1 5.2 5.2l-8.2 8.2a1.85 1.85 0 0 1-2.6-2.6L14.5 8.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </button>
-            <input type="file" id="ia-anexo-input" accept="image/png,image/jpeg,image/svg+xml,image/webp" multiple hidden>
+            </label>
+            <input class="input-arquivo-oculto" type="file" id="ia-anexo-input" accept="image/png,image/jpeg,image/svg+xml,image/webp" multiple>
             <input type="text" id="ia-input" placeholder="Ex.: coloca a logo no peito esquerdo e o nome nas costas" autocomplete="off" enterkeyhint="send">
             <button type="button" id="ia-enviar" class="ia-enviar" aria-label="Enviar para a IA">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12L20 4l-4.5 16-3.2-6.8L4 12zm8.3 1.2L20 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -299,58 +314,20 @@
           </div>
         </fieldset>
 
-        <fieldset class="est-assistente">
-          <legend><span class="etapa">A</span> Assistente de montagem</legend>
-          <p class="dica" style="margin-top:0">Conte o que você quer e a ferramenta monta uma proposta completa para você ajustar. É o assistente da MYS Estampa, sem custo.</p>
-          <p class="est-rotulo">É para quê?</p>
-          <div class="est-chips" id="est-assistente-ocasiao">
-            <button type="button" data-valor="time" class="ativa">Time</button>
-            <button type="button" data-valor="empresa">Empresa</button>
-            <button type="button" data-valor="evento">Evento</button>
-            <button type="button" data-valor="homenagem">Homenagem</button>
-            <button type="button" data-valor="frase">Frase/estampa</button>
-          </div>
-          <div class="campos-duplos">
-            <label class="campo"><span>Texto principal</span><input type="text" id="est-assistente-texto" placeholder="Ex.: nome do time, empresa ou frase"></label>
-            <label class="campo"><span>Texto das costas (opcional)</span><input type="text" id="est-assistente-texto2" placeholder="Ex.: nome, data ou frase"></label>
-          </div>
-          <p class="est-rotulo">Estilo</p>
-          <div class="est-chips" id="est-assistente-estilo">
-            <button type="button" data-valor="chamativo" class="ativa">Chamativo</button>
-            <button type="button" data-valor="classico">Clássico</button>
-            <button type="button" data-valor="minimalista">Minimalista</button>
-          </div>
-          <label class="est-check"><input type="checkbox" id="est-assistente-logo"> Tenho logo/foto para enviar</label>
-          <button class="btn btn-primario" type="button" id="est-assistente-montar">Montar minha proposta</button>
-          <div class="est-resultado" id="est-assistente-resultado" hidden></div>
-        </fieldset>
 
-        <fieldset>
-          <legend><span class="etapa">1</span> Tecido, gola, técnica e cor</legend>
-          <label class="campo"><span>Modelo / tecido</span><select id="est-modelo"></select></label>
-          <p class="est-rotulo">Tipo de gola</p>
-          <div class="est-opcoes" id="est-golas"></div>
-          <p class="est-rotulo">Técnica</p>
-          <div class="est-opcoes" id="est-tecnicas"></div>
-          <p class="est-aviso" id="est-aviso-tecnica" hidden></p>
-          <p class="dica tecnica-explica"><strong>Não sabe qual escolher?</strong> Estampada (silk) é a tinta direto no tecido, ótima para desenhos simples. Sublimada faz a arte entrar no tecido e não racha, ideal para camisa clara e esportiva. Impressão digital (DTF) imprime desenhos bem coloridos e detalhados. Na dúvida, deixe como está: a gente confirma a melhor opção com você no WhatsApp.</p>
-          <p class="est-rotulo">Cor da peça</p>
-          <div class="cores" id="est-cores"></div>
-        </fieldset>
 
-        <fieldset>
-          <legend><span class="etapa">2</span> Sua arte e textos</legend>
+        <details class="est-detalhes est-detalhes-controles" id="est-detalhes-arte">
+          <summary><span class="etapa">1</span> Sua arte e textos (montar na mão)</summary>
           <div class="est-presets">
             <span>Começar rápido:</span>
             <button type="button" class="est-chip" data-preset="time">Time: nome + número</button>
             <button type="button" class="est-chip" data-preset="empresa">Empresa: logo + costas</button>
             <button type="button" class="est-chip" data-preset="frase">Frase no centro</button>
           </div>
-          <button class="upload" type="button" id="est-arte-botao" style="width:100%;text-align:left;font:inherit">
+          <label class="upload" for="est-arte-input" id="est-arte-botao" style="width:100%;text-align:left;font:inherit">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0l-4 4m4-4l4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
             <span><strong>Enviar minha arte ou logomarca</strong><small>PNG, JPG ou SVG. Entra no lado que está aberto (frente ou costas) e você arrasta para onde quiser.</small></span>
-          </button>
-          <input type="file" id="est-arte-input" accept="image/png,image/jpeg,image/svg+xml,image/webp" hidden>
+          </label>
           <p class="est-rotulo">Posições prontas (para o item selecionado)</p>
           <div class="est-chips" id="est-posicoes"></div>
 
@@ -382,10 +359,10 @@
             </div>
             <p class="dica">Dica: toque num item no desenho para selecionar. O círculo azul redimensiona e o círculo escuro gira.</p>
           </div>
-        </fieldset>
+        </details>
 
         <fieldset>
-          <legend><span class="etapa">3</span> Preço e fechamento</legend>
+          <legend><span class="etapa">2</span> Preço e fechamento</legend>
           <label class="campo"><span>Quantidade estimada (peças)</span>
             <input type="number" id="est-quantidade" min="10" max="999" value="20" inputmode="numeric"></label>
           <p class="est-preco" id="est-preco"></p>
@@ -455,7 +432,7 @@
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0l-4 4m4-4l4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
                   <span><strong>Enviar arte/foto pronta</strong><small>PNG, JPG ou foto da peça. A prévia aparece na camiseta ao lado.</small></span>
                 </label>
-                <input type="file" id="cfg-arte" accept="image/*" hidden>
+                <input class="input-arquivo-oculto" type="file" id="cfg-arte" accept="image/*">
                 <div class="arte-info" id="arte-info" hidden>
                   <span id="arte-nome"></span>
                   <button type="button" id="arte-remover">Remover</button>
