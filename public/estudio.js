@@ -362,6 +362,29 @@ function interpretarComando(textoBruto, opcoes) {
       resposta: 'É bem simples, eu faço junto com você: 1) manda a foto ou a imagem da estampa pelo botão aqui embaixo; 2) me diz onde ela fica — no peito, no meio da frente ou nas costas; 3) se quiser, me diz a cor, tipo "camisa preta", ou um nome para escrever atrás. Pode falar do seu jeito que eu entendo.' };
   }
 
+  /* Pedido perigoso: recusa engraçada, zero instrução (espírito Assistente TT). */
+  if (/\b(bomba|explosivo|arma|municao|veneno|hackear|invadir (conta|celular|computador)|roubar senha)\b/.test(inteiro)
+      && /\b(como|faz|fazer|cria|criar|monta|montar|ensina|quero)\b/.test(inteiro)) {
+    return { acoes, entendeu: true,
+      resposta: 'Bomba aqui só se for estampa de desenho animado na camiseta, campeão. Eu só crio imagem de camiseta: me diz a cor, a frase ou manda a logo que eu monto a peça pra você.' };
+  }
+  /* Fora de camiseta: tirada engraçada e volta pro assunto. */
+  const pedeOutraImagem = /\b(desenha|desenhar|cria|criar|gera|gerar|faz|fazer|monta|montar)\b/.test(inteiro)
+    && !/\b(camiseta|camisa|uniforme|estampa|logo|frase|nome|numero|time|empresa)\b/.test(inteiro);
+  const assuntoFora = /\b(capital|futebol|politica|presidente|receita|bolo|horoscopo|namoro|matematica|lição|licao|historia do brasil|tempo amanha|previsao do tempo)\b/.test(inteiro);
+  if (pedeOutraImagem || assuntoFora) {
+    const piadas = [
+      'Meu talento é um só: criar camiseta. Isso aí eu deixo pra internet — agora, que cor vai ser a sua peça?',
+      'Eu até tentaria, mas meu contrato aqui é só com camiseta. Me diz uma frase ou manda uma logo que eu crio a imagem da peça na hora.',
+      'Isso foge do meu guarda-roupa, campeão. Aqui eu só desenho camiseta: frente, costas, nome, número e estampa. Bora montar a sua?',
+    ];
+    const idx = [...inteiro].reduce((a, c) => a + c.charCodeAt(0), 0) % piadas.length;
+    return { acoes, entendeu: true, resposta: piadas[idx] };
+  }
+  const querCriar = (/\b(cria|criar|monta|montar|faz|fazer|desenha|desenhar|gera|gerar|quero)\b/.test(inteiro)
+    && /\b(camiseta|camisa|uniforme)\b/.test(inteiro))
+    || /^(camiseta|camisa|uniforme)\b/.test(inteiro.trim());
+
   const clausulas = dividirInstrucoes(original);
 
   clausulas.forEach((clausula) => {
@@ -536,6 +559,24 @@ function interpretarComando(textoBruto, opcoes) {
       return;
     }
 
+    /* ---- uniforme de empresa: polo é a cara ---- */
+    if (/\b(empresa|uniforme)\b/.test(n) && !acoes.some((a) => a.tipo === 'modelo')) {
+      acoes.push({ tipo: 'modelo', modeloId: 'piquet-polo' });
+      acoes.push({ tipo: 'gola', gola: 'polo' });
+      falas.push('Montei como uniforme de empresa: polo piquet, que passa confiança.');
+    }
+    /* ---- frase de aniversário/homenagem sem texto ditado ---- */
+    if (/\bfrase\b/.test(n) && /\baniversario\b/.test(n) && !/["“]/.test(clausula)) {
+      const quem = /\bmae\b/.test(n) ? 'mãe' : /\bpai\b/.test(n) ? 'pai'
+        : /\bvo\b|\bvovo\b/.test(n) ? 'vó' : /\bfilha\b/.test(n) ? 'filha'
+        : /\bfilho\b/.test(n) ? 'filho' : null;
+      const frase = quem ? `Feliz aniversário, ${quem}!` : 'Feliz aniversário!';
+      acoes.push({ tipo: 'adicionar-texto', texto: frase, posicao: 'centro',
+        lado: 'frente', tamanho: 'grande', corHex: null, papel: null });
+      falas.push(`Escrevi "${frase}" bem no meio da frente. Se quiser outra frase, é só me dizer as palavras certinhas.`);
+      return;
+    }
+
     /* ---- nome / número (camisa de time) ---- */
     const corLetra = (() => {
       if (!ehTexto) return null;
@@ -645,6 +686,12 @@ function interpretarComando(textoBruto, opcoes) {
     }
   }
 
+  if (querCriar && acoes.length) {
+    acoes.push({ tipo: 'criar-imagem' });
+    return { acoes, entendeu: true,
+      resposta: ('Criei a imagem da sua camiseta! ' + falas.join(' ')
+        + ' A peça pronta está aí em cima, frente e costas: aperta o botão aqui do chat pra baixar a imagem e mandar no WhatsApp. Quer mudar alguma coisa? É só me dizer.').trim() };
+  }
   return { acoes, entendeu: true, resposta: (falas.join(' ') + sugestao).trim() };
 }
 
@@ -1615,6 +1662,27 @@ if (typeof document !== 'undefined' && window.Loja) {
     });
     aplicarAcoes(resultado.acoes);
     if (resultado.resposta) dizerIA(resultado.resposta);
+    if (resultado.acoes.some((a) => a.tipo === 'criar-imagem')) {
+      const div = bolha('ia', 'Sua camiseta criada (frente + costas):');
+      if (div) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'btn btn-primario';
+        b.textContent = 'Baixar a imagem da camiseta criada';
+        b.style.cssText = 'display:block;margin-top:8px;min-height:52px;width:100%';
+        b.addEventListener('click', async () => {
+          const blob = await exportarMockup();
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'minha-camiseta-mys.png';
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 4000);
+        });
+        div.appendChild(b);
+        iaMensagens.scrollTop = iaMensagens.scrollHeight;
+      }
+    }
     if (resultado.acoes.some((a) => a.tipo === 'info' && a.assunto === 'preco')) {
       const unit = Loja.precoUnitario(modeloAtual().preco, est.quantidade);
       dizerIA(`Na sua montagem de agora (${modeloAtual().nome}, ${est.quantidade} peças), sai ${Loja.brl(unit)} por peça, ${Loja.brl(Math.round(unit * est.quantidade * 100) / 100)} no total estimado.`);
@@ -1658,6 +1726,6 @@ if (typeof document !== 'undefined' && window.Loja) {
   render();
   renderChips(CHIPS_INICIAIS);
   if (iaMensagens && !iaMensagens.children.length) {
-    dizerIA('Oi! Eu te ajudo a montar sua camiseta. Me manda a foto ou a imagem da estampa que eu coloco pra você — é só apertar o botão de foto aqui embaixo. Depois é só me dizer onde ela fica: no peito, no meio da frente ou nas costas. Se preferir, toque numa das sugestões aqui embaixo.');
+    dizerIA('Oi! Eu crio a imagem da sua camiseta: me descreve como você quer (cor, frase, nome e número) ou manda a foto da estampa que eu monto a peça pronta, frente e costas, pra você baixar. Eu só crio camiseta, tá?  Me manda a foto ou a imagem da estampa que eu coloco pra você — é só apertar o botão de foto aqui embaixo. Depois é só me dizer onde ela fica: no peito, no meio da frente ou nas costas. Se preferir, toque numa das sugestões aqui embaixo.');
   }
 }
