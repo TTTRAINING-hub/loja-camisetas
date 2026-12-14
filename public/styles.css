@@ -898,3 +898,26 @@ tbody td:first-child{color:#7c3aed}
   .cor{min-width:46px}
   .cor .amostra{width:42px;height:42px}
 }
+
+/* ---------- Correção 14/12: Estúdio mobile sem esconder o essencial ----------
+   Causa do bug: palco em linha "auto" + controles em "1fr" com a view sem
+   rolagem espremiam chat/upload numa faixa invisível. Agora a tela do
+   Estúdio rola inteira no celular, na ordem: camisa, botões grandes,
+   chat da IA, opções, carrinho, baixar por último. */
+.est-acoes-topo{display:grid;gap:.6rem;margin-top:.7rem}
+.est-acao-principal{display:flex;align-items:center;justify-content:center;gap:.55rem;min-height:58px;font-size:1.05rem;width:100%}
+.est-acao-principal svg{width:22px;height:22px;flex:none}
+.btn-ia{background:#fff;color:#6d28d9;border:2px solid #8b5cf6;box-shadow:0 10px 22px -14px rgba(124,58,237,.7)}
+.btn-ia:hover{background:#f3efff}
+.est-exportar-discreto{text-align:center;padding:.2rem 0 .6rem}
+.est-exportar-discreto .btn{min-height:44px;font-size:.92rem;opacity:.85}
+@media(max-width:959px){
+  .view[data-view="estudio"].ativa{overflow-y:auto;-webkit-overflow-scrolling:touch}
+  .view[data-view="estudio"] .secao-estudio{height:auto;min-height:100%}
+  .estudio{display:flex;flex-direction:column}
+  .estudio-palco{flex:none}
+  #est-palco{flex:none}
+  #est-palco svg{height:min(42dvh,430px);max-width:100%}
+  .estudio-controles{overflow:visible;min-height:auto;padding-right:0}
+  .ia-chat{scroll-margin-top:12px}
+}
