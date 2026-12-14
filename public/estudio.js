@@ -774,10 +774,63 @@ function textoResumoPacote(resumo){
   return linhas.join('\n');
 }
 
+
+/* ---------- Geometria do editor (pura, testável) ----------
+   Coordenadas lógicas 600x640, centro do item em (x,y), rotação em graus.
+   Padrão dos editores profissionais (Printful/Pacdora/CustomInk): tocar
+   seleciona, arrastar move, alça no canto redimensiona, alça de cima
+   gira, pinça escala+gira, camadas = ordem do array. */
+function caixaItem(item, larguraTexto) {
+  if (item.tipo === 'arte') {
+    const w = item.largura || 150;
+    return { w, h: w / (item.proporcao || 1) };
+  }
+  const linhas = String(item.texto || '').split('\n');
+  const w = larguraTexto || Math.max(...linhas.map((l) => l.length), 1) * (item.tamanho || 44) * 0.62;
+  return { w, h: (item.tamanho || 44) * 1.12 * linhas.length };
+}
+function girarPonto(px, py, graus) {
+  const r = (graus || 0) * Math.PI / 180;
+  const c = Math.cos(r); const s = Math.sin(r);
+  return { x: px * c - py * s, y: px * s + py * c };
+}
+/* Ponto (lógico) dentro do item, já considerando a rotação dele. */
+function pontoNoItem(item, ponto, caixa, folga) {
+  const local = girarPonto(ponto.x - item.x, ponto.y - item.y, -(item.rotacao || 0));
+  const f = folga || 0;
+  return Math.abs(local.x) <= caixa.w / 2 + f && Math.abs(local.y) <= caixa.h / 2 + f;
+}
+/* Posição lógica das alças de seleção (redimensionar e girar). */
+function posicaoAlcas(item, caixa) {
+  const red = girarPonto(caixa.w / 2 + 10, caixa.h / 2 + 10, item.rotacao || 0);
+  const gir = girarPonto(0, -caixa.h / 2 - 38, item.rotacao || 0);
+  return {
+    redimensionar: { x: item.x + red.x, y: item.y + red.y },
+    girar: { x: item.x + gir.x, y: item.y + gir.y },
+  };
+}
+function distancia(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+function anguloEntre(centro, ponto) { return Math.atan2(ponto.y - centro.y, ponto.x - centro.x) * 180 / Math.PI; }
+/* Novo tamanho do item a partir de um fator de escala, com limites. */
+function tamanhoEscalado(item, inicial, fator) {
+  if (item.tipo === 'arte') return Math.max(36, Math.min(430, inicial * fator));
+  return Math.max(12, Math.min(210, inicial * fator));
+}
+function aplicarTamanho(item, valor) {
+  if (item.tipo === 'arte') item.largura = valor; else item.tamanho = Math.round(valor);
+}
+function tamanhoAtual(item) { return item.tipo === 'arte' ? item.largura : item.tamanho; }
+function limitarPosicao(item) {
+  item.x = Math.max(60, Math.min(540, item.x));
+  item.y = Math.max(80, Math.min(590, item.y));
+  return item;
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { GOLAS, TECNICAS, POSICOES, FONTES, luminancia, corContraste,
     tecnicaCompativel, variantePeca, montarProposta, descreverItens, novoItemArte,
-    novoItemTexto, interpretarComando, normalizarTexto, CORES_PADRAO, ladoDaPosicao, criarZip, crc32, dataUrlParaBytes, textoResumoPacote, listarElementos, tamanhoImpressaoCm };
+    novoItemTexto, interpretarComando, normalizarTexto, CORES_PADRAO, ladoDaPosicao, criarZip, crc32, dataUrlParaBytes, textoResumoPacote, listarElementos, tamanhoImpressaoCm,
+    caixaItem, girarPonto, pontoNoItem, posicaoAlcas, distancia, anguloEntre, tamanhoEscalado, aplicarTamanho, tamanhoAtual, limitarPosicao };
 }
 
 /* ---------------- Interface do estúdio (só no navegador) ---------------- */
@@ -802,91 +855,17 @@ if (typeof document !== 'undefined' && window.Loja) {
   const pendentes = [];
   let ultimoItemId = null;
 
-  /* ---------- Desenho da peça (SVG) ---------- */
-  function caminhoPeca(variante) {
-    if (variante === 'regata') {
-      return 'M238 78 L196 96 C186 150 188 196 196 232 L196 562 L404 562 L404 232 C412 196 414 150 404 96 L362 78';
-    }
-    if (variante === 'manga-longa') {
-      return 'M242 80 L182 104 L108 470 L168 492 L186 300 L186 562 L414 562 L414 300 L432 492 L492 470 L418 104 L358 80';
-    }
-    if (variante === 'oversized') {
-      return 'M240 82 L168 108 L76 228 L140 284 L172 240 L172 570 L428 570 L428 240 L460 284 L524 228 L432 108 L360 82';
-    }
-    return 'M242 80 L184 104 L94 216 L152 270 L186 230 L186 562 L414 562 L414 230 L448 270 L506 216 L416 104 L358 80';
-  }
-
-  function golaSVG(lado) {
-    const escuro = luminancia(est.cor.hex) > 0.55 ? 'rgba(10,31,68,.28)' : 'rgba(255,255,255,.35)';
-    const costura = 'stroke="rgba(0,0,0,.20)" stroke-width="1.8" stroke-dasharray="5 4" fill="none"';
-    if (lado === 'costas') {
-      return `<path d="M242 80 Q300 112 358 80" fill="none" stroke="${escuro}" stroke-width="11"/>
-              <path d="M248 88 Q300 116 352 88" ${costura}/>
-              <rect x="282" y="94" width="36" height="15" rx="2" fill="rgba(255,255,255,.85)" stroke="rgba(0,0,0,.18)"/>
-              <text x="300" y="105" text-anchor="middle" font-size="9.5" font-weight="700" fill="#51617d">MYS</text>`;
-    }
-    if (est.gola === 'v') {
-      return `<path d="M242 80 L300 182 L358 80" fill="none" stroke="${escuro}" stroke-width="14" stroke-linejoin="round"/>
-              <path d="M250 88 L300 174 L350 88" ${costura}/>`;
-    }
-    if (est.gola === 'polo') {
-      const c = est.cor.hex;
-      return `<path d="M242 80 L300 168 L358 80 L330 72 L300 128 L270 72 Z" fill="${c}" stroke="rgba(0,0,0,.25)" stroke-width="2"/>
-              <polygon points="242,80 300,168 276,196 232,104" fill="${c}" stroke="rgba(0,0,0,.3)" stroke-width="2"/>
-              <polygon points="358,80 300,168 324,196 368,104" fill="${c}" stroke="rgba(0,0,0,.3)" stroke-width="2"/>
-              <rect x="287" y="164" width="26" height="92" fill="${c}" stroke="rgba(0,0,0,.25)" stroke-width="2"/>
-              <circle cx="300" cy="188" r="5" fill="rgba(0,0,0,.35)"/>
-              <circle cx="300" cy="216" r="5" fill="rgba(0,0,0,.35)"/>
-              <circle cx="300" cy="244" r="5" fill="rgba(0,0,0,.35)"/>`;
-    }
-    return `<path d="M242 80 Q300 146 358 80" fill="none" stroke="${escuro}" stroke-width="15"/>
-            <path d="M250 90 Q300 148 350 90" ${costura}/>
-            <path d="M258 84 Q300 138 342 84" fill="none" stroke="rgba(0,0,0,.10)" stroke-width="5"/>`;
-  }
-
-  function itemSVG(item, selecionado) {
-    const rot = `rotate(${item.rotacao} ${item.x} ${item.y})`;
-    let corpo = '';
-    let larguraCaixa = 0; let alturaCaixa = 0;
-    if (item.tipo === 'arte') {
-      larguraCaixa = item.largura;
-      alturaCaixa = item.largura / (item.proporcao || 1);
-      if (item.src) {
-        corpo = `<image href="${item.src}" x="${item.x - larguraCaixa / 2}" y="${item.y - alturaCaixa / 2}" width="${larguraCaixa}" height="${alturaCaixa}" preserveAspectRatio="xMidYMid meet"/>`;
-      } else {
-        corpo = `<rect x="${item.x - larguraCaixa / 2}" y="${item.y - alturaCaixa / 2}" width="${larguraCaixa}" height="${alturaCaixa}" rx="10" fill="rgba(255,255,255,.78)" stroke="#1d4fa1" stroke-width="2.5" stroke-dasharray="8 6"/>
-          <text x="${item.x}" y="${item.y - 4}" text-anchor="middle" font-size="16" font-weight="700" fill="#0a1f44">sua imagem aqui</text>
-          <text x="${item.x}" y="${item.y + 20}" text-anchor="middle" font-size="12.5" fill="#51617d">mande pelo chat</text>`;
-      }
-    } else {
-      const fonte = (FONTES.find((f) => f.id === item.fonte) || FONTES[0]).familia;
-      const linhas = String(item.texto).split('\n');
-      const alturaLinha = item.tamanho * 1.12;
-      larguraCaixa = Math.max(...linhas.map((l) => l.length)) * item.tamanho * 0.62;
-      alturaCaixa = alturaLinha * linhas.length;
-      const y0 = item.y - alturaCaixa / 2 + item.tamanho * 0.85;
-      corpo = `<text text-anchor="middle" font-family="${esc(fonte)}" font-size="${item.tamanho}" font-weight="${item.negrito ? '800' : '400'}" fill="${item.cor}" ${item.contorno ? `stroke="${corContraste(item.cor)}" stroke-width="${Math.max(1.5, item.tamanho / 18)}" paint-order="stroke"` : ''}>` +
-        linhas.map((l, i) => `<tspan x="${item.x}" y="${y0 + i * alturaLinha}">${esc(l)}</tspan>`).join('') + '</text>';
-    }
-    const selecao = selecionado ? `
-      <rect x="${item.x - larguraCaixa / 2 - 8}" y="${item.y - alturaCaixa / 2 - 8}" width="${larguraCaixa + 16}" height="${alturaCaixa + 16}" fill="none" stroke="#1d4fa1" stroke-width="2.5" stroke-dasharray="7 5" rx="8"/>
-      <circle data-acao="redimensionar" cx="${item.x + larguraCaixa / 2 + 8}" cy="${item.y + alturaCaixa / 2 + 8}" r="17" fill="#1d4fa1" stroke="#fff" stroke-width="3" style="cursor:nwse-resize"/>
-      <circle data-acao="girar" cx="${item.x}" cy="${item.y - alturaCaixa / 2 - 34}" r="17" fill="#0a1f44" stroke="#fff" stroke-width="3" style="cursor:grab"/>
-      <line x1="${item.x}" y1="${item.y - alturaCaixa / 2 - 8}" x2="${item.x}" y2="${item.y - alturaCaixa / 2 - 22}" stroke="#0a1f44" stroke-width="2.5"/>` : '';
-    const toque = `<rect x="${item.x - larguraCaixa / 2 - 14}" y="${item.y - alturaCaixa / 2 - 14}" width="${larguraCaixa + 28}" height="${alturaCaixa + 28}" fill="rgba(0,0,0,0)"/>`;
-    return `<g data-item="${item.id}" transform="${rot}" style="cursor:move;touch-action:none">${toque}${corpo}${selecao}</g>`;
-  }
-
-  /* Mockup fotográfico: foto real da peça lisa (ghost mannequin) tingida
-     na cor escolhida com blend multiply, para as dobras e a sombra do
-     tecido aparecerem por cima da cor e da arte. */
+  /* ---------- Editor em canvas 2D (reconstruído 14/12) ----------
+     Um canvas só, sem flip 3D, sem camadas de SVG roubando o toque e
+     sem recriar o DOM a cada movimento: desenhar() pinta foto tingida
+     + itens + seleção. É o padrão Printful/Pacdora/CustomInk: canvas
+     central, toolbar curta, alças de seleção, área de impressão. */
   const MOCKUPS = {
     careca: { frente: 'img/mockup-careca-frente.jpg', costas: 'img/mockup-careca-costas.jpg' },
     polo: { frente: 'img/mockup-polo-frente.jpg', costas: 'img/mockup-polo-costas.jpg' },
     regata: { frente: 'img/mockup-regata-frente.jpg', costas: 'img/mockup-regata-costas.jpg' },
     'manga-longa': { frente: 'img/mockup-manga-longa-frente.jpg', costas: 'img/mockup-manga-longa-costas.jpg' },
   };
-  const mockupCache = {};
   function arquivoMockup(lado) {
     const variante = variantePeca(est.modeloId);
     const chave = est.gola === 'polo' || est.modeloId === 'piquet-polo' ? 'polo'
@@ -894,50 +873,193 @@ if (typeof document !== 'undefined' && window.Loja) {
       : variante === 'manga-longa' ? 'manga-longa' : 'careca';
     return MOCKUPS[chave][lado];
   }
-  function hrefMockup(lado) {
+  const imagensCache = new Map();
+  function imagemDe(src) {
+    if (!src) return null;
+    let reg = imagensCache.get(src);
+    if (!reg) {
+      reg = { img: new Image(), pronta: false };
+      reg.img.onload = () => { reg.pronta = true; desenhar(); };
+      reg.img.src = src;
+      imagensCache.set(src, reg);
+    }
+    return reg.pronta ? reg.img : null;
+  }
+  /* Base tingida em cache: foto + cor multiply mascarada + sombra do
+     tecido por cima. Recalcula só quando muda modelo/gola/cor/lado. */
+  const baseCache = new Map();
+  function basePeca(lado) {
     const arq = arquivoMockup(lado);
-    return mockupCache[arq] || arq;
+    const chave = arq + '|' + est.cor.hex + '|' + est.gola;
+    if (baseCache.has(chave)) return baseCache.get(chave);
+    const foto = imagemDe(arq);
+    const mascara = imagemDe(arq.replace('.jpg', '-mascara.png'));
+    if (!foto || !mascara) return null;
+    const c = document.createElement('canvas');
+    c.width = 600; c.height = 640;
+    const x = c.getContext('2d');
+    if (variantePeca(est.modeloId) === 'oversized') {
+      x.translate(300, 320); x.scale(1.09, 0.97); x.translate(-300, -320);
+    }
+    x.drawImage(foto, 58, 14, 484, 566);
+    const tinta = document.createElement('canvas');
+    tinta.width = 600; tinta.height = 640;
+    const tx = tinta.getContext('2d');
+    tx.fillStyle = est.cor.hex;
+    tx.fillRect(0, 0, 600, 640);
+    tx.globalCompositeOperation = 'destination-in';
+    tx.drawImage(mascara, 58, 14, 484, 566);
+    x.globalCompositeOperation = 'multiply';
+    x.globalAlpha = 0.94;
+    x.drawImage(tinta, 0, 0);
+    const sombra = document.createElement('canvas');
+    sombra.width = 600; sombra.height = 640;
+    const sx = sombra.getContext('2d');
+    sx.drawImage(foto, 58, 14, 484, 566);
+    sx.globalCompositeOperation = 'destination-in';
+    sx.drawImage(mascara, 58, 14, 484, 566);
+    x.globalCompositeOperation = 'overlay';
+    x.globalAlpha = 0.35;
+    x.drawImage(sombra, 0, 0);
+    x.globalCompositeOperation = 'source-over';
+    x.globalAlpha = 1;
+    if (lado === 'frente' && est.gola === 'v') {
+      x.strokeStyle = luminancia(est.cor.hex) > 0.55 ? 'rgba(10,31,68,.35)' : 'rgba(255,255,255,.45)';
+      x.lineWidth = 13; x.lineJoin = 'round';
+      x.beginPath(); x.moveTo(244, 82); x.lineTo(300, 180); x.lineTo(356, 82); x.stroke();
+    }
+    if (baseCache.size > 24) baseCache.clear();
+    baseCache.set(chave, c);
+    return c;
   }
-  function hrefMascara(lado) {
-    const arq = arquivoMockup(lado).replace('.jpg', '-mascara.png');
-    return mockupCache[arq] || arq;
+  function fonteDoItem(item) {
+    const familia = (FONTES.find((f) => f.id === item.fonte) || FONTES[0]).familia;
+    return `${item.negrito ? '800' : '400'} ${item.tamanho}px ${familia}`;
   }
-  /* Pré-carrega as fotos como dataURL para a exportação do mockup
-     funcionar (SVG em data URI não busca imagem externa). */
-  if (typeof fetch === 'function' && typeof FileReader === 'function') {
-    Object.values(MOCKUPS).forEach((par) => Object.values(par).flatMap((arq) => [arq, arq.replace('.jpg', '-mascara.png')]).forEach((arq) => {
-      fetch(arq).then((r) => r.blob()).then((b) => {
-        const fr = new FileReader();
-        fr.onload = () => { mockupCache[arq] = fr.result; };
-        fr.readAsDataURL(b);
-      }).catch(() => {});
-    }));
+  function caixaDesenho(ctx, item) {
+    if (item.tipo === 'texto' && ctx) {
+      ctx.font = fonteDoItem(item);
+      const linhas = String(item.texto).split('\n');
+      return caixaItem(item, Math.max(...linhas.map((l) => ctx.measureText(l).width), 10));
+    }
+    return caixaItem(item);
   }
-
-  function svgPeca(lado, paraExportar, sufixoId) {
-    const mascaraId = 'mascara-' + lado + (sufixoId || '');
-    const variante = variantePeca(est.modeloId);
-    const href = hrefMockup(lado);
-    const escala = variante === 'oversized' ? ' transform="translate(300 320) scale(1.09 .97) translate(-300 -320)"' : '';
-    const guias = (!paraExportar && est.guias) ? `
-      <rect pointer-events="none" x="205" y="178" width="190" height="300" fill="none" stroke="#7c3aed" stroke-opacity=".5" stroke-dasharray="7 6" stroke-width="2" rx="6"/>
-      <text pointer-events="none" x="300" y="168" text-anchor="middle" font-size="14" fill="#7c3aed" opacity=".9">área da estampa</text>
-      ${lado === 'frente' ? '<rect pointer-events="none" x="340" y="196" width="72" height="64" fill="none" stroke="#7c3aed" stroke-opacity=".35" stroke-dasharray="4 5" stroke-width="1.6" rx="6"/>' : ''}` : '';
-    const itens = est.itens[lado].map((i) =>
-      itemSVG(i, !paraExportar && lado === est.lado && i.id === est.selecionadoId)).join('');
-    return `<svg viewBox="0 0 600 640" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Camiseta, ${lado}">
-      <defs>
-        <mask id="${mascaraId}"><image href="${hrefMascara(lado)}" x="58" y="14" width="484" height="566" preserveAspectRatio="xMidYMid meet"/></mask>
-      </defs>
-      <ellipse cx="300" cy="596" rx="180" ry="17" fill="#4c1d95" opacity=".14" pointer-events="none"/>
-      <g${escala}>
-        <image href="${href}" x="58" y="14" width="484" height="566" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>
-        <rect x="40" y="0" width="520" height="600" fill="${est.cor.hex}" mask="url(#${mascaraId})" style="mix-blend-mode:multiply" opacity=".94" pointer-events="none"/>
-        <g opacity=".98">${itens}</g>
-        <image href="${href}" x="58" y="14" width="484" height="566" preserveAspectRatio="xMidYMid meet" mask="url(#${mascaraId})" style="mix-blend-mode:overlay" opacity=".38" pointer-events="none"/>
-      </g>
-      ${guias}
-    </svg>`;
+  function desenharItem(ctx, item) {
+    const caixa = caixaDesenho(ctx, item);
+    ctx.save();
+    ctx.translate(item.x, item.y);
+    ctx.rotate((item.rotacao || 0) * Math.PI / 180);
+    if (item.tipo === 'arte') {
+      const img = item.src ? imagemDe(item.src) : null;
+      if (img) {
+        ctx.drawImage(img, -caixa.w / 2, -caixa.h / 2, caixa.w, caixa.h);
+      } else {
+        ctx.fillStyle = 'rgba(255,255,255,.85)';
+        ctx.strokeStyle = '#7c3aed'; ctx.lineWidth = 2.5; ctx.setLineDash([8, 6]);
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(-caixa.w / 2, -caixa.h / 2, caixa.w, caixa.h, 10);
+        else ctx.rect(-caixa.w / 2, -caixa.h / 2, caixa.w, caixa.h);
+        ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = '#2e1065'; ctx.textAlign = 'center';
+        ctx.font = '700 17px system-ui, sans-serif';
+        ctx.fillText('sua imagem aqui', 0, -2);
+        ctx.font = '400 13px system-ui, sans-serif'; ctx.fillStyle = '#5d5470';
+        ctx.fillText('mande pelo chat ou em Enviar arte', 0, 20);
+      }
+    } else {
+      const linhas = String(item.texto).split('\n');
+      const alturaLinha = item.tamanho * 1.12;
+      ctx.font = fonteDoItem(item);
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      linhas.forEach((linha, i) => {
+        const y = -caixa.h / 2 + alturaLinha * (i + 0.5);
+        if (item.contorno) {
+          ctx.lineWidth = Math.max(1.5, item.tamanho / 14);
+          ctx.strokeStyle = corContraste(item.cor);
+          ctx.strokeText(linha, 0, y);
+        }
+        ctx.fillStyle = item.cor;
+        ctx.fillText(linha, 0, y);
+      });
+    }
+    ctx.restore();
+    return caixa;
+  }
+  function desenharSelecao(ctx, item) {
+    const caixa = caixaDesenho(ctx, item);
+    ctx.save();
+    ctx.translate(item.x, item.y);
+    ctx.rotate((item.rotacao || 0) * Math.PI / 180);
+    ctx.strokeStyle = '#7c3aed'; ctx.lineWidth = 2.5; ctx.setLineDash([7, 5]);
+    ctx.strokeRect(-caixa.w / 2 - 8, -caixa.h / 2 - 8, caixa.w + 16, caixa.h + 16);
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.moveTo(0, -caixa.h / 2 - 8); ctx.lineTo(0, -caixa.h / 2 - 24); ctx.stroke();
+    ctx.restore();
+    const alcas = posicaoAlcas(item, caixa);
+    const bolinha = (p, cor, simbolo) => {
+      ctx.beginPath(); ctx.arc(p.x, p.y, 17, 0, Math.PI * 2);
+      ctx.fillStyle = cor; ctx.fill();
+      ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.font = '700 16px system-ui, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(simbolo, p.x, p.y + 1);
+    };
+    bolinha(alcasGirar(alcas), '#2e1065', '↻');
+    bolinha(alcas.redimensionar, '#7c3aed', '⤡');
+  }
+  function alcasGirar(a) { return a.girar; }
+  /* Pinta um lado inteiro num ctx já transformado p/ coordenadas 600x640. */
+  function desenharLado(ctx, lado, opcoes) {
+    const { guias = false, selecionado = false } = opcoes || {};
+    ctx.clearRect(0, 0, 600, 640);
+    ctx.save();
+    ctx.beginPath(); ctx.ellipse(300, 598, 180, 16, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(76,29,149,.16)'; ctx.fill();
+    ctx.restore();
+    const base = basePeca(lado);
+    if (base) ctx.drawImage(base, 0, 0);
+    else {
+      /* Foto ainda carregando: silhueta simples na cor, editor já usável. */
+      ctx.fillStyle = est.cor.hex;
+      ctx.strokeStyle = 'rgba(0,0,0,.18)'; ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(242, 80); ctx.lineTo(184, 104); ctx.lineTo(94, 216); ctx.lineTo(152, 270);
+      ctx.lineTo(186, 230); ctx.lineTo(186, 562); ctx.lineTo(414, 562); ctx.lineTo(414, 230);
+      ctx.lineTo(448, 270); ctx.lineTo(506, 216); ctx.lineTo(416, 104); ctx.lineTo(358, 80);
+      ctx.quadraticCurveTo(300, lado === 'costas' ? 112 : 146, 242, 80);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+    est.itens[lado].forEach((item) => desenharItem(ctx, item));
+    if (guias) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(124,58,237,.55)'; ctx.lineWidth = 2; ctx.setLineDash([7, 6]);
+      ctx.strokeRect(205, 178, 190, 300);
+      if (lado === 'frente') ctx.strokeRect(340, 196, 72, 64);
+      ctx.setLineDash([]);
+      ctx.fillStyle = 'rgba(124,58,237,.95)';
+      ctx.font = '600 14px system-ui, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('área da estampa', 300, 168);
+      ctx.restore();
+    }
+    if (selecionado) {
+      const item = est.itens[lado].find((i) => i.id === est.selecionadoId);
+      if (item) desenharSelecao(ctx, item);
+    }
+  }
+  const canvasEstudio = document.getElementById('est-canvas');
+  function desenhar() {
+    if (!canvasEstudio || !canvasEstudio.getContext) return;
+    const ctx = canvasEstudio.getContext('2d');
+    if (!ctx) return;
+    ctx.setTransform(canvasEstudio.width / 600, 0, 0, canvasEstudio.height / 640, 0, 0);
+    desenharLado(ctx, est.lado, { guias: est.guias, selecionado: true });
+  }
+  function descricaoLado(lado) {
+    const itens = est.itens[lado].map((i) => i.tipo === 'arte'
+      ? (i.placeholder ? 'sua imagem aqui' : `imagem ${i.nomeArquivo}`)
+      : `texto ${i.texto.replace(/\n/g, ' ')}`);
+    return `Camiseta ${lado}, cor ${est.cor.nome}` + (itens.length ? `. Itens: ${itens.join('; ')}` : ', sem estampa ainda');
   }
 
   /* ---------- Estado / resumo ---------- */
@@ -996,20 +1118,11 @@ if (typeof document !== 'undefined' && window.Loja) {
     render();
   }
 
-  /* ---------- Renderização (palco com giro frente/costas) ---------- */
+  /* ---------- Renderização ---------- */
   function render() {
-    const flip = $('#est-flip');
-    const faceFrente = document.querySelector('.face-frente');
-    const faceCostas = document.querySelector('.face-costas');
-    if (flip && faceFrente && faceCostas) {
-      /* Contrato do palco: as duas faces sempre desenhadas, o CSS gira
-         o conjunto quando #est-flip ganha a classe .virado. */
-      faceFrente.innerHTML = svgPeca('frente', false);
-      faceCostas.innerHTML = svgPeca('costas', false);
-      flip.classList.toggle('virado', est.lado === 'costas');
-    } else {
-      $('#est-palco').innerHTML = svgPeca(est.lado, false);
-    }
+    desenhar();
+    if (canvasEstudio && canvasEstudio.setAttribute)
+      canvasEstudio.setAttribute('aria-label', descricaoLado(est.lado));
     document.querySelectorAll('[data-lado]').forEach((b) => {
       const ativo = b.dataset.lado === est.lado;
       b.classList.toggle('ativo', ativo);
@@ -1026,7 +1139,16 @@ if (typeof document !== 'undefined' && window.Loja) {
     const nomeCorRender = $('#est-cor-nome');
     if (nomeCorRender) nomeCorRender.textContent = est.cor.nome;
     const mini = document.getElementById('ia-mini');
-    if (mini) mini.innerHTML = svgPeca(est.lado, true, '-mini');
+    if (mini) {
+      try {
+        const c = document.createElement('canvas');
+        c.width = 180; c.height = 192;
+        const x = c.getContext('2d');
+        x.setTransform(180 / 600, 0, 0, 192 / 640, 0, 0);
+        desenharLado(x, est.lado, {});
+        mini.innerHTML = `<img alt="" src="${c.toDataURL('image/png')}">`;
+      } catch (e) { /* miniatura é enfeite; o chat funciona sem ela */ }
+    }
     const miniRotulo = document.getElementById('ia-mini-rotulo');
     if (miniRotulo) miniRotulo.textContent =
       (est.lado === 'frente' ? 'Frente' : 'Costas') + ' · ' + est.cor.nome + ' — toque no X pra ver a camisa';
@@ -1435,6 +1557,20 @@ if (typeof document !== 'undefined' && window.Loja) {
     ultimoItemId = item.id;
     render();
   });
+  const btnAbrirTexto = document.getElementById('est-abrir-texto');
+  if (btnAbrirTexto) btnAbrirTexto.addEventListener('click', () => {
+    const detalhes = $('#est-detalhes-arte');
+    if (detalhes) detalhes.open = true;
+    const campo = $('#est-texto-input');
+    if (campo) { campo.scrollIntoView({ behavior: 'smooth', block: 'center' }); campo.focus(); }
+  });
+  const btnGirarItem = document.getElementById('est-item-girar');
+  if (btnGirarItem) btnGirarItem.addEventListener('click', () => {
+    const item = itemSelecionado(); if (!item) return;
+    item.rotacao = ((item.rotacao || 0) + 15) % 360;
+    ultimoItemId = item.id;
+    render();
+  });
   $('#est-item-centralizar').addEventListener('click', () => {
     const item = itemSelecionado(); if (!item) return;
     item.x = 300; item.posicao = est.lado === 'frente' ? 'centro' : 'costas-centro';
@@ -1461,108 +1597,109 @@ if (typeof document !== 'undefined' && window.Loja) {
     render();
   });
 
-  /* ---------- Arrastar / redimensionar / girar no palco ---------- */
-  const palco = $('#est-palco');
-  let arrasto = null;
-  function pontoSVG(evento) {
-    /* O svg da face ativa (frente ou costas, conforme o giro). */
-    const svg = palco.querySelector(est.lado === 'costas' ? '.face-costas svg' : '.face-frente svg')
-      || palco.querySelector('svg');
-    const ret = svg.getBoundingClientRect();
+  /* ---------- Toque no canvas: selecionar, arrastar, pinça ----------
+     Um alvo só (o canvas), hit-test por geometria pura. Nada por cima
+     capturando o toque, nenhum DOM recriado durante o gesto: durante o
+     arrasto só desenhar() roda; render() completo no fim do gesto. */
+  let gesto = null;
+  const ponteiros = new Map();
+  function pontoCanvas(evento) {
+    const ret = canvasEstudio.getBoundingClientRect();
     return {
       x: (evento.clientX - ret.left) / ret.width * 600,
       y: (evento.clientY - ret.top) / ret.height * 640,
     };
   }
-  const ponteiros = new Map();
-  let pinca = null;
-  palco.addEventListener('pointerdown', (evento) => {
-    ponteiros.set(evento.pointerId, { x: evento.clientX, y: evento.clientY });
-    const grupo = evento.target.closest ? evento.target.closest('[data-item]') : null;
-    if (ponteiros.size === 2) {
-      /* Segundo dedo: pinca no item selecionado (ou no tocado). */
-      const alvo = (grupo && est.itens[est.lado].find((i) => i.id === Number(grupo.dataset.item)))
-        || est.itens[est.lado].find((i) => i.id === est.selecionadoId);
-      if (alvo) {
-        est.selecionadoId = alvo.id;
-        const [a, b] = [...ponteiros.values()];
-        pinca = { item: alvo, dist: Math.hypot(a.x - b.x, a.y - b.y) || 1,
-          larguraInicial: alvo.tipo === 'arte' ? alvo.largura : alvo.tamanho };
-        arrasto = null;
-        palco.setPointerCapture(evento.pointerId);
-        evento.preventDefault();
-        render();
+  function itemNoPonto(ponto) {
+    const ctx = canvasEstudio.getContext('2d');
+    const itens = est.itens[est.lado];
+    for (let i = itens.length - 1; i >= 0; i--) {
+      if (pontoNoItem(itens[i], ponto, caixaDesenho(ctx, itens[i]), 14)) return itens[i];
+    }
+    return null;
+  }
+  if (canvasEstudio && canvasEstudio.addEventListener) {
+    canvasEstudio.addEventListener('pointerdown', (evento) => {
+      evento.preventDefault();
+      if (canvasEstudio.setPointerCapture) {
+        try { canvasEstudio.setPointerCapture(evento.pointerId); } catch (e) { /* ok */ }
+      }
+      ponteiros.set(evento.pointerId, pontoCanvas(evento));
+      const ponto = pontoCanvas(evento);
+      if (ponteiros.size === 2) {
+        const alvo = itemNoPonto(ponto) || itemSelecionado();
+        if (alvo) {
+          est.selecionadoId = alvo.id; ultimoItemId = alvo.id;
+          const [a, b] = [...ponteiros.values()];
+          gesto = { modo: 'pinca', item: alvo, dist: distancia(a, b) || 1,
+            angulo: anguloEntre(a, b), tamanhoInicial: tamanhoAtual(alvo),
+            rotacaoInicial: alvo.rotacao || 0 };
+          desenhar();
+        }
         return;
       }
-    }
-    if (!grupo) { est.selecionadoId = null; render(); return; }
-    const item = est.itens[est.lado].find((i) => i.id === Number(grupo.dataset.item));
-    if (!item) return;
-    est.selecionadoId = item.id;
-    const detalhesArte = $('#est-detalhes-arte');
-    if (detalhesArte) detalhesArte.open = true;
-    ultimoItemId = item.id;
-    const p = pontoSVG(evento);
-    const acao = evento.target.dataset ? evento.target.dataset.acao : null;
-    arrasto = {
-      item,
-      modo: acao === 'redimensionar' ? 'redimensionar' : acao === 'girar' ? 'girar' : 'mover',
-      inicioX: p.x, inicioY: p.y, itemX: item.x, itemY: item.y,
-      larguraInicial: item.tipo === 'arte' ? item.largura : item.tamanho,
-      rotacaoInicial: item.rotacao,
-      anguloInicial: Math.atan2(p.y - item.y, p.x - item.x),
-    };
-    palco.setPointerCapture(evento.pointerId);
-    render();
-    evento.preventDefault();
-  });
-  palco.addEventListener('pointermove', (evento) => {
-    if (ponteiros.has(evento.pointerId)) ponteiros.set(evento.pointerId, { x: evento.clientX, y: evento.clientY });
-    if (pinca && ponteiros.size >= 2) {
-      const [a, b] = [...ponteiros.values()];
-      const escala = Math.hypot(a.x - b.x, a.y - b.y) / pinca.dist;
-      if (pinca.item.tipo === 'arte') pinca.item.largura = Math.max(36, Math.min(420, pinca.larguraInicial * escala));
-      else pinca.item.tamanho = Math.max(12, Math.min(210, pinca.larguraInicial * escala));
-      evento.preventDefault();
+      const selecionado = itemSelecionado();
+      if (selecionado) {
+        const ctx = canvasEstudio.getContext('2d');
+        const alcas = posicaoAlcas(selecionado, caixaDesenho(ctx, selecionado));
+        if (distancia(ponto, alcas.redimensionar) <= 30) {
+          gesto = { modo: 'redimensionar', item: selecionado,
+            distInicial: Math.max(24, distancia(ponto, selecionado)),
+            tamanhoInicial: tamanhoAtual(selecionado) };
+          return;
+        }
+        if (distancia(ponto, alcas.girar) <= 30) {
+          gesto = { modo: 'girar', item: selecionado,
+            anguloInicial: anguloEntre(selecionado, ponto),
+            rotacaoInicial: selecionado.rotacao || 0 };
+          return;
+        }
+      }
+      const item = itemNoPonto(ponto);
+      if (!item) { est.selecionadoId = null; gesto = null; render(); return; }
+      est.selecionadoId = item.id;
+      ultimoItemId = item.id;
+      gesto = { modo: 'mover', item, inicio: ponto, itemX: item.x, itemY: item.y };
       render();
-      return;
-    }
-    if (!arrasto) return;
-    const p = pontoSVG(evento);
-    const { item } = arrasto;
-    if (arrasto.modo === 'mover') {
-      item.x = Math.max(70, Math.min(530, arrasto.itemX + (p.x - arrasto.inicioX)));
-      item.y = Math.max(90, Math.min(580, arrasto.itemY + (p.y - arrasto.inicioY)));
-      item.posicao = 'personalizada';
-    } else if (arrasto.modo === 'redimensionar') {
-      const escala = Math.max(0.25, (p.x - item.x) / Math.max(30, arrasto.inicioX - item.x || 30));
-      if (item.tipo === 'arte') item.largura = Math.max(36, Math.min(420, arrasto.larguraInicial * escala));
-      else item.tamanho = Math.max(12, Math.min(210, arrasto.larguraInicial * escala));
-    } else {
-      const angulo = Math.atan2(p.y - item.y, p.x - item.x);
-      item.rotacao = Math.round(arrasto.rotacaoInicial + (angulo - arrasto.anguloInicial) * 180 / Math.PI);
-    }
-    evento.preventDefault();
-    render();
-  });
-  const fimArrasto = (evento) => {
-    if (evento) ponteiros.delete(evento.pointerId);
-    if (ponteiros.size < 2) pinca = null;
-    if (ponteiros.size === 0) arrasto = null;
-  };
-  palco.addEventListener('pointerup', fimArrasto);
-  palco.addEventListener('pointercancel', fimArrasto);
-
+    });
+    canvasEstudio.addEventListener('pointermove', (evento) => {
+      if (!ponteiros.has(evento.pointerId)) return;
+      evento.preventDefault();
+      ponteiros.set(evento.pointerId, pontoCanvas(evento));
+      if (!gesto) return;
+      const item = gesto.item;
+      if (gesto.modo === 'pinca' && ponteiros.size >= 2) {
+        const [a, b] = [...ponteiros.values()];
+        aplicarTamanho(item, tamanhoEscalado(item, gesto.tamanhoInicial, distancia(a, b) / gesto.dist));
+        item.rotacao = Math.round(gesto.rotacaoInicial + (anguloEntre(a, b) - gesto.angulo));
+      } else if (gesto.modo === 'mover') {
+        const ponto = pontoCanvas(evento);
+        item.x = gesto.itemX + (ponto.x - gesto.inicio.x);
+        if (Math.abs(item.x - 300) < 8) item.x = 300; /* ímã no centro */
+        item.y = gesto.itemY + (ponto.y - gesto.inicio.y);
+        limitarPosicao(item);
+        item.posicao = 'personalizada';
+      } else if (gesto.modo === 'redimensionar') {
+        const ponto = pontoCanvas(evento);
+        aplicarTamanho(item, tamanhoEscalado(item, gesto.tamanhoInicial,
+          distancia(ponto, item) / gesto.distInicial));
+      } else if (gesto.modo === 'girar') {
+        const ponto = pontoCanvas(evento);
+        item.rotacao = Math.round(gesto.rotacaoInicial +
+          (anguloEntre(item, ponto) - gesto.anguloInicial));
+      }
+      desenhar();
+    });
+    const fimGesto = (evento) => {
+      if (evento) ponteiros.delete(evento.pointerId);
+      if (ponteiros.size === 0) { gesto = null; render(); }
+      else if (ponteiros.size < 2 && gesto && gesto.modo === 'pinca') { gesto = null; render(); }
+    };
+    canvasEstudio.addEventListener('pointerup', fimGesto);
+    canvasEstudio.addEventListener('pointercancel', fimGesto);
+  }
 
   /* ---------- Exportar mockup PNG (frente + costas) ---------- */
-  function svgParaImagem(svgTexto) {
-    return new Promise((resolve, reject) => {
-      const img = new Image();
-      img.onload = () => resolve(img);
-      img.onerror = reject;
-      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgTexto);
-    });
-  }
   async function exportarMockup() {
     const largura = 900; const altura = 960;
     const canvas = document.createElement('canvas');
@@ -1575,12 +1712,15 @@ if (typeof document !== 'undefined' && window.Loja) {
     ctx.textAlign = 'center';
     ctx.fillText('FRENTE', largura / 2, 62);
     ctx.fillText('COSTAS', largura + largura / 2, 62);
-    for (const [i, lado] of ['frente', 'costas'].entries()) {
-      const img = await svgParaImagem(svgPeca(lado, true));
+    ['frente', 'costas'].forEach((lado, i) => {
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(i * largura + 24, 86, largura - 48, altura - 24);
-      ctx.drawImage(img, i * largura + 60, 96, largura - 120, altura - 60);
-    }
+      ctx.save();
+      ctx.translate(i * largura + 60, 96);
+      ctx.scale((largura - 120) / 600, (altura - 60) / 640);
+      desenharLado(ctx, lado, {});
+      ctx.restore();
+    });
     return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
   }
   $('#est-exportar').addEventListener('click', async () => {
