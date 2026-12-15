@@ -9,7 +9,7 @@
 <meta property="og:description" content="Monte sua camiseta do seu jeito: estúdio de criação com mockup na hora ou envie sua arte pronta. Direto da fábrica em Contagem, MG, a partir de 10 peças.">
 <meta property="og:type" content="website">
 <meta property="og:image" content="img/hero-grupo.jpg">
-<meta name="theme-color" content="#f4f1ff">
+<meta name="theme-color" content="#ffffff">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -17,7 +17,7 @@
 <meta name="apple-mobile-web-app-title" content="MYS Estampa">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="logo-mys-simbolo.png">
-<link rel="stylesheet" href="styles.css?v=10">
+<link rel="stylesheet" href="styles.css?v=11">
 </head>
 <body>
 
@@ -129,22 +129,22 @@
     <div class="cartoes">
       <article class="cartao">
         <img class="foto-cartao" src="img/time-vestindo.jpg" width="800" height="533" loading="lazy" alt="Time de pelada vestindo uniformes sublimados azuis e brancos iguais, sorrindo com a bola">
-        <h3>Times e torcidas</h3>
+        <h3><a href="#/estudio">Times e torcidas →</a></h3>
         <p>Camisa do time, da pelada e da torcida em Dry Fit ou malha PV, com nome e número se quiser.</p>
       </article>
       <article class="cartao">
         <img class="foto-cartao" src="img/empresa-equipe.jpg" width="800" height="533" loading="lazy" alt="Equipe de empresa vestindo uniformes polo e camisetas com logo no peito">
-        <h3>Empresas e uniformes</h3>
+        <h3><a href="#/estudio">Empresas e uniformes →</a></h3>
         <p>Uniforme da equipe, polo piquet com a sua marca e camiseta de evento corporativo, sem pedido gigante.</p>
       </article>
       <article class="cartao">
         <img class="foto-cartao" src="img/catalogo-homenagem.jpg" width="800" height="800" loading="lazy" alt="Camiseta branca de homenagem com estampa delicada de mãe e bebê cercada de flores">
-        <h3>Homenagens e família</h3>
+        <h3><a href="#/estudio">Homenagens e família →</a></h3>
         <p>Aniversário, formatura, chá de bebê, despedida e homenagem a quem partiu. A arte vai do seu jeito.</p>
       </article>
       <article class="cartao">
         <img class="foto-cartao" src="img/catalogo-preta-frase.jpg" width="800" height="800" loading="lazy" alt="Camiseta preta com a frase Faça Acontecer estampada na frente">
-        <h3>Frases e estampas</h3>
+        <h3><a href="#/estudio">Frases e estampas →</a></h3>
         <p>Frase, foto, logo ou desenho: envie a arte aqui na página e veja a prévia na camiseta antes de fechar.</p>
       </article>
     </div>
@@ -219,6 +219,9 @@
   <section class="secao" id="catalogo">
     <h2>Modelos e preços</h2>
     <p class="secao-sub">Preço por peça no pedido mínimo de 10. Com 20+ peças o preço por unidade cai, e com 50+ cai mais ainda — o desconto entra sozinho no configurador.</p>
+    <label class="busca-catalogo"><span class="sr-only">Buscar modelo</span>
+      <input type="search" id="busca-catalogo" placeholder="Buscar: polo, UV, oversized, Dry Fit..." autocomplete="off">
+    </label>
     <div class="filtros" role="tablist" aria-label="Filtrar modelos">
       <button class="filtro ativo" data-filtro="todos" role="tab" aria-selected="true">Todos</button>
       <button class="filtro" data-filtro="algodao" role="tab" aria-selected="false">Algodão</button>
@@ -279,6 +282,12 @@
             <span>Falar com a IA pra montar pra mim</span>
           </button>
         </div>
+        <div class="est-acoes-editor">
+          <button type="button" class="est-acao" id="est-desfazer" disabled aria-label="Desfazer última mudança">↩ Desfazer</button>
+          <button type="button" class="est-acao" id="est-refazer" disabled aria-label="Refazer mudança desfeita">Refazer ↪</button>
+          <button type="button" class="est-acao" id="est-compartilhar" aria-label="Compartilhar imagem da minha camiseta">Compartilhar minha camisa</button>
+        </div>
+        <p class="dica est-salvo">Sua criação fica salva neste celular automaticamente. Pode fechar e voltar depois.</p>
         <div class="est-item" id="est-item-controles" hidden>
           <div class="est-item-topo">
             <p class="est-rotulo">Selecionado: <strong id="est-item-nome"></strong></p>
@@ -309,9 +318,9 @@
           <div class="est-opcoes" id="est-golas"></div>
           <p class="est-rotulo">Técnica</p>
           <div class="est-opcoes" id="est-tecnicas"></div>
-          <p class="est-aviso" id="est-aviso-tecnica" hidden></p>
           <p class="dica tecnica-explica"><strong>Não sabe qual escolher?</strong> Estampada (silk) é a tinta direto no tecido, ótima para desenhos simples. Sublimada faz a arte entrar no tecido e não racha, ideal para camisa clara e esportiva. Impressão digital (DTF) imprime desenhos bem coloridos e detalhados. Na dúvida, deixe como está: a gente confirma a melhor opção com você no WhatsApp.</p>
         </details>
+        <p class="est-aviso" id="est-aviso-tecnica" hidden></p>
         <label class="est-guias"><input type="checkbox" id="est-guias" checked> Mostrar área de impressão</label>
       </div>
 
@@ -324,6 +333,8 @@
             <button type="button" class="est-chip" data-preset="time">Time: nome + número</button>
             <button type="button" class="est-chip" data-preset="empresa">Empresa: logo + costas</button>
             <button type="button" class="est-chip" data-preset="frase">Frase no centro</button>
+            <button type="button" class="est-chip" data-preset="aniversario">Aniversário com foto</button>
+            <button type="button" class="est-chip" data-preset="homenagem">Homenagem com foto</button>
           </div>
           <label class="upload" for="est-arte-input" id="est-arte-botao" style="width:100%;text-align:left;font:inherit">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0l-4 4m4-4l4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
@@ -365,6 +376,7 @@
         </div>
       </div>
     </div>
+  </section>
   </section>
 
   <section class="view" data-view="pedido">
@@ -617,11 +629,12 @@
     </div>
   </div>
 </div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <button type="button" class="est-ver-camisa" id="est-ver-camisa" hidden>
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 4 7l2 3 2-1v11h8V9l2 1 2-3-5-3a3 3 0 0 1-6 0z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
   Ver a camisa
 </button>
-<script src="app.js?v=9"></script>
-<script src="estudio.js?v=10"></script>
+<script src="app.js?v=10"></script>
+<script src="estudio.js?v=11"></script>
 </body>
 </html>
