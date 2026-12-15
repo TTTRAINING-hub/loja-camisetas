@@ -804,9 +804,11 @@ function pontoNoItem(item, ponto, caixa, folga) {
 function posicaoAlcas(item, caixa) {
   const red = girarPonto(caixa.w / 2 + 10, caixa.h / 2 + 10, item.rotacao || 0);
   const gir = girarPonto(0, -caixa.h / 2 - 38, item.rotacao || 0);
+  const exc = girarPonto(caixa.w / 2 + 10, -caixa.h / 2 - 10, item.rotacao || 0);
   return {
     redimensionar: { x: item.x + red.x, y: item.y + red.y },
     girar: { x: item.x + gir.x, y: item.y + gir.y },
+    excluir: { x: item.x + exc.x, y: item.y + exc.y },
   };
 }
 function distancia(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
@@ -1007,6 +1009,8 @@ if (typeof document !== 'undefined' && window.Loja) {
     };
     bolinha(alcasGirar(alcas), '#2e1065', '↻');
     bolinha(alcas.redimensionar, '#7c3aed', '⤡');
+    /* Lixeira vermelha no canto superior direito do item: excluir num toque. */
+    bolinha(alcas.excluir, '#dc2626', '✕');
   }
   function alcasGirar(a) { return a.girar; }
   /* Pinta um lado inteiro num ctx já transformado p/ coordenadas 600x640. */
@@ -1172,6 +1176,8 @@ if (typeof document !== 'undefined' && window.Loja) {
     caixa.hidden = !item;
     if (!item) return;
     $('#est-item-nome').textContent = item.tipo === 'arte' ? `Imagem: ${item.nomeArquivo}` : `Texto: "${item.texto.split('\n')[0]}"`;
+    const rotuloExcluir = $('#est-item-excluir-rotulo');
+    if (rotuloExcluir) rotuloExcluir.textContent = item.tipo === 'arte' ? 'Excluir imagem' : 'Excluir texto';
     const tamanho = item.tipo === 'arte' ? item.largura : item.tamanho;
     const slider = $('#est-item-tamanho');
     slider.min = item.tipo === 'arte' ? 40 : 14;
@@ -1586,13 +1592,15 @@ if (typeof document !== 'undefined' && window.Loja) {
     marcarUltimo(copia, est.lado);
     render();
   });
-  $('#est-item-excluir').addEventListener('click', () => {
-    const item = itemSelecionado(); if (!item) return;
+  function excluirItemSelecionado() {
+    const item = itemSelecionado(); if (!item) return false;
     est.itens[est.lado] = est.itens[est.lado].filter((i) => i.id !== item.id);
     est.selecionadoId = null;
     if (ultimoItemId === item.id) ultimoItemId = null;
     render();
-  });
+    return true;
+  }
+  $('#est-item-excluir').addEventListener('click', excluirItemSelecionado);
   $('#est-item-frente').addEventListener('click', () => {
     const item = itemSelecionado(); if (!item) return;
     est.itens[est.lado] = est.itens[est.lado].filter((i) => i.id !== item.id);
@@ -1645,6 +1653,11 @@ if (typeof document !== 'undefined' && window.Loja) {
       if (selecionado) {
         const ctx = canvasEstudio.getContext('2d');
         const alcas = posicaoAlcas(selecionado, caixaDesenho(ctx, selecionado));
+        if (distancia(ponto, alcas.excluir) <= 34) {
+          gesto = null;
+          excluirItemSelecionado();
+          return;
+        }
         if (distancia(ponto, alcas.redimensionar) <= 30) {
           gesto = { modo: 'redimensionar', item: selecionado,
             distInicial: Math.max(24, distancia(ponto, selecionado)),
