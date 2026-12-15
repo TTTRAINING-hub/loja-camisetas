@@ -3,7 +3,7 @@
 // Estratégia: a loja em si (HTML/JS/CSS) SEMPRE vem da rede quando há
 // internet, para ninguém ficar preso numa versão velha (preço, catálogo);
 // só imagens e ícones usam cache. API sempre vai à rede, sem cache.
-const CACHE = 'mys-estampa-v12';
+const CACHE = 'mys-estampa-v13';
 const ASSETS = [
   '/',
   '/index.html',
@@ -33,6 +33,14 @@ const ASSETS = [
   '/img/mockup-manga-longa-frente-mascara.png',
   '/img/mockup-manga-longa-costas.jpg',
   '/img/mockup-manga-longa-costas-mascara.png',
+  '/img/mockup-gola-v-frente.jpg',
+  '/img/mockup-gola-v-frente-mascara.png',
+  '/img/mockup-gola-v-costas.jpg',
+  '/img/mockup-gola-v-costas-mascara.png',
+  '/img/mockup-oversized-frente.jpg',
+  '/img/mockup-oversized-frente-mascara.png',
+  '/img/mockup-oversized-costas.jpg',
+  '/img/mockup-oversized-costas-mascara.png',
 ];
 
 self.addEventListener('install', (event) => {
