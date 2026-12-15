@@ -267,7 +267,7 @@ if (typeof document !== 'undefined') {
     personalizada: true,
     arteNome: null,
     quantidades: Object.fromEntries(TAMANHOS.map((t) => [t, 0])),
-    whatsappLoja: null,
+    whatsappLoja: '5531975582244', // número da fábrica; /api/config pode atualizar
     estudio: null, // resumo do mockup montado no Estúdio de Criação (estudio.js)
   };
   estado.quantidades.M = 5; estado.quantidades.G = 5; // exemplo inicial já no mínimo
@@ -359,12 +359,23 @@ if (typeof document !== 'undefined') {
   function rotuloCategoria(c) {
     return { algodao: 'Algodão', esportivo: 'Dry Fit e esporte', uv: 'Proteção UV50+', empresa: 'Empresa e uniforme' }[c] || c;
   }
+  let filtroCatalogo = 'todos';
   function renderCatalogo(filtro) {
+    if (filtro) filtroCatalogo = filtro;
     const grade = $('#grade-produtos');
     grade.innerHTML = '';
-    CATALOGO.filter((p) => filtro === 'todos' || p.categoria === filtro).forEach((p) => {
+    const buscaEl = document.getElementById('busca-catalogo');
+    const termo = buscaEl ? buscaEl.value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') : '';
+    const achados = CATALOGO.filter((p) => (filtroCatalogo === 'todos' || p.categoria === filtroCatalogo)
+      && (!termo || (p.nome + ' ' + p.desc + ' ' + p.tag).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(termo)));
+    if (!achados.length) {
+      grade.innerHTML = '<p class="carrinho-vazio">Nenhum modelo com esse nome. Tente “polo”, “UV” ou “algodão” — ou chame no WhatsApp que a gente indica o melhor tecido.</p>';
+      return;
+    }
+    achados.forEach((p) => {
       const el = document.createElement('article');
       el.className = 'produto';
+      el.style.setProperty('--foto', `url("img/${({'algodao-301':'catalogo-algodao','algodao-penteado':'catalogo-algodao-premium','algodao-pima':'catalogo-estampa-grande','pv-lisa':'empresa-equipe','pv-estampada':'catalogo-pv-estampada','oversized':'catalogo-oversized','piquet-polo':'catalogo-polo','dry-basico':'catalogo-dry-fit','dry-dtf-pequeno':'catalogo-preta-logo','dry-estampa-maior':'catalogo-sublimada-total','uv-regata':'catalogo-uv-regata','uv-personalizada':'catalogo-preta-sublimada','uv-manga-longa':'catalogo-uv-manga-longa','uv-outro-fornecedor':'catalogo-preta-colorida'}[p.id] || 'catalogo-pv-estampada')}.jpg")`);
       const precoTxt = p.precoMax
         ? `<small>a partir de</small> ${brl(p.preco)} <small>até ${brl(p.precoMax)}</small>`
         : `${brl(p.preco)}`;
@@ -388,6 +399,8 @@ if (typeof document !== 'undefined') {
     b.classList.add('ativo'); b.setAttribute('aria-selected', 'true');
     renderCatalogo(b.dataset.filtro);
   }));
+  const buscaCatalogoEl = document.getElementById('busca-catalogo');
+  if (buscaCatalogoEl) buscaCatalogoEl.addEventListener('input', () => renderCatalogo());
 
   /* Configurador: modelo */
   const selModelo = $('#cfg-modelo');
@@ -751,7 +764,7 @@ if (typeof document !== 'undefined') {
     estado.estudio = item.estudio;
     const somaGrade = TAMANHOS.reduce((s, t) => s + item.quantidades[t], 0);
     TAMANHOS.forEach((t) => { estado.quantidades[t] = item.quantidades[t]; });
-    if (somaGrade === 0 && item.quantidade > 0) estado.quantidades.M = item.quantidade;
+    /* Sem grade salva: não inventa tamanho. A cliente escolhe somando a quantidade. */
     document.querySelectorAll('#cfg-tamanhos input').forEach((input, indice) => {
       input.value = estado.quantidades[TAMANHOS[indice]];
     });
@@ -815,7 +828,7 @@ if (typeof document !== 'undefined') {
 
   /* Configuração da MYS Estampa (número de WhatsApp vem do servidor) */
   fetch('/api/config').then((r) => r.json()).then((cfg) => {
-    estado.whatsappLoja = cfg.whatsappNumber || null;
+    estado.whatsappLoja = cfg.whatsappNumber || estado.whatsappLoja;
     atualizar();
   }).catch(() => atualizar());
 
@@ -823,7 +836,7 @@ if (typeof document !== 'undefined') {
      preços daqui e devolve as escolhas para este configurador fechar o pedido. */
   window.Loja = {
     CATALOGO, CORES, precoUnitario, brl, MINIMO, FRETE_GRATIS_ACIMA, irPara, resolverRota,
-    aplicarEstudio({ modeloId, corNome, arteNome, resumo }) {
+    aplicarEstudio({ modeloId, corNome, arteNome, resumo, quantidade }) {
       if (modeloId && CATALOGO.some((p) => p.id === modeloId)) {
         selModelo.value = modeloId;
         estado.modelo = CATALOGO.find((p) => p.id === modeloId);
@@ -841,8 +854,14 @@ if (typeof document !== 'undefined') {
         $('#arte-info').hidden = false;
       }
       estado.estudio = resumo || null;
+      if (quantidade) {
+        TAMANHOS.forEach((t) => { estado.quantidades[t] = 0; });
+        document.querySelectorAll('#cfg-tamanhos input').forEach((input) => { input.value = 0; });
+        estado.quantidadeAlvo = quantidade;
+      }
       selecionarCor(estado.cor); // atualiza amostras + resumo
       irPara('pedido');
+      if (quantidade) avisarCarrinho(`Sua camisa veio do Estúdio com ${quantidade} peças estimadas. Agora escolha quantas de cada tamanho (P, M, G...) somando ${quantidade}, no formulário abaixo.`);
     },
     /* Estúdio -> carrinho: aceita o mesmo formato do aplicarEstudio
        ({modeloId, corNome, arteNome, resumo}) mais quantidades/quantidade.
