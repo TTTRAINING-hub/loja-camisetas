@@ -1041,3 +1041,16 @@ body.ia-aberto{overflow:hidden}
   box-shadow:0 12px 24px -12px rgba(255,122,26,.9)}
 .est-ferramenta-ia{border-color:#8b5cf6;color:#6d28d9;background:#faf8ff}
 .ia-mini img{height:58px;width:auto;max-width:54px;display:block}
+
+/* Excluir impossível de não ver (pedido do Flavio 14/12): barra do item
+   logo abaixo da camisa, botão grande vermelho com lixeira. */
+.est-item{margin-top:.7rem;border:2px solid #c4b5fd;background:#faf8ff}
+.est-item-topo{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap}
+.est-item-topo .est-rotulo{margin:0;flex:1;min-width:0}
+.est-item-excluir{margin-left:auto;display:inline-flex;align-items:center;gap:.45rem;
+  min-height:54px;padding:.7rem 1.15rem;border:none;border-radius:14px;cursor:pointer;
+  background:#dc2626;color:#fff;font:inherit;font-size:1.02rem;font-weight:900;
+  box-shadow:0 10px 22px -10px rgba(220,38,38,.85);-webkit-tap-highlight-color:transparent}
+.est-item-excluir svg{width:23px;height:23px;flex:none}
+.est-item-excluir:active{transform:scale(.96)}
+.est-item-botoes .est-chip{min-height:48px}
