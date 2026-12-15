@@ -867,12 +867,16 @@ if (typeof document !== 'undefined' && window.Loja) {
     polo: { frente: 'img/mockup-polo-frente.jpg', costas: 'img/mockup-polo-costas.jpg' },
     regata: { frente: 'img/mockup-regata-frente.jpg', costas: 'img/mockup-regata-costas.jpg' },
     'manga-longa': { frente: 'img/mockup-manga-longa-frente.jpg', costas: 'img/mockup-manga-longa-costas.jpg' },
+    'gola-v': { frente: 'img/mockup-gola-v-frente.jpg', costas: 'img/mockup-gola-v-costas.jpg' },
+    oversized: { frente: 'img/mockup-oversized-frente.jpg', costas: 'img/mockup-oversized-costas.jpg' },
   };
   function arquivoMockup(lado) {
     const variante = variantePeca(est.modeloId);
     const chave = est.gola === 'polo' || est.modeloId === 'piquet-polo' ? 'polo'
       : variante === 'regata' ? 'regata'
-      : variante === 'manga-longa' ? 'manga-longa' : 'careca';
+      : variante === 'manga-longa' ? 'manga-longa'
+      : variante === 'oversized' ? 'oversized'
+      : est.gola === 'v' ? 'gola-v' : 'careca';
     return MOCKUPS[chave][lado];
   }
   const imagensCache = new Map();
@@ -900,9 +904,6 @@ if (typeof document !== 'undefined' && window.Loja) {
     const c = document.createElement('canvas');
     c.width = 600; c.height = 640;
     const x = c.getContext('2d');
-    if (variantePeca(est.modeloId) === 'oversized') {
-      x.translate(300, 320); x.scale(1.09, 0.97); x.translate(-300, -320);
-    }
     x.drawImage(foto, 58, 14, 484, 566);
     const tinta = document.createElement('canvas');
     tinta.width = 600; tinta.height = 640;
@@ -925,11 +926,6 @@ if (typeof document !== 'undefined' && window.Loja) {
     x.drawImage(sombra, 0, 0);
     x.globalCompositeOperation = 'source-over';
     x.globalAlpha = 1;
-    if (lado === 'frente' && est.gola === 'v') {
-      x.strokeStyle = luminancia(est.cor.hex) > 0.55 ? 'rgba(10,31,68,.35)' : 'rgba(255,255,255,.45)';
-      x.lineWidth = 13; x.lineJoin = 'round';
-      x.beginPath(); x.moveTo(244, 82); x.lineTo(300, 180); x.lineTo(356, 82); x.stroke();
-    }
     if (baseCache.size > 24) baseCache.clear();
     baseCache.set(chave, c);
     return c;
@@ -1123,7 +1119,66 @@ if (typeof document !== 'undefined' && window.Loja) {
   }
 
   /* ---------- Renderização ---------- */
+
+  /* ---------- Histórico (desfazer/refazer) + salvamento automático ----------
+     Snapshot do estado a cada render (com trava contra duplicar). A criação
+     fica salva no celular: fechou e voltou, a camiseta continua lá. */
+  const CHAVE_CRIACAO = 'mys-criacao-v1';
+  let pilhaDesfazer = [], pilhaRefazer = [], aplicandoHistorico = false, ultimoSnapshot = '';
+  function snapshotEstado() {
+    return JSON.stringify({ modeloId: est.modeloId, gola: est.gola, tecnica: est.tecnica,
+      corNome: est.cor.nome, lado: est.lado, quantidade: est.quantidade, itens: est.itens });
+  }
+  function aplicarSnapshot(json) {
+    try {
+      const d = JSON.parse(json);
+      est.modeloId = d.modeloId; est.gola = d.gola; est.tecnica = d.tecnica;
+      est.cor = Loja.CORES.find((c) => c.nome === d.corNome) || Loja.CORES[0];
+      est.lado = d.lado; est.quantidade = d.quantidade || 20;
+      est.itens = d.itens || { frente: [], costas: [] };
+      est.selecionadoId = null;
+      seqItem = Math.max(seqItem, ...['frente','costas'].flatMap((l) => (est.itens[l]||[]).map((i) => i.id || 0)), 0);
+    } catch (e) { /* snapshot ruim: mantém o estado atual */ }
+  }
+  function registrarHistorico() {
+    if (aplicandoHistorico) return;
+    const snap = snapshotEstado();
+    if (snap === ultimoSnapshot) return;
+    if (ultimoSnapshot) { pilhaDesfazer.push(ultimoSnapshot); if (pilhaDesfazer.length > 40) pilhaDesfazer.shift(); }
+    pilhaRefazer = [];
+    ultimoSnapshot = snap;
+    try { localStorage.setItem(CHAVE_CRIACAO, snap); } catch (e) { /* arte grande demais: segue sem salvar */ }
+    atualizarBotoesHistorico();
+  }
+  function atualizarBotoesHistorico() {
+    const d = document.getElementById('est-desfazer'), r = document.getElementById('est-refazer');
+    if (d) d.disabled = !pilhaDesfazer.length;
+    if (r) r.disabled = !pilhaRefazer.length;
+  }
+  function desfazer() {
+    if (!pilhaDesfazer.length) return;
+    pilhaRefazer.push(ultimoSnapshot);
+    ultimoSnapshot = pilhaDesfazer.pop();
+    aplicandoHistorico = true; aplicarSnapshot(ultimoSnapshot); sincronizarControles(); render(); aplicandoHistorico = false;
+    try { localStorage.setItem(CHAVE_CRIACAO, ultimoSnapshot); } catch (e) {}
+    atualizarBotoesHistorico();
+  }
+  function refazer() {
+    if (!pilhaRefazer.length) return;
+    pilhaDesfazer.push(ultimoSnapshot);
+    ultimoSnapshot = pilhaRefazer.pop();
+    aplicandoHistorico = true; aplicarSnapshot(ultimoSnapshot); sincronizarControles(); render(); aplicandoHistorico = false;
+    try { localStorage.setItem(CHAVE_CRIACAO, ultimoSnapshot); } catch (e) {}
+    atualizarBotoesHistorico();
+  }
+  /* Restaura a criação salva no celular, se houver. */
+  try {
+    const salva = localStorage.getItem(CHAVE_CRIACAO);
+    if (salva) { aplicarSnapshot(salva); ultimoSnapshot = snapshotEstado(); }
+  } catch (e) { /* sem salvamento: começa do zero */ }
+
   function render() {
+    registrarHistorico();
     desenhar();
     if (canvasEstudio && canvasEstudio.setAttribute)
       canvasEstudio.setAttribute('aria-label', descricaoLado(est.lado));
@@ -1160,6 +1215,12 @@ if (typeof document !== 'undefined' && window.Loja) {
     renderControlesItem();
   }
 
+
+  function dataProntaTexto() {
+    const d = new Date(); let uteis = 0;
+    while (uteis < 10) { d.setDate(d.getDate() + 1); if (d.getDay() !== 0 && d.getDay() !== 6) uteis++; }
+    return d.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' });
+  }
   function renderPreco() {
     const m = modeloAtual();
     const unit = Loja.precoUnitario(m.preco, est.quantidade);
@@ -1167,7 +1228,7 @@ if (typeof document !== 'undefined' && window.Loja) {
     $('#est-preco').innerHTML =
       `<strong>${Loja.brl(unit)}</strong> por peça em ${est.quantidade} peças · total estimado <strong>${Loja.brl(total)}</strong>` +
       (total >= Loja.FRETE_GRATIS_ACIMA ? ' · <strong>frete grátis</strong> neste valor' : ` · frete grátis a partir de ${Loja.brl(Loja.FRETE_GRATIS_ACIMA)}`) +
-      `<br><small>${m.nome} · ${est.cor.nome} · ${GOLAS.find((g) => g.id === est.gola).nome} · ${TECNICAS.find((t) => t.id === est.tecnica).nome}. Mínimo de ${Loja.MINIMO} peças; 20+ e 50+ pagam menos por unidade. Tamanhos e fechamento no passo seguinte.</small>`;
+      `<br><small>Pedindo hoje, fica pronta por volta de <strong>${dataProntaTexto()}</strong> (10 dias úteis de produção).<br>${m.nome} · ${est.cor.nome} · ${GOLAS.find((g) => g.id === est.gola).nome} · ${TECNICAS.find((t) => t.id === est.tecnica).nome}. Mínimo de ${Loja.MINIMO} peças; 20+ e 50+ pagam menos por unidade. Tamanhos e fechamento no passo seguinte.</small>`;
   }
 
   function renderControlesItem() {
@@ -1299,6 +1360,7 @@ if (typeof document !== 'undefined' && window.Loja) {
   async function receberImagens(arquivos, origem) {
     const imagens = (await Promise.all([...arquivos].map(lerImagem))).filter(Boolean);
     if (!imagens.length) {
+      mostrarToast('Não consegui abrir essa imagem. Tenta mandar de novo, de preferência uma foto do celular.');
       dizerIA('Não consegui abrir essa imagem. Tenta mandar de novo, de preferência uma foto ou imagem do celular mesmo, que eu coloco pra você.');
       return;
     }
@@ -1320,6 +1382,7 @@ if (typeof document !== 'undefined' && window.Loja) {
       render();
       const palcoManual = document.getElementById('est-palco-wrap');
       if (palcoManual) palcoManual.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      mostrarToast(imagens.length > 1 ? `Coloquei suas ${imagens.length} imagens na camiseta. Arraste com o dedo pra arrumar.` : 'Sua imagem entrou na camiseta. Arraste com o dedo pra arrumar.');
       dizerIA(imagens.length > 1
         ? `Coloquei suas ${imagens.length} imagens na camiseta. Arraste com o dedo ou o mouse para arrumar, ou me diga onde cada uma fica — por exemplo: "essa no peito" e "a outra bem grande nas costas".`
         : 'Coloquei sua imagem na camiseta. Se quiser mudar de lugar, é só me dizer: "no peito", "bem grande no meio" ou "nas costas".');
@@ -1394,8 +1457,7 @@ if (typeof document !== 'undefined' && window.Loja) {
     ajustarAlturaChat();
     render(); /* miniatura atualizada com a camisa como está */
     atualizarBotaoVerCamisa();
-    const campo = $('#ia-input');
-    if (campo) campo.focus(); /* síncrono no toque: abre o teclado */
+    /* Sem foco automático: a cliente lê primeiro, toca no campo quando quiser escrever. */
     setTimeout(() => {
       ajustarAlturaChat();
       const corpo = document.getElementById('ia-corpo');
@@ -1530,6 +1592,16 @@ if (typeof document !== 'undefined' && window.Loja) {
       est.itens.frente.push(novoItemArte({ nomeArquivo: 'logomarca', posicao: 'peito-esquerdo' }));
       est.itens.costas.push(novoItemTexto({ texto: 'SUA EMPRESA', fonte: 'moderna', cor: contraste, tamanho: 36, posicao: 'costas-centro' }));
       est.lado = 'frente';
+    } else if (nome === 'aniversario') {
+      est.modeloId = 'algodao-penteado'; est.gola = 'careca'; est.tecnica = 'dtf';
+      est.itens.frente.push(novoItemTexto({ texto: 'FELIZ ANIVERSÁRIO!', cor: contraste, tamanho: 42, posicao: 'centro', y: 212 }));
+      est.itens.frente.push(novoItemArte({ nomeArquivo: 'foto do aniversariante', posicao: 'centro' }));
+      est.lado = 'frente';
+    } else if (nome === 'homenagem') {
+      est.modeloId = 'algodao-301'; est.gola = 'careca'; est.tecnica = 'dtf';
+      est.itens.frente.push(novoItemArte({ nomeArquivo: 'foto da homenagem', posicao: 'centro' }));
+      est.itens.frente.push(novoItemTexto({ texto: 'SAUDADES ETERNAS', cor: contraste, tamanho: 38, posicao: 'frente-baixo' }));
+      est.lado = 'frente';
     } else {
       est.modeloId = 'algodao-301'; est.gola = 'careca'; est.tecnica = 'silk';
       est.itens.frente.push(novoItemTexto({ texto: 'SUA FRASE AQUI', cor: contraste, tamanho: 54, posicao: 'centro' }));
@@ -1540,6 +1612,27 @@ if (typeof document !== 'undefined' && window.Loja) {
   }
   document.querySelectorAll('[data-preset]').forEach((b) =>
     b.addEventListener('click', () => aplicarPreset(b.dataset.preset)));
+
+  const btnDesfazer = document.getElementById('est-desfazer');
+  if (btnDesfazer) btnDesfazer.addEventListener('click', desfazer);
+  const btnRefazer = document.getElementById('est-refazer');
+  if (btnRefazer) btnRefazer.addEventListener('click', refazer);
+  const btnCompartilhar = document.getElementById('est-compartilhar');
+  if (btnCompartilhar) btnCompartilhar.addEventListener('click', async () => {
+    try {
+      const c = document.createElement('canvas'); c.width = 900; c.height = 960;
+      const x = c.getContext('2d'); x.scale(1.5, 1.5); desenharLado(x, est.lado, { semGuias: true });
+      const blob = await new Promise((res) => c.toBlob(res, 'image/png'));
+      const arquivo = new File([blob], 'minha-camiseta-mys.png', { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [arquivo] })) {
+        await navigator.share({ files: [arquivo], title: 'Minha camiseta MYS Estampa', text: 'Olha a camiseta que eu montei na MYS Estampa!' });
+      } else {
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'minha-camiseta-mys.png'; a.click();
+      }
+    } catch (e) { /* pessoa cancelou o compartilhamento */ }
+  });
+  atualizarBotoesHistorico();
+
 
   function sincronizarControles() {
     selModelo.value = est.modeloId;
@@ -1760,6 +1853,7 @@ if (typeof document !== 'undefined' && window.Loja) {
       corNome: est.cor.nome,
       arteNome: resumo.artes[0] || null,
       resumo,
+      quantidade: est.quantidade,
     });
     const nota = $('#est-exportar-nota');
     nota.hidden = false;
@@ -1767,10 +1861,16 @@ if (typeof document !== 'undefined' && window.Loja) {
   });
 
   function adicionarAoCarrinho() {
+    const temElemento = ['frente','costas'].some((l) => est.itens[l].some((i) => !i.placeholder));
+    if (!temElemento && typeof confirm === 'function'
+      && confirm('Sua camiseta ainda está sem arte nem texto. Quer colocar no carrinho assim mesmo, pra mandar a arte depois no WhatsApp?') === false) return;
+    fecharChatIA();
     const resumo = resumoEstudio();
     const unit = Loja.precoUnitario(modeloAtual().preco, est.quantidade);
     const pacote = {
       ...resumo,
+      resumo,
+      quantidade: est.quantidade,
       precoUnitarioEstimado: unit,
       totalEstimado: Math.round(unit * est.quantidade * 100) / 100,
     };
@@ -1811,6 +1911,8 @@ if (typeof document !== 'undefined' && window.Loja) {
   }
   const btnPacote = $('#est-baixar-artes');
   if (btnPacote) btnPacote.addEventListener('click', async () => {
+    const temElementoPacote = ['frente','costas'].some((l) => est.itens[l].some((i) => !i.placeholder));
+    if (!temElementoPacote) { mostrarToast('Você ainda não colocou arte nem texto na camiseta. Envie sua arte ou peça pra IA montar, depois baixe o pacote.'); return; }
     const resumo = resumoEstudio();
     const arquivos = [];
     for (const elemento of listarElementos(est.itens)) {
@@ -1826,6 +1928,7 @@ if (typeof document !== 'undefined' && window.Loja) {
     const a = document.createElement('a');
     a.href = url; a.download = 'artes-meu-pedido-mys.zip'; a.click();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
+    mostrarToast('Baixei suas artes em arquivos separados. No WhatsApp, anexe o arquivo artes-meu-pedido-mys.zip na conversa.');
     dizerIA('Baixei o pacote com cada elemento em arquivo separado (artes originais e textos), a imagem da camiseta montada e o resumo com os tamanhos. Agora: 1) fecha o pedido pelo WhatsApp aqui da página; 2) na conversa, anexa esse arquivo artes-meu-pedido-mys.zip. Assim a fábrica recebe tudo pra imprimir do seu jeito.');
     /* Reforço: cópia no servidor da loja (pode sumir em deploy; oficial é o WhatsApp). */
     try {
@@ -1880,6 +1983,14 @@ if (typeof document !== 'undefined' && window.Loja) {
     iaMensagens.appendChild(div);
     rolarChatParaFim();
     return div;
+  }
+
+  function mostrarToast(texto) {
+    const t = document.getElementById('toast');
+    if (!t) return;
+    t.textContent = texto; t.hidden = false;
+    clearTimeout(mostrarToast._timer);
+    mostrarToast._timer = setTimeout(() => { t.hidden = true; }, 5200);
   }
   function dizerIA(texto) { bolha('ia', texto); }
   function rolarChatParaFim() {
