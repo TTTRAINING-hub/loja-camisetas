@@ -849,7 +849,6 @@ if (typeof document !== 'undefined' && window.Loja) {
     lado: 'frente',
     itens: { frente: [], costas: [] },
     selecionadoId: null,
-    guias: true,
     quantidade: 20,
   };
   /* Imagens enviadas no chat aguardando o cliente dizer onde ficam,
@@ -861,7 +860,7 @@ if (typeof document !== 'undefined' && window.Loja) {
      Um canvas só, sem flip 3D, sem camadas de SVG roubando o toque e
      sem recriar o DOM a cada movimento: desenhar() pinta foto tingida
      + itens + seleção. É o padrão Printful/Pacdora/CustomInk: canvas
-     central, toolbar curta, alças de seleção, área de impressão. */
+     central, toolbar curta, alças de seleção. Sem retângulos de área: a estampa é livre. */
   const MOCKUPS = {
     careca: { frente: 'img/mockup-careca-frente.jpg', costas: 'img/mockup-careca-costas.jpg' },
     polo: { frente: 'img/mockup-polo-frente.jpg', costas: 'img/mockup-polo-costas.jpg' },
@@ -1011,7 +1010,7 @@ if (typeof document !== 'undefined' && window.Loja) {
   function alcasGirar(a) { return a.girar; }
   /* Pinta um lado inteiro num ctx já transformado p/ coordenadas 600x640. */
   function desenharLado(ctx, lado, opcoes) {
-    const { guias = false, selecionado = false } = opcoes || {};
+    const { selecionado = false } = opcoes || {};
     ctx.clearRect(0, 0, 600, 640);
     ctx.save();
     ctx.beginPath(); ctx.ellipse(300, 598, 180, 16, 0, 0, Math.PI * 2);
@@ -1031,17 +1030,6 @@ if (typeof document !== 'undefined' && window.Loja) {
       ctx.closePath(); ctx.fill(); ctx.stroke();
     }
     est.itens[lado].forEach((item) => desenharItem(ctx, item));
-    if (guias) {
-      ctx.save();
-      ctx.strokeStyle = 'rgba(124,58,237,.55)'; ctx.lineWidth = 2; ctx.setLineDash([7, 6]);
-      ctx.strokeRect(205, 178, 190, 300);
-      if (lado === 'frente') ctx.strokeRect(340, 196, 72, 64);
-      ctx.setLineDash([]);
-      ctx.fillStyle = 'rgba(124,58,237,.95)';
-      ctx.font = '600 14px system-ui, sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('área da estampa', 300, 168);
-      ctx.restore();
-    }
     if (selecionado) {
       const item = est.itens[lado].find((i) => i.id === est.selecionadoId);
       if (item) desenharSelecao(ctx, item);
@@ -1053,7 +1041,7 @@ if (typeof document !== 'undefined' && window.Loja) {
     const ctx = canvasEstudio.getContext('2d');
     if (!ctx) return;
     ctx.setTransform(canvasEstudio.width / 600, 0, 0, canvasEstudio.height / 640, 0, 0);
-    desenharLado(ctx, est.lado, { guias: est.guias, selecionado: true });
+    desenharLado(ctx, est.lado, { selecionado: true });
   }
   function descricaoLado(lado) {
     const itens = est.itens[lado].map((i) => i.tipo === 'arte'
@@ -1301,7 +1289,6 @@ if (typeof document !== 'undefined' && window.Loja) {
   document.querySelectorAll('[data-lado]').forEach((b) => b.addEventListener('click', () => trocarLado(b.dataset.lado)));
   const btnVirar = $('#est-virar');
   if (btnVirar) btnVirar.addEventListener('click', () => trocarLado(est.lado === 'frente' ? 'costas' : 'frente'));
-  $('#est-guias').addEventListener('change', (e) => { est.guias = e.target.checked; render(); });
   $('#est-quantidade').addEventListener('input', (e) => {
     est.quantidade = Math.max(Loja.MINIMO, Math.min(999, parseInt(e.target.value, 10) || Loja.MINIMO));
     renderPreco();
@@ -1621,7 +1608,7 @@ if (typeof document !== 'undefined' && window.Loja) {
   if (btnCompartilhar) btnCompartilhar.addEventListener('click', async () => {
     try {
       const c = document.createElement('canvas'); c.width = 900; c.height = 960;
-      const x = c.getContext('2d'); x.scale(1.5, 1.5); desenharLado(x, est.lado, { semGuias: true });
+      const x = c.getContext('2d'); x.scale(1.5, 1.5); desenharLado(x, est.lado, {});
       const blob = await new Promise((res) => c.toBlob(res, 'image/png'));
       const arquivo = new File([blob], 'minha-camiseta-mys.png', { type: 'image/png' });
       if (navigator.canShare && navigator.canShare({ files: [arquivo] })) {
