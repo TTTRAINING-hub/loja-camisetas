@@ -17,7 +17,7 @@
 <meta name="apple-mobile-web-app-title" content="MYS Estampa">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="logo-mys-simbolo.png">
-<link rel="stylesheet" href="styles.css?v=9">
+<link rel="stylesheet" href="styles.css?v=10">
 </head>
 <body>
 
@@ -263,7 +263,7 @@
         <div id="est-palco">
           <canvas id="est-canvas" width="900" height="960" role="img" aria-label="Camiseta frente, sem estampa ainda"></canvas>
         </div>
-        <p class="est-dica-canvas" id="est-dica"><span id="est-lado-rotulo">Frente da camiseta</span> · toque numa arte ou texto pra selecionar, arraste pra mover, pinça pra tamanho.</p>
+        <p class="est-dica-canvas" id="est-dica"><span id="est-lado-rotulo">Frente da camiseta</span> · toque numa arte ou texto pra selecionar, arraste pra mover, pinça pra tamanho, lixeira vermelha pra excluir.</p>
         <div class="est-toolbar" role="toolbar" aria-label="Ferramentas do estúdio">
           <label class="est-ferramenta est-ferramenta-arte" for="est-arte-input" id="est-enviar-estampa-topo">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0l-4 4m4-4l4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -278,6 +278,25 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H4l2.3-2.9A8 8 0 1 1 21 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
             <span>Falar com a IA pra montar pra mim</span>
           </button>
+        </div>
+        <div class="est-item" id="est-item-controles" hidden>
+          <div class="est-item-topo">
+            <p class="est-rotulo">Selecionado: <strong id="est-item-nome"></strong></p>
+            <button type="button" class="est-item-excluir" id="est-item-excluir" aria-label="Excluir item selecionado da camiseta">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-8 0l1 13h8l1-13M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span id="est-item-excluir-rotulo">Excluir</span>
+            </button>
+          </div>
+          <label class="campo"><span>Tamanho</span><input type="range" id="est-item-tamanho" min="14" max="380" value="100"></label>
+          <label class="campo"><span>Girar</span><input type="range" id="est-item-rotacao" min="-180" max="180" value="0"></label>
+          <div class="est-item-botoes">
+            <button type="button" class="est-chip" id="est-item-centralizar">Centralizar</button>
+            <button type="button" class="est-chip" id="est-item-duplicar">Duplicar</button>
+            <button type="button" class="est-chip" id="est-item-girar">Girar 15°</button>
+            <button type="button" class="est-chip" id="est-item-frente">Trazer pra frente</button>
+            <button type="button" class="est-chip" id="est-remover-fundo">Remover fundo branco</button>
+          </div>
+          <p class="dica">Arraste com o dedo pra mover. Pinça com dois dedos muda o tamanho e gira. A bolinha roxa no canto redimensiona, a de cima gira e a <strong>lixeira vermelha</strong> no canto da arte exclui.</p>
         </div>
         <div class="est-cores-palco">
           <p class="est-cores-rotulo">Cor da camiseta: <strong id="est-cor-nome">Branco</strong></p>
@@ -297,20 +316,6 @@
       </div>
 
       <div class="estudio-controles">
-        <div class="est-item" id="est-item-controles" hidden>
-          <p class="est-rotulo">Selecionado: <strong id="est-item-nome"></strong></p>
-          <label class="campo"><span>Tamanho</span><input type="range" id="est-item-tamanho" min="14" max="380" value="100"></label>
-          <label class="campo"><span>Girar</span><input type="range" id="est-item-rotacao" min="-180" max="180" value="0"></label>
-          <div class="est-item-botoes">
-            <button type="button" class="est-chip" id="est-item-centralizar">Centralizar</button>
-            <button type="button" class="est-chip" id="est-item-duplicar">Duplicar</button>
-            <button type="button" class="est-chip" id="est-item-girar">Girar 15°</button>
-            <button type="button" class="est-chip" id="est-item-frente">Trazer pra frente</button>
-            <button type="button" class="est-chip" id="est-remover-fundo">Remover fundo branco</button>
-            <button type="button" class="est-chip est-chip-perigo" id="est-item-excluir">Excluir</button>
-          </div>
-          <p class="dica">Arraste com o dedo pra mover. Pinça com dois dedos muda o tamanho e gira. A bolinha roxa no canto redimensiona e a de cima gira.</p>
-        </div>
 
         <details class="est-detalhes est-detalhes-controles" id="est-detalhes-arte">
           <summary><span class="etapa">1</span> Texto e começar rápido</summary>
@@ -617,6 +622,6 @@
   Ver a camisa
 </button>
 <script src="app.js?v=9"></script>
-<script src="estudio.js?v=9"></script>
+<script src="estudio.js?v=10"></script>
 </body>
 </html>
