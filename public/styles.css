@@ -1082,3 +1082,13 @@ body.ia-aberto{overflow:hidden}
 .tab{font-size:.85rem}
 .hero-selo{white-space:normal;max-width:46%}
 .cartao a{color:inherit;text-decoration:none}
+
+/* ---------- Revisão 22/12: olhar de cliente (família/ocasiões) ---------- */
+@media(min-width:1020px){#ocasioes .cartoes{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:640px){
+  .hero-selo-1{left:3%}
+  .hero-selo-2{right:3%}
+  .hero-selo-3{left:5%}
+  .topo .btn-instalar-texto{display:none}
+}
+.rodape a{font-weight:800}
