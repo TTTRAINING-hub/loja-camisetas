@@ -86,6 +86,18 @@ function caminhoTexto(p) {
   return 'ainda vou enviar a arte ou quero ajuda para montar';
 }
 
+/* Data estimada de pronta: 10 dias úteis a partir de hoje (sem feriados;
+   a data final é confirmada no WhatsApp com a agenda da fábrica). */
+function dataProntaEstimada(hoje) {
+  const d = new Date(hoje || Date.now());
+  let restantes = 10;
+  while (restantes > 0) {
+    d.setDate(d.getDate() + 1);
+    if (d.getDay() !== 0 && d.getDay() !== 6) restantes--;
+  }
+  return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+}
+
 function brl(valor) {
   return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 }
@@ -255,7 +267,7 @@ function resolverRota(hash) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { CATALOGO, CORES, precoUnitario, estimarFrete, regraPagamento, caminhoTexto, MINIMO, FRETE_GRATIS_ACIMA, ROTAS, resolverRota, normalizarItemCarrinho, adicionarItemCarrinho, removerItemCarrinho, totalCarrinho, mensagemWhatsAppCarrinho };
+  module.exports = { CATALOGO, CORES, precoUnitario, estimarFrete, regraPagamento, caminhoTexto, MINIMO, FRETE_GRATIS_ACIMA, ROTAS, resolverRota, normalizarItemCarrinho, adicionarItemCarrinho, removerItemCarrinho, totalCarrinho, mensagemWhatsAppCarrinho, dataProntaEstimada };
 }
 
 /* ---------------- Interface (só no navegador) ---------------- */
@@ -340,6 +352,18 @@ if (typeof document !== 'undefined') {
       const destino = link.dataset.rota || resolverRota(link.getAttribute && link.getAttribute('href'));
       if (e && typeof e.preventDefault === 'function') e.preventDefault();
       irPara(destino);
+    });
+  });
+
+  /* Cartões de ocasião da página inicial: abrem o Estúdio já com o
+     modelo da ocasião montado (chá de bebê, formatura, homenagem). */
+  document.querySelectorAll('[data-preset-link]').forEach((link) => {
+    link.addEventListener('click', () => {
+      const preset = link.dataset.presetLink;
+      setTimeout(() => {
+        const botao = document.querySelector('[data-preset="' + preset + '"]');
+        if (botao) botao.click();
+      }, 60);
     });
   });
 
@@ -543,7 +567,8 @@ if (typeof document !== 'undefined') {
       <div><dt>Quantidade</dt><dd>${p.totalPecas} peças</dd></div>
       <div><dt>Preço por peça</dt><dd>${brl(p.unitario)}${desconto}</dd></div>
       <div><dt>Subtotal</dt><dd>${brl(p.subtotal)}</dd></div>
-      <div><dt>Frete</dt><dd>${freteTxt}</dd></div>`;
+      <div><dt>Frete</dt><dd>${freteTxt}</dd></div>
+      <div><dt>Pronta por volta de</dt><dd>${dataProntaEstimada()} (10 dias úteis)</dd></div>`;
     $('#resumo-total').textContent = brl(p.total) + (p.frete === null ? ' + frete' : '');
     $('#resumo-pagamento').textContent = 'Pagamento: ' + p.pagamento + '. Produção em 10 dias úteis após aprovação da arte e confirmação do pagamento.';
     const alerta = $('#resumo-alerta');
