@@ -17,7 +17,7 @@
 <meta name="apple-mobile-web-app-title" content="MYS Estampa">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="logo-mys-simbolo.png">
-<link rel="stylesheet" href="styles.css?v=12">
+<link rel="stylesheet" href="styles.css?v=13">
 </head>
 <body>
 
@@ -50,7 +50,7 @@
     <div class="hero-texto">
       <p class="selo">MYS Estampa · direto da fábrica · Contagem, MG</p>
       <h1>Camisetas personalizadas para o seu grupo, <span>sem intermediário</span></h1>
-      <p class="hero-sub">Make Your Self: monte sua camiseta do seu jeito. Times, empresas, eventos, turmas e homenagens. Você monta o pedido aqui em 1 minuto, vê o preço na hora e fecha pelo WhatsApp. A gente estampa, sublima e envia para todo o Brasil.</p>
+      <p class="hero-sub">Make Your Self: monte sua camiseta do seu jeito. Times, empresas, eventos, turmas, família, igreja, formatura e homenagens. Você monta o pedido aqui em 1 minuto, vê o preço na hora e fecha pelo WhatsApp. A gente estampa, sublima e envia para todo o Brasil.</p>
       <ul class="hero-fatos">
         <li><strong>A partir de 10 peças</strong><span>pedido mínimo baixo, para grupo de verdade</span></li>
         <li><strong>10 dias úteis</strong><span>prazo de produção, dito na cara</span></li>
@@ -139,8 +139,18 @@
       </article>
       <article class="cartao">
         <img class="foto-cartao" src="img/catalogo-homenagem.jpg" width="800" height="800" loading="lazy" alt="Camiseta branca de homenagem com estampa delicada de mãe e bebê cercada de flores">
-        <h3><a href="#/estudio">Homenagens e família →</a></h3>
+        <h3><a href="#/estudio" data-preset-link="homenagem">Homenagens e família →</a></h3>
         <p>Aniversário, formatura, chá de bebê, despedida e homenagem a quem partiu. A arte vai do seu jeito.</p>
+      </article>
+      <article class="cartao">
+        <img class="foto-cartao" src="img/catalogo-pv-estampada.jpg" width="800" height="800" loading="lazy" alt="Camiseta branca com estampa floral delicada e beija-flor">
+        <h3><a href="#/estudio" data-preset-link="cha-bebe">Chá de bebê e datas especiais →</a></h3>
+        <p>Chá de bebê, chá revelação, aniversário, Dia das Mães e encontro de família: a família toda combinando na foto.</p>
+      </article>
+      <article class="cartao">
+        <img class="foto-cartao" src="img/catalogo-algodao-premium.jpg" width="800" height="800" loading="lazy" alt="Camiseta de algodão premium com acabamento macio">
+        <h3><a href="#/estudio" data-preset-link="formatura">Igreja, escola e formatura →</a></h3>
+        <p>Ministério, turma da escola, formatura e excursão: uma arte só, grade de tamanhos pra todo mundo.</p>
       </article>
       <article class="cartao">
         <img class="foto-cartao" src="img/catalogo-preta-frase.jpg" width="800" height="800" loading="lazy" alt="Camiseta preta com a frase Faça Acontecer estampada na frente">
@@ -212,6 +222,13 @@
       <a class="btn btn-claro" href="#/pedido">Já tenho minha arte pronta</a>
     </div>
   </section>
+  <footer class="rodape">
+    <img class="logo-rodape" src="logo-mys-estampa.png" alt="MYS Estampa — Make Your Self" width="720" height="720">
+    <p>Produção própria em Contagem, MG · envio para todo o Brasil</p>
+    <p>Negócio de família, do Flavio e da Rosane: você monta, a gente produz.</p>
+    <p>Pedido mínimo de 10 peças · produção em 10 dias úteis · frete grátis acima de R$ 499 · pagamento no Pix</p>
+    <p><a href="#/ajuda">Medidas, pagamento, prazo e dúvidas frequentes</a></p>
+  </footer>
   </section>
 
   <section class="view" data-view="catalogo">
@@ -334,6 +351,8 @@
             <button type="button" class="est-chip" data-preset="frase">Frase no centro</button>
             <button type="button" class="est-chip" data-preset="aniversario">Aniversário com foto</button>
             <button type="button" class="est-chip" data-preset="homenagem">Homenagem com foto</button>
+            <button type="button" class="est-chip" data-preset="cha-bebe">Chá de bebê</button>
+            <button type="button" class="est-chip" data-preset="formatura">Formatura / turma</button>
           </div>
           <label class="upload" for="est-arte-input" id="est-arte-botao" style="width:100%;text-align:left;font:inherit">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0l-4 4m4-4l4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
@@ -469,9 +488,7 @@
             <path d="M108 42a44 44 0 0 0 84 0" fill="none" stroke="#0a1f44" stroke-opacity="0.18" stroke-width="2.5"/>
             <image id="previa-arte" x="95" y="110" width="110" height="110" preserveAspectRatio="xMidYMid meet" hidden></image>
             <g id="previa-placeholder">
-              <rect x="105" y="118" width="90" height="74" rx="8" fill="none" stroke="#0a1f44" stroke-opacity="0.3" stroke-dasharray="6 5" stroke-width="2"/>
-              <text x="150" y="150" text-anchor="middle" font-size="12" fill="#0a1f44" opacity="0.55">sua arte</text>
-              <text x="150" y="168" text-anchor="middle" font-size="12" fill="#0a1f44" opacity="0.55">aqui</text>
+              <text x="150" y="150" text-anchor="middle" font-size="13" font-weight="700" fill="#0a1f44" opacity="0.45">sua arte aqui</text>
             </g>
           </svg>
           <p class="previa-legenda" id="previa-legenda">Prévia ilustrativa. A arte final é aprovada com você no WhatsApp antes de produzir.</p>
@@ -565,6 +582,10 @@
         <p>Peça personalizada é feita só para o seu grupo, então não tem troca por tamanho ou gosto. Confira a tabela de medidas e a grade de cada pessoa antes de fechar. Defeito de fabricação a gente resolve.</p>
       </details>
       <details>
+        <summary>Tem baby look, modelagem feminina ou tamanho infantil?</summary>
+        <p>A grade da página é a modelagem tradicional (P ao XG). Se o seu grupo precisa de baby look, modelagem feminina ou tamanhos infantis, pergunte no WhatsApp antes de fechar a grade: a gente confirma o que a fábrica consegue fazer para o seu pedido, sem você pagar antes dessa confirmação.</p>
+      </details>
+      <details>
         <summary>Quais tecidos vocês trabalham?</summary>
         <p>Algodão fio 30.1, penteado e Pima, malha PV, oversized, piquet polo, Dry Fit e Dry Fit com proteção UV50+, incluindo manga longa. Veja todos os modelos e preços no catálogo acima.</p>
       </details>
@@ -633,7 +654,7 @@
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 4 7l2 3 2-1v11h8V9l2 1 2-3-5-3a3 3 0 0 1-6 0z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
   Ver a camisa
 </button>
-<script src="app.js?v=10"></script>
-<script src="estudio.js?v=12"></script>
+<script src="app.js?v=11"></script>
+<script src="estudio.js?v=13"></script>
 </body>
 </html>
