@@ -1584,6 +1584,18 @@ if (typeof document !== 'undefined' && window.Loja) {
       est.itens.frente.push(novoItemTexto({ texto: 'FELIZ ANIVERSÁRIO!', cor: contraste, tamanho: 42, posicao: 'centro', y: 212 }));
       est.itens.frente.push(novoItemArte({ nomeArquivo: 'foto do aniversariante', posicao: 'centro' }));
       est.lado = 'frente';
+    } else if (nome === 'cha-bebe') {
+      est.modeloId = 'algodao-penteado'; est.gola = 'careca'; est.tecnica = 'dtf';
+      est.itens.frente.push(novoItemTexto({ texto: 'CHÁ DE BEBÊ', cor: contraste, tamanho: 44, posicao: 'centro', y: 212 }));
+      est.itens.frente.push(novoItemArte({ nomeArquivo: 'foto ou arte do chá', posicao: 'centro' }));
+      est.itens.frente.push(novoItemTexto({ texto: 'FAMÍLIA REUNIDA', cor: contraste, tamanho: 30, posicao: 'frente-baixo' }));
+      est.lado = 'frente';
+    } else if (nome === 'formatura') {
+      est.modeloId = 'algodao-301'; est.gola = 'careca'; est.tecnica = 'dtf';
+      est.itens.frente.push(novoItemTexto({ texto: 'FORMANDOS', cor: contraste, tamanho: 46, posicao: 'centro', y: 212 }));
+      est.itens.frente.push(novoItemTexto({ texto: 'NOSSA TURMA', cor: contraste, tamanho: 32, posicao: 'frente-baixo' }));
+      est.itens.costas.push(novoItemTexto({ texto: 'SEU NOME', cor: contraste, tamanho: 36, posicao: 'nome-costas' }));
+      est.lado = 'frente';
     } else if (nome === 'homenagem') {
       est.modeloId = 'algodao-301'; est.gola = 'careca'; est.tecnica = 'dtf';
       est.itens.frente.push(novoItemArte({ nomeArquivo: 'foto da homenagem', posicao: 'centro' }));
