@@ -86,14 +86,19 @@ function caminhoTexto(p) {
   return 'ainda vou enviar a arte ou quero ajuda para montar';
 }
 
-/* Data estimada de pronta: 10 dias úteis a partir de hoje (sem feriados;
-   a data final é confirmada no WhatsApp com a agenda da fábrica). */
+/* Data estimada de pronta: 10 dias úteis a partir de hoje, pulando fins
+   de semana e feriados nacionais fixos (Natal, Ano Novo etc. não contam
+   como dia de produção). A data final é confirmada no WhatsApp com a
+   agenda da fábrica, pois a produção só começa após aprovação da arte
+   e confirmação do pagamento. */
+const FERIADOS_FIXOS = ['01-01', '04-21', '05-01', '09-07', '10-12', '11-02', '11-15', '11-20', '12-25'];
 function dataProntaEstimada(hoje) {
   const d = new Date(hoje || Date.now());
   let restantes = 10;
   while (restantes > 0) {
     d.setDate(d.getDate() + 1);
-    if (d.getDay() !== 0 && d.getDay() !== 6) restantes--;
+    const mesDia = String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    if (d.getDay() !== 0 && d.getDay() !== 6 && !FERIADOS_FIXOS.includes(mesDia)) restantes--;
   }
   return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
 }
@@ -279,7 +284,7 @@ if (typeof document !== 'undefined') {
     personalizada: true,
     arteNome: null,
     quantidades: Object.fromEntries(TAMANHOS.map((t) => [t, 0])),
-    whatsappLoja: '5531975582244', // número da fábrica; /api/config pode atualizar
+    whatsappLoja: '5531990011867', // WhatsApp oficial MYS (31) 99001-1867, trocado em 25/12/2026; /api/config (WHATSAPP_NUMBER no Render) pode atualizar — manter os dois iguais
     estudio: null, // resumo do mockup montado no Estúdio de Criação (estudio.js)
   };
   estado.quantidades.M = 5; estado.quantidades.G = 5; // exemplo inicial já no mínimo
@@ -568,7 +573,7 @@ if (typeof document !== 'undefined') {
       <div><dt>Preço por peça</dt><dd>${brl(p.unitario)}${desconto}</dd></div>
       <div><dt>Subtotal</dt><dd>${brl(p.subtotal)}</dd></div>
       <div><dt>Frete</dt><dd>${freteTxt}</dd></div>
-      <div><dt>Pronta por volta de</dt><dd>${dataProntaEstimada()} (10 dias úteis)</dd></div>`;
+      <div><dt>Pronta por volta de</dt><dd>${dataProntaEstimada()} (estimativa de 10 dias úteis, confirma no WhatsApp)</dd></div>`;
     $('#resumo-total').textContent = brl(p.total) + (p.frete === null ? ' + frete' : '');
     $('#resumo-pagamento').textContent = 'Pagamento: ' + p.pagamento + '. Produção em 10 dias úteis após aprovação da arte e confirmação do pagamento.';
     const alerta = $('#resumo-alerta');
