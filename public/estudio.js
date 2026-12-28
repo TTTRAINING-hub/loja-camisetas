@@ -111,7 +111,7 @@ function montarProposta({ ocasiao, corNome, corHex, texto, texto2, estilo, temLo
     else if (t1) base.frente.push(novoItemTexto({ texto: t1, fonte, cor: contraste, tamanho: 30 * grande, posicao: 'peito-esquerdo' }));
     base.costas.push(novoItemTexto({ texto: t2 || 'NOME', fonte, cor: contraste, tamanho: 40 * grande, posicao: 'nome-costas' }));
     base.costas.push(novoItemTexto({ texto: '10', fonte, cor: contraste, tamanho: 150 * grande, posicao: 'numero-costas' }));
-    base.explicacao = 'Para time, montei Dry Fit com estampa maior e sublimação (cor viva que não racha no jogo), escudo no peito e nome + número nas costas. Clique no nome e no número para trocar pelos de cada jogador.';
+    base.explicacao = 'Para time, montei Dry Fit todo sublimado, com a arte na peça inteira — frente, costas e mangas (cor viva que não racha no jogo), escudo no peito e nome + número nas costas. Clique no nome e no número para trocar pelos de cada jogador.';
   } else if (ocasiao === 'empresa') {
     base.modeloId = 'piquet-polo'; base.gola = 'polo'; base.tecnica = 'dtf';
     if (temLogo) base.frente.push(novoItemArte({ nomeArquivo: 'logomarca da empresa', posicao: 'peito-esquerdo' }));
@@ -241,7 +241,7 @@ const MODELO_FALA = {
   'oversized': 'oversized (modelagem ampla e moderna)',
   'piquet-polo': 'polo piquet (cara de uniforme de empresa)',
   'dry-basico': 'Dry Fit (tecido leve de esporte, que seca rápido)',
-  'dry-estampa-maior': 'Dry Fit com estampa maior (jeito de uniforme de time)',
+  'dry-estampa-maior': 'Dry Fit todo sublimado (arte na peça inteira, jeito de uniforme de time)',
   'uv-regata': 'regata com proteção UV50+',
   'uv-personalizada': 'camiseta com proteção UV50+ personalizada',
   'uv-manga-longa': 'manga longa com proteção UV50+',
@@ -482,7 +482,8 @@ function interpretarComando(textoBruto, opcoes) {
     else if (/\boversized\b|\bbem larg[ao]\b/.test(n)) modeloId = 'oversized';
     else if (/\bpima\b/.test(n)) modeloId = 'algodao-pima';
     else if (/\bpenteado\b/.test(n)) modeloId = 'algodao-penteado';
-    else if (/\bdry ?fit\b|\bdry\b/.test(n)) modeloId = /\b(time|uniforme|estampa (maior|grande))\b/.test(n) ? 'dry-estampa-maior' : 'dry-basico';
+    else if (/\b(todo sublimad\w*|sublimacao total|sublimada total)\b/.test(n)) modeloId = 'dry-estampa-maior';
+    else if (/\bdry ?fit\b|\bdry\b/.test(n)) modeloId = /\b(time|uniforme|estampa grande|todo sublimad\w*)\b/.test(n) ? 'dry-estampa-maior' : 'dry-basico';
     else if (/\bmalha pv\b|\bpv\b/.test(n)) modeloId = /\blisa\b/.test(n) ? 'pv-lisa' : 'pv-estampada';
     else if (/\buv\b|\bprotecao (do )?sol\b/.test(n)) modeloId = 'uv-personalizada';
     else if (/\balgodao\b/.test(n)) modeloId = 'algodao-301';
