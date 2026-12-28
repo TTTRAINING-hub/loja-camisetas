@@ -216,8 +216,9 @@ function normalizarItemCarrinho(dados) {
     shortMesmoTamanho: !kitBruto || kitBruto.shortMesmoTamanho !== false,
     corMeiao: String((kitBruto && kitBruto.corMeiao) || 'Preto').slice(0, 40),
     jogadores: Array.isArray(kitBruto && kitBruto.jogadores)
-      ? kitBruto.jogadores.slice(0, 200).map((j) => String(j).slice(0, 80))
-      : parseJogadores(kitBruto && kitBruto.jogadoresTexto),
+      ? kitBruto.jogadores.slice(0, 200).map((j) => String(j).slice(0, 120))
+      : parseJogadores(kitBruto && kitBruto.observacao),
+    observacao: String((kitBruto && (kitBruto.observacao || kitBruto.jogadoresTexto)) || '').slice(0, 5000),
     nomeIndividual: Boolean(kitBruto && kitBruto.nomeIndividual),
   } : null;
   if (kit && kit.shortMesmoTamanho) {
@@ -309,7 +310,7 @@ function mensagemWhatsAppCarrinho(itens, dados) {
     if (grade.length) {
       linhas.push('Tamanhos e estilo:');
       grade.forEach((l) => linhas.push(`- ${l}`));
-      linhas.push(`Quantidade total: ${item.quantidade} peças`);
+      linhas.push(`Quantidade total: ${item.quantidade} ${item.unidade === 'kit' ? 'kits' : 'peças'}`);
     } else {
       linhas.push(`Quantidade: ${item.quantidade} peças (tamanhos a escolher aqui na conversa)`);
     }
@@ -324,10 +325,10 @@ function mensagemWhatsAppCarrinho(itens, dados) {
         ? 'Nome de cada jogador: sim, já somado no preço por kit.'
         : 'Nome de cada jogador: não (só número, escudo e patrocinador na arte).');
       if (item.kit.jogadores.length) {
-        linhas.push('Lista de jogadores (número e nome):');
+        linhas.push('OBSERVAÇÃO — nomes, números e tamanho de cada kit:');
         item.kit.jogadores.forEach((j) => linhas.push(`- ${j}`));
       } else {
-        linhas.push('Lista de jogadores: vou mandar aqui na conversa.');
+        linhas.push('OBSERVAÇÃO: ainda não tenho a lista de nomes, números e tamanhos. Combino aqui pelo WhatsApp.');
       }
     }
     if (item.personalizada) {
@@ -741,6 +742,7 @@ if (typeof document !== 'undefined') {
       shortMesmoTamanho: estado.kit.shortMesmoTamanho,
       corMeiao: estado.kit.corMeiao,
       jogadores,
+      observacao: estado.kit.jogadoresTexto,
       nomeIndividual: kitTemNomeIndividual(jogadores),
     } : null;
     const unitario = Math.round((precoUnitario(estado.modelo.preco, totalPecas)
@@ -793,7 +795,8 @@ if (typeof document !== 'undefined') {
       ${p.kit ? `<div><dt>Kit completo</dt><dd>Camisa + short + meião por jogador. Short e meião só no kit completo.</dd></div>
       <div><dt>Tamanhos do short</dt><dd>${TAMANHOS.filter((t) => p.kit.tamanhosShort[t] > 0).map((t) => `${t}: ${p.kit.tamanhosShort[t]}`).join(' · ') || 'iguais aos da camisa'}</dd></div>
       <div><dt>Cor do meião</dt><dd>${p.kit.corMeiao}</dd></div>
-      <div><dt>Jogadores</dt><dd>${p.kit.jogadores.length ? `${p.kit.jogadores.length} na lista${p.kit.nomeIndividual ? ', com nome de cada um' : ', só número'}` : 'lista a mandar no WhatsApp'}</dd></div>` : ''}
+      <div><dt>Jogadores</dt><dd>${p.kit.jogadores.length ? `${p.kit.jogadores.length} na lista${p.kit.nomeIndividual ? ', com nome de cada um' : ', só número'}` : 'lista a combinar no WhatsApp, sem travar o pedido'}</dd></div>
+      ${p.kit.jogadores.length ? `<div><dt>Observação</dt><dd>${p.kit.jogadores.map((j) => j.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')).join('<br>')}</dd></div>` : ''}` : ''}
       <div><dt>Quantidade</dt><dd>${p.totalPecas} ${unidadeAtual === 'kit' ? 'kits' : 'peças'}</dd></div>
       <div><dt>Preço por ${unidadeAtual}</dt><dd>${brl(p.unitario)}${desconto}${p.kit && p.kit.nomeIndividual && p.modelo.nomeExtra ? ` (já com o nome de cada jogador)` : ''}</dd></div>
       <div><dt>Subtotal</dt><dd>${brl(p.subtotal)}</dd></div>
@@ -869,8 +872,8 @@ if (typeof document !== 'undefined') {
         ? 'Nome de cada jogador: sim, já somado no preço por kit.'
         : 'Nome de cada jogador: não (só número, escudo e patrocinador na arte).') : null,
       ...(p.kit && p.kit.jogadores.length
-        ? ['Lista de jogadores (número e nome):', ...p.kit.jogadores.map((j) => `- ${j}`)]
-        : p.kit ? ['Lista de jogadores: vou mandar aqui na conversa.'] : []),
+        ? ['OBSERVAÇÃO — nomes, números e tamanho de cada kit:', ...p.kit.jogadores.map((j) => `- ${j}`)]
+        : p.kit ? ['OBSERVAÇÃO: ainda não tenho a lista de nomes, números e tamanhos. Combino aqui pelo WhatsApp.'] : []),
       `Quantidade total: ${p.totalPecas} ${p.unidade === 'kit' ? 'kits' : 'peças'}`,
       `Preço por ${p.unidade || 'peça'}: ${brl(p.unitario)}`,
       `Subtotal: ${brl(p.subtotal)}`,
@@ -926,7 +929,7 @@ if (typeof document !== 'undefined') {
         titulo.textContent = `${indice + 1}. ${item.modeloNome} — cor ${item.cor}`;
         el.appendChild(titulo);
         const detalhes = [
-          grade ? `Tamanhos: ${grade} (${item.quantidade} peças)` : `${item.quantidade} peças — tamanhos a escolher`,
+          grade ? `Tamanhos: ${grade} (${item.quantidade} peças)` : `${item.quantidade} ${item.unidade === 'kit' ? 'kits' : 'peças'} — tamanhos a escolher`,
           item.personalizada ? 'Com estampa personalizada' : 'Lisa, sem estampa',
           item.estudio && item.estudio.golaNome ? `Gola: ${item.estudio.golaNome}` : null,
           item.estudio && item.estudio.tecnicaNome ? `Técnica: ${item.estudio.tecnicaNome}` : null,
@@ -1051,7 +1054,7 @@ if (typeof document !== 'undefined') {
       estado.kit.tamanhosShort = { ...item.kit.tamanhosShort };
       estado.kit.shortMesmoTamanho = item.kit.shortMesmoTamanho;
       estado.kit.corMeiao = item.kit.corMeiao;
-      estado.kit.jogadoresTexto = item.kit.jogadores.join('\n');
+      estado.kit.jogadoresTexto = item.kit.observacao || item.kit.jogadores.join('\n');
       const chk = $('#cfg-short-mesmo');
       if (chk) chk.checked = estado.kit.shortMesmoTamanho;
       const gShort = $('#cfg-tamanhos-short');
