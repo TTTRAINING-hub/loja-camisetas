@@ -26,6 +26,22 @@ const CATALOGO = [
     desc: 'Dry Fit com estampa DTF pequena no peito: escudo, logo ou nome, com acabamento limpo.' },
   { id: 'dry-estampa-maior', nome: 'Dry Fit todo sublimado', categoria: 'esportivo', tag: 'Time completo', preco: 57.90, precoMax: 67.90,
     desc: 'Sublimação na peça inteira: frente, costas e mangas com a sua arte, cor na peça toda, do jeito do uniforme de time e do abadá de bloco pro Carnaval — patrocínio, número e nome.' },
+  { id: 'kit-time-promocional', nome: 'Kit completo de time — Promocional', categoria: 'esportivo', tag: 'Kit completo', preco: 120.00,
+    kit: true, unidade: 'kit', minimo: 30, nomeExtra: null,
+    busca: 'kit completo time futebol futsal uniforme short calcao meiao jogador escolinha colegio',
+    desc: 'Camisa todo sublimada + short + meião, por jogador. Escudo e número na arte, sem nome individual. Para escolinha, colégio e time grande: mínimo de 30 kits. Short e meião só no kit completo.' },
+  { id: 'kit-time-ouro', nome: 'Kit completo de time — Ouro', categoria: 'esportivo', tag: 'Kit completo', preco: 150.00,
+    kit: true, unidade: 'kit', minimo: 10, nomeExtra: 5.00,
+    busca: 'kit completo time futebol futsal uniforme short calcao meiao jogador varzea',
+    desc: 'Camisa Dry Fit todo sublimada + short + meião, por jogador. Escudo, número e patrocinador na arte. Nome de cada jogador: + R$ 5,00 por kit. Short e meião só no kit completo.' },
+  { id: 'kit-time-ouro-mais', nome: 'Kit completo de time — Ouro +', categoria: 'esportivo', tag: 'Kit completo', preco: 160.00,
+    kit: true, unidade: 'kit', minimo: 10, nomeExtra: 5.00,
+    busca: 'kit completo time futebol futsal uniforme short calcao meiao jogador varzea patrocinio',
+    desc: 'Igual ao Ouro, com o short também todo sublimado com a arte do time, números e patrocínios. Nome de cada jogador: + R$ 5,00 por kit. Short e meião só no kit completo.' },
+  { id: 'kit-time-premium', nome: 'Kit completo de time — Premium', categoria: 'esportivo', tag: 'Kit completo', preco: 215.00,
+    kit: true, unidade: 'kit', minimo: 10, nomeExtra: 2.00,
+    busca: 'kit completo time futebol futsal uniforme short calcao meiao jogador premium',
+    desc: 'A linha mais completa do kit: camisa + short + meião, por jogador, acabamento premium e escudo em destaque na arte. Nome de cada jogador: + R$ 2,00 por kit. Short e meião só no kit completo.' },
   { id: 'uv-regata', nome: 'UV50+ regata', categoria: 'uv', tag: 'Proteção UV', preco: 64.90,
     desc: 'Regata Dry Fit com proteção UV50+ para treino, praia, obra e trabalho ao ar livre.' },
   { id: 'uv-personalizada', nome: 'UV50+ personalizada', categoria: 'uv', tag: 'Proteção UV', preco: 79.90,
@@ -71,6 +87,36 @@ function precoUnitario(precoBase, quantidade) {
   const calculado = Math.round(base * faixaQuantidade(quantidade).fator * 10) / 10;
   const pisoCusto = Math.ceil((base / 1.6) * 100) / 100;
   return Math.max(calculado, pisoCusto);
+}
+
+/* Kit completo de time (ordem do Flavio 28/12/2026, preços copiados da
+   Lider Sport): camisa + short + meião por jogador. Short e meião NÃO
+   são vendidos separados — só dentro do kit. A camisa avulsa continua
+   sendo o Dry Fit todo sublimado. Nome individual tem acréscimo por kit
+   nas linhas Ouro/Ouro + (+R$ 5) e Premium (+R$ 2); no Promocional não
+   há nome individual, igual à Lider. */
+function minimoModelo(modelo) {
+  return (modelo && modelo.minimo) || MINIMO;
+}
+function parseJogadores(texto) {
+  return String(texto || '').split('\n').map((l) => l.trim()).filter(Boolean).slice(0, 200);
+}
+/* Linha da lista tem nome? Formato sugerido: "10 - João" ou "João - 10 - M".
+   Só número e tamanho não contam como nome. */
+function jogadorTemNome(linha) {
+  const resto = String(linha || '')
+    .replace(/[0-9]/g, ' ')
+    .replace(/\b(P|M|G|GG|XG)\b/gi, ' ')
+    .replace(/[^A-Za-zÀ-ÖØ-öø-ÿ]/g, ' ')
+    .trim();
+  return resto.length >= 2;
+}
+function kitTemNomeIndividual(jogadores) {
+  return (jogadores || []).some(jogadorTemNome);
+}
+function extraNomeKit(modelo, kit) {
+  if (!modelo || !modelo.kit || !kit || !kit.nomeIndividual) return 0;
+  return Number(modelo.nomeExtra) || 0;
 }
 
 /* Estimativa simples de frete pela região do CEP.
@@ -164,7 +210,20 @@ function normalizarItemCarrinho(dados) {
   const corNome = d.corNome || (typeof d.cor === 'string' ? d.cor : (d.cor && d.cor.nome)) || 'Branco';
   const corDoCatalogo = CORES.find((c) => c.nome === corNome) || null;
   const resumo = d.estudio || d.resumo || null;
-  const unitario = precoUnitario(precoBase, quantidade);
+  const kitBruto = d.kit && typeof d.kit === 'object' ? d.kit : null;
+  const kit = doCatalogo && doCatalogo.kit ? {
+    tamanhosShort: lerGrade(kitBruto && kitBruto.tamanhosShort),
+    shortMesmoTamanho: !kitBruto || kitBruto.shortMesmoTamanho !== false,
+    corMeiao: String((kitBruto && kitBruto.corMeiao) || 'Preto').slice(0, 40),
+    jogadores: Array.isArray(kitBruto && kitBruto.jogadores)
+      ? kitBruto.jogadores.slice(0, 200).map((j) => String(j).slice(0, 80))
+      : parseJogadores(kitBruto && kitBruto.jogadoresTexto),
+    nomeIndividual: Boolean(kitBruto && kitBruto.nomeIndividual),
+  } : null;
+  if (kit && kit.shortMesmoTamanho) {
+    TAMANHOS.forEach((t) => { kit.tamanhosShort[t] = quantidadesNormal[t]; });
+  }
+  const unitario = Math.round((precoUnitario(precoBase, quantidade) + extraNomeKit(doCatalogo, kit)) * 100) / 100;
   return {
     id: d.id || null,
     modeloId,
@@ -187,6 +246,9 @@ function normalizarItemCarrinho(dados) {
     quantidades,
     quantidadesNormal,
     quantidadesBaby,
+    kit,
+    minimo: minimoModelo(doCatalogo),
+    unidade: (doCatalogo && doCatalogo.unidade) || 'peça',
     quantidade,
     unitario,
     subtotal: Math.round(unitario * quantidade * 100) / 100,
@@ -227,7 +289,7 @@ function totalCarrinho(itens, cep) {
     frete,
     freteGratis: frete === 0 && lista.length > 0,
     total: Math.round((subtotal + (frete || 0)) * 100) / 100,
-    itensAbaixoMinimo: lista.filter((i) => i.quantidade < MINIMO).map((i) => i.id),
+    itensAbaixoMinimo: lista.filter((i) => i.quantidade < (i.minimo || MINIMO)).map((i) => i.id),
   };
 }
 
@@ -252,6 +314,22 @@ function mensagemWhatsAppCarrinho(itens, dados) {
       linhas.push(`Quantidade: ${item.quantidade} peças (tamanhos a escolher aqui na conversa)`);
     }
     linhas.push(`Estampa: ${item.personalizada ? 'personalizada' : 'lisa, sem estampa'}`);
+    if (item.kit) {
+      const shortTxt = TAMANHOS.filter((t) => item.kit.tamanhosShort[t] > 0)
+        .map((t) => `${t}: ${item.kit.tamanhosShort[t]}`).join(', ');
+      linhas.push('Kit completo por jogador: camisa todo sublimada + short + meião (short e meião só no kit completo).');
+      linhas.push(`Tamanhos do short: ${shortTxt || 'iguais aos da camisa'}`);
+      linhas.push(`Cor do meião: ${item.kit.corMeiao}`);
+      linhas.push(item.kit.nomeIndividual
+        ? 'Nome de cada jogador: sim, já somado no preço por kit.'
+        : 'Nome de cada jogador: não (só número, escudo e patrocinador na arte).');
+      if (item.kit.jogadores.length) {
+        linhas.push('Lista de jogadores (número e nome):');
+        item.kit.jogadores.forEach((j) => linhas.push(`- ${j}`));
+      } else {
+        linhas.push('Lista de jogadores: vou mandar aqui na conversa.');
+      }
+    }
     if (item.personalizada) {
       linhas.push(`Caminho: ${caminhoTexto(item)}`);
       linhas.push(item.arteNome
@@ -272,7 +350,7 @@ function mensagemWhatsAppCarrinho(itens, dados) {
         });
       }
     }
-    linhas.push(`Preço por peça: ${brl(item.unitario)}`);
+    linhas.push(`Preço por ${item.unidade || 'peça'}: ${brl(item.unitario)}`);
     linhas.push(`Subtotal deste item: ${brl(item.subtotal)}`);
     linhas.push('');
   });
@@ -312,7 +390,7 @@ function resolverRota(hash) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { CATALOGO, CORES, FAIXAS_QUANTIDADE, faixaQuantidade, precoUnitario, estimarFrete, regraPagamento, caminhoTexto, MINIMO, FRETE_GRATIS_ACIMA, ROTAS, resolverRota, normalizarItemCarrinho, adicionarItemCarrinho, removerItemCarrinho, totalCarrinho, mensagemWhatsAppCarrinho, dataProntaEstimada, gradeLinhas };
+  module.exports = { CATALOGO, CORES, FAIXAS_QUANTIDADE, faixaQuantidade, precoUnitario, estimarFrete, regraPagamento, caminhoTexto, MINIMO, FRETE_GRATIS_ACIMA, ROTAS, resolverRota, normalizarItemCarrinho, adicionarItemCarrinho, removerItemCarrinho, totalCarrinho, mensagemWhatsAppCarrinho, dataProntaEstimada, gradeLinhas, minimoModelo, parseJogadores, jogadorTemNome, kitTemNomeIndividual, extraNomeKit };
 }
 
 /* ---------------- Interface (só no navegador) ---------------- */
@@ -327,6 +405,12 @@ if (typeof document !== 'undefined') {
     quantidadesBaby: Object.fromEntries(TAMANHOS.map((t) => [t, 0])),
     whatsappLoja: '5531975582244', // WhatsApp oficial MYS: TIM (31) 97558-2244 (decisão 26/12/2026, WhatsApp já montado nele); /api/config (WHATSAPP_NUMBER no Render) pode atualizar — manter os dois iguais
     estudio: null, // resumo do mockup montado no Estúdio de Criação (estudio.js)
+    kit: {
+      tamanhosShort: Object.fromEntries(TAMANHOS.map((t) => [t, 0])),
+      shortMesmoTamanho: true,
+      corMeiao: 'Preto',
+      jogadoresTexto: '',
+    },
   };
   estado.quantidades.M = 5; estado.quantidades.G = 5; // exemplo inicial já no mínimo
 
@@ -337,7 +421,8 @@ if (typeof document !== 'undefined') {
      rola para o topo e atualiza o hash sem disparar loop de hashchange. */
   const temWindow = typeof window !== 'undefined';
   let rotaAtual = resolverRota(temWindow && window.location ? window.location.hash : '');
-  const somaGradeAtual = () => TAMANHOS.reduce((s, t) => s + estado.quantidades[t] + estado.quantidadesBaby[t], 0);
+  const somaGradeAtual = () => TAMANHOS.reduce((s, t) => s + estado.quantidades[t]
+    + (estado.modelo && estado.modelo.kit ? 0 : estado.quantidadesBaby[t]), 0);
   let totalPecasAtual = somaGradeAtual();
   let ignorarHashchange = false;
 
@@ -438,7 +523,7 @@ if (typeof document !== 'undefined') {
     const buscaEl = document.getElementById('busca-catalogo');
     const termo = buscaEl ? buscaEl.value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') : '';
     const achados = CATALOGO.filter((p) => (filtroCatalogo === 'todos' || p.categoria === filtroCatalogo)
-      && (!termo || (p.nome + ' ' + p.desc + ' ' + p.tag).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(termo)));
+      && (!termo || (p.nome + ' ' + p.desc + ' ' + p.tag + ' ' + (p.busca || '')).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(termo)));
     if (!achados.length) {
       grade.innerHTML = '<p class="carrinho-vazio">Nenhum modelo com esse nome. Tente “polo”, “UV” ou “algodão” — ou chame no WhatsApp que a gente indica o melhor tecido.</p>';
       return;
@@ -446,7 +531,7 @@ if (typeof document !== 'undefined') {
     achados.forEach((p) => {
       const el = document.createElement('article');
       el.className = 'produto';
-      el.style.setProperty('--foto', `url("img/${({'algodao-301':'catalogo-algodao','algodao-penteado':'catalogo-algodao-premium','algodao-pima':'catalogo-estampa-grande','pv-lisa':'empresa-equipe','pv-estampada':'catalogo-pv-estampada','oversized':'catalogo-oversized','piquet-polo':'catalogo-polo','dry-basico':'catalogo-dry-fit','dry-dtf-pequeno':'catalogo-preta-logo','dry-estampa-maior':'catalogo-sublimada-total','uv-regata':'catalogo-uv-regata','uv-personalizada':'catalogo-preta-sublimada','uv-manga-longa':'catalogo-uv-manga-longa','uv-outro-fornecedor':'catalogo-preta-colorida'}[p.id] || 'catalogo-pv-estampada')}.jpg")`);
+      el.style.setProperty('--foto', `url("img/${({'algodao-301':'catalogo-algodao','algodao-penteado':'catalogo-algodao-premium','algodao-pima':'catalogo-estampa-grande','pv-lisa':'empresa-equipe','pv-estampada':'catalogo-pv-estampada','oversized':'catalogo-oversized','piquet-polo':'catalogo-polo','dry-basico':'catalogo-dry-fit','dry-dtf-pequeno':'catalogo-preta-logo','dry-estampa-maior':'catalogo-sublimada-total','kit-time-promocional':'time-vestindo','kit-time-ouro':'time-vestindo','kit-time-ouro-mais':'time-vestindo','kit-time-premium':'time-vestindo','uv-regata':'catalogo-uv-regata','uv-personalizada':'catalogo-preta-sublimada','uv-manga-longa':'catalogo-uv-manga-longa','uv-outro-fornecedor':'catalogo-preta-colorida'}[p.id] || 'catalogo-pv-estampada')}.jpg")`);
       const precoTxt = p.precoMax
         ? `<small>a partir de</small> ${brl(p.preco)} <small>até ${brl(p.precoMax)}</small>`
         : `${brl(p.preco)}`;
@@ -454,9 +539,9 @@ if (typeof document !== 'undefined') {
         <span class="tag">${p.tag} · ${rotuloCategoria(p.categoria)}</span>
         <h3>${p.nome}</h3>
         <p>${p.desc}</p>
-        <div class="preco">${precoTxt} <small>/ peça (10+)</small></div>
-        <div class="volume"><strong>Quanto mais, menos por peça:</strong><br>10+: ${brl(precoUnitario(p.preco, 10))} · 20+: ${brl(precoUnitario(p.preco, 20))} · 50+: ${brl(precoUnitario(p.preco, 50))}<br>100+: ${brl(precoUnitario(p.preco, 100))} · 200+: ${brl(precoUnitario(p.preco, 200))} · 500+: ${brl(precoUnitario(p.preco, 500))} por peça</div>
-        <button class="btn btn-primario" type="button">Montar com este modelo</button>`;
+        <div class="preco">${precoTxt} <small>/ ${p.unidade || 'peça'} (${minimoModelo(p)}+)</small></div>
+        <div class="volume"><strong>Quanto mais, menos por ${p.unidade || 'peça'}:</strong><br>${minimoModelo(p)}+: ${brl(precoUnitario(p.preco, minimoModelo(p)))} · 20+: ${brl(precoUnitario(p.preco, 20))} · 50+: ${brl(precoUnitario(p.preco, 50))}<br>100+: ${brl(precoUnitario(p.preco, 100))} · 200+: ${brl(precoUnitario(p.preco, 200))} · 500+: ${brl(precoUnitario(p.preco, 500))} por ${p.unidade || 'peça'}</div>
+        <button class="btn btn-primario" type="button">${p.kit ? 'Montar o kit do meu time' : 'Montar com este modelo'}</button>`;
       el.querySelector('button').addEventListener('click', () => {
         $('#cfg-modelo').value = p.id;
         trocarModelo(p.id);
@@ -478,7 +563,7 @@ if (typeof document !== 'undefined') {
   CATALOGO.forEach((p) => {
     const opt = document.createElement('option');
     opt.value = p.id;
-    opt.textContent = `${p.nome} — ${p.precoMax ? 'a partir de ' : ''}${brl(p.preco)}/peça`;
+    opt.textContent = `${p.nome} — ${p.precoMax ? 'a partir de ' : ''}${brl(p.preco)}/${p.unidade || 'peça'}`;
     selModelo.appendChild(opt);
   });
   selModelo.value = estado.modelo.id;
@@ -486,6 +571,28 @@ if (typeof document !== 'undefined') {
     estado.modelo = CATALOGO.find((p) => p.id === id);
     $('#cfg-modelo-desc').textContent = estado.modelo.desc +
       (estado.modelo.precoMax ? ' O preço varia com tecido, cor e tamanho da estampa; o cálculo usa o valor inicial e o final é confirmado no WhatsApp.' : '');
+    const ehKit = Boolean(estado.modelo.kit);
+    const blocoKit = $('#bloco-kit');
+    if (blocoKit) blocoKit.hidden = !ehKit;
+    if (grupoBabyEl) grupoBabyEl.hidden = ehKit; // kit é grade Normal, sem baby look
+    const tituloGrade = $('#grade-titulo-normal');
+    if (tituloGrade) tituloGrade.textContent = ehKit ? 'Tamanhos da camisa' : 'Normal';
+    if (ehKit) {
+      estado.personalizada = true; // kit sempre com a arte do time
+      document.querySelectorAll('input[name="estampa"]').forEach((r) => {
+        r.checked = r.value === 'personalizada';
+        r.disabled = r.value === 'lisa';
+      });
+      $('#bloco-arte').hidden = false;
+      const notaNome = $('#kit-nota-nome');
+      if (notaNome) {
+        notaNome.textContent = estado.modelo.nomeExtra
+          ? `Escudo, número e patrocinador já estão no preço. Se escrever o nome de cada jogador na lista, soma ${brl(estado.modelo.nomeExtra)} por kit, igual à tabela da linha. Sem nome, não soma nada.`
+          : 'Nesta linha o kit vem com escudo e número, sem nome individual. Quer nome de cada jogador? Escolha a linha Ouro, Ouro + ou Premium.';
+      }
+    } else {
+      document.querySelectorAll('input[name="estampa"]').forEach((r) => { r.disabled = false; });
+    }
     atualizar();
   }
   selModelo.addEventListener('change', () => trocarModelo(selModelo.value));
@@ -549,10 +656,11 @@ if (typeof document !== 'undefined') {
   /* Tamanhos e estilo: grade Normal e grade Baby look, botões grandes.
      O total soma as duas e o desconto vale pelo total de peças. */
   const tamEl = $('#cfg-tamanhos');
-  function montarGrupoGrade(titulo, explicacao, grade) {
+  let grupoBabyEl = null;
+  function montarGrupoGrade(titulo, explicacao, grade, destino) {
     const grupo = document.createElement('div');
     grupo.className = 'grade-grupo';
-    grupo.innerHTML = `<h4>${titulo}</h4><p class="dica">${explicacao}</p><div class="grade-tamanhos"></div>`;
+    grupo.innerHTML = `<h4${titulo === 'Normal' ? ' id="grade-titulo-normal"' : ''}>${titulo}</h4><p class="dica">${explicacao}</p><div class="grade-tamanhos"></div>`;
     const caixa = grupo.querySelector('.grade-tamanhos');
     TAMANHOS.forEach((t) => {
       const div = document.createElement('div');
@@ -574,10 +682,41 @@ if (typeof document !== 'undefined') {
       });
       caixa.appendChild(div);
     });
-    tamEl.appendChild(grupo);
+    (destino || tamEl).appendChild(grupo);
+    return grupo;
   }
   montarGrupoGrade('Normal', 'Modelagem tradicional, reta. Toque no + para dizer quantas de cada tamanho.', estado.quantidades);
-  montarGrupoGrade('Baby look', 'Modelagem feminina, mais ajustada ao corpo. Pode misturar com a Normal no mesmo pedido.', estado.quantidadesBaby);
+  grupoBabyEl = montarGrupoGrade('Baby look', 'Modelagem feminina, mais ajustada ao corpo. Pode misturar com a Normal no mesmo pedido.', estado.quantidadesBaby);
+
+  /* Kit completo de time: tamanhos do short, cor do meião e lista de
+     jogadores. Short e meião só existem dentro do kit. */
+  const gradeShortEl = $('#cfg-tamanhos-short');
+  if (gradeShortEl) {
+    montarGrupoGrade('Tamanhos do short', 'Só preencha se o short for de tamanho diferente da camisa.', estado.kit.tamanhosShort, gradeShortEl);
+  }
+  const selMeiao = $('#cfg-cor-meiao');
+  if (selMeiao) {
+    CORES.forEach((cor) => {
+      const opt = document.createElement('option');
+      opt.value = cor.nome; opt.textContent = cor.nome;
+      selMeiao.appendChild(opt);
+    });
+    selMeiao.value = estado.kit.corMeiao;
+    selMeiao.addEventListener('change', () => { estado.kit.corMeiao = selMeiao.value; atualizar(); });
+  }
+  const chkShortMesmo = $('#cfg-short-mesmo');
+  if (chkShortMesmo) {
+    chkShortMesmo.addEventListener('change', () => {
+      estado.kit.shortMesmoTamanho = chkShortMesmo.checked;
+      if (gradeShortEl) gradeShortEl.hidden = chkShortMesmo.checked;
+      atualizar();
+    });
+    if (gradeShortEl) gradeShortEl.hidden = true;
+  }
+  const txtJogadores = $('#cfg-jogadores');
+  if (txtJogadores) {
+    txtJogadores.addEventListener('input', () => { estado.kit.jogadoresTexto = txtJogadores.value; atualizar(); });
+  }
   function sincronizarInputsGrade() {
     document.querySelectorAll('#cfg-tamanhos input').forEach((input) => {
       const grade = input.dataset.estilo === 'Baby look' ? estado.quantidadesBaby : estado.quantidades;
@@ -594,7 +733,18 @@ if (typeof document !== 'undefined') {
 
   function pedidoAtual() {
     const totalPecas = somaGradeAtual();
-    const unitario = precoUnitario(estado.modelo.preco, totalPecas);
+    const ehKit = Boolean(estado.modelo.kit);
+    const jogadores = ehKit ? parseJogadores(estado.kit.jogadoresTexto) : [];
+    const kit = ehKit ? {
+      tamanhosShort: estado.kit.shortMesmoTamanho
+        ? { ...estado.quantidades } : { ...estado.kit.tamanhosShort },
+      shortMesmoTamanho: estado.kit.shortMesmoTamanho,
+      corMeiao: estado.kit.corMeiao,
+      jogadores,
+      nomeIndividual: kitTemNomeIndividual(jogadores),
+    } : null;
+    const unitario = Math.round((precoUnitario(estado.modelo.preco, totalPecas)
+      + extraNomeKit(estado.modelo, kit)) * 100) / 100;
     const subtotal = Math.round(unitario * totalPecas * 100) / 100;
     const cep = $('#cfg-cep').value;
     const frete = estimarFrete(cep, subtotal);
@@ -602,9 +752,12 @@ if (typeof document !== 'undefined') {
     return {
       modelo: estado.modelo, cor: estado.cor.nome, personalizada: estado.personalizada,
       arteNome: estado.arteNome, arteDoEstudio: Boolean(estado.arteDoEstudio),
-      quantidades: Object.fromEntries(TAMANHOS.map((t) => [t, estado.quantidades[t] + estado.quantidadesBaby[t]])),
+      quantidades: Object.fromEntries(TAMANHOS.map((t) => [t, estado.quantidades[t] + (ehKit ? 0 : estado.quantidadesBaby[t])])),
       quantidadesNormal: { ...estado.quantidades },
-      quantidadesBaby: { ...estado.quantidadesBaby },
+      quantidadesBaby: ehKit ? Object.fromEntries(TAMANHOS.map((t) => [t, 0])) : { ...estado.quantidadesBaby },
+      kit,
+      minimo: minimoModelo(estado.modelo),
+      unidade: estado.modelo.unidade || 'peça',
       totalPecas, unitario, subtotal, frete,
       total: subtotal + (frete || 0),
       nome: $('#cfg-nome').value.trim(), whats: $('#cfg-whats').value.trim(),
@@ -618,11 +771,13 @@ if (typeof document !== 'undefined') {
     const p = pedidoAtual();
     $('#previa-corpo').setAttribute('fill', estado.cor.hex);
     const gradeTxt = gradeLinhas(p.quantidadesNormal, p.quantidadesBaby, ' · ').join('<br>') || 'nenhum tamanho ainda';
+    const minimoAtual = minimoModelo(p.modelo);
+    const unidadeAtual = p.modelo.unidade || 'peça';
     const gradeTotalEl = $('#grade-total');
     if (gradeTotalEl) {
-      gradeTotalEl.textContent = p.totalPecas >= MINIMO
-        ? `Total: ${p.totalPecas} peças. Pedido mínimo de ${MINIMO} atingido.`
-        : `Total: ${p.totalPecas} peça(s). Faltam ${MINIMO - p.totalPecas} para o mínimo de ${MINIMO}.`;
+      gradeTotalEl.textContent = p.totalPecas >= minimoAtual
+        ? `Total: ${p.totalPecas} ${unidadeAtual === 'kit' ? 'kits' : 'peças'}. Pedido mínimo de ${minimoAtual} atingido.`
+        : `Total: ${p.totalPecas} ${unidadeAtual}(s). Faltam ${minimoAtual - p.totalPecas} para o mínimo de ${minimoAtual} ${unidadeAtual === 'kit' ? 'kits' : 'peças'} deste modelo.`;
     }
     const faixaAtual = faixaQuantidade(p.totalPecas);
     const desconto = faixaAtual.minimo > MINIMO
@@ -634,9 +789,13 @@ if (typeof document !== 'undefined') {
       <div><dt>Cor</dt><dd>${p.cor}</dd></div>
       <div><dt>Estampa</dt><dd>${p.personalizada ? (p.arteNome ? 'Personalizada, arte enviada' : 'Personalizada, arte a enviar') : 'Lisa, sem estampa'}</dd></div>
       ${p.estudio ? `<div><dt>Mockup do estúdio</dt><dd>${p.estudio.golaNome} · ${p.estudio.tecnicaNome}</dd></div>` : ''}
-      <div><dt>Tamanhos</dt><dd>${gradeTxt}</dd></div>
-      <div><dt>Quantidade</dt><dd>${p.totalPecas} peças</dd></div>
-      <div><dt>Preço por peça</dt><dd>${brl(p.unitario)}${desconto}</dd></div>
+      <div><dt>Tamanhos${p.kit ? ' da camisa' : ''}</dt><dd>${gradeTxt}</dd></div>
+      ${p.kit ? `<div><dt>Kit completo</dt><dd>Camisa + short + meião por jogador. Short e meião só no kit completo.</dd></div>
+      <div><dt>Tamanhos do short</dt><dd>${TAMANHOS.filter((t) => p.kit.tamanhosShort[t] > 0).map((t) => `${t}: ${p.kit.tamanhosShort[t]}`).join(' · ') || 'iguais aos da camisa'}</dd></div>
+      <div><dt>Cor do meião</dt><dd>${p.kit.corMeiao}</dd></div>
+      <div><dt>Jogadores</dt><dd>${p.kit.jogadores.length ? `${p.kit.jogadores.length} na lista${p.kit.nomeIndividual ? ', com nome de cada um' : ', só número'}` : 'lista a mandar no WhatsApp'}</dd></div>` : ''}
+      <div><dt>Quantidade</dt><dd>${p.totalPecas} ${unidadeAtual === 'kit' ? 'kits' : 'peças'}</dd></div>
+      <div><dt>Preço por ${unidadeAtual}</dt><dd>${brl(p.unitario)}${desconto}${p.kit && p.kit.nomeIndividual && p.modelo.nomeExtra ? ` (já com o nome de cada jogador)` : ''}</dd></div>
       <div><dt>Subtotal</dt><dd>${brl(p.subtotal)}</dd></div>
       <div><dt>Frete</dt><dd>${freteTxt}</dd></div>
       <div><dt>Pronta por volta de</dt><dd>${dataProntaEstimada()} (estimativa de 10 dias úteis, confirma no WhatsApp)</dd></div>`;
@@ -644,8 +803,8 @@ if (typeof document !== 'undefined') {
     $('#resumo-pagamento').textContent = 'Pagamento: ' + p.pagamento + '. Produção em 10 dias úteis após aprovação da arte e confirmação do pagamento.';
     const alerta = $('#resumo-alerta');
     const btn = $('#btn-fechar');
-    if (p.totalPecas < MINIMO) {
-      alerta.textContent = `Faltam ${MINIMO - p.totalPecas} peça(s) para o pedido mínimo de ${MINIMO}.`;
+    if (p.totalPecas < minimoAtual) {
+      alerta.textContent = `Faltam ${minimoAtual - p.totalPecas} ${unidadeAtual}(s) para o pedido mínimo de ${minimoAtual} deste modelo.`;
       btn.disabled = true;
     } else if (!estado.whatsappLoja) {
       alerta.textContent = 'O fechamento pelo WhatsApp está sendo configurado. Volte em instantes ou fale com a fábrica pelos canais do perfil.';
@@ -654,7 +813,7 @@ if (typeof document !== 'undefined') {
       alerta.textContent = '';
       btn.disabled = false;
     }
-    $('#barra-qtd').textContent = `${p.totalPecas} peça(s)`;
+    $('#barra-qtd').textContent = `${p.totalPecas} ${unidadeAtual}(s)`;
     $('#barra-total').textContent = brl(p.total);
     totalPecasAtual = p.totalPecas;
     atualizarBarraMobile(); // só visível na aba Pedido, com peças > 0
@@ -701,10 +860,19 @@ if (typeof document !== 'undefined') {
         'Vou anexar aqui na conversa o arquivo artes-meu-pedido-mys.zip que baixou no meu celular: mockup frente e costas e cada arte em arquivo separado pra imprimir.',
         '',
       ] : []),
-      'Tamanhos e estilo:',
+      p.kit ? 'Kit completo por jogador: camisa todo sublimada + short + meião (short e meião só no kit completo).' : null,
+      p.kit ? `Tamanhos da camisa:` : 'Tamanhos e estilo:',
       ...gradeTxt.map((l) => `- ${l}`),
-      `Quantidade total: ${p.totalPecas} peças`,
-      `Preço por peça: ${brl(p.unitario)}`,
+      p.kit ? `Tamanhos do short: ${TAMANHOS.filter((t) => p.kit.tamanhosShort[t] > 0).map((t) => `${t}: ${p.kit.tamanhosShort[t]}`).join(', ') || 'iguais aos da camisa'}` : null,
+      p.kit ? `Cor do meião: ${p.kit.corMeiao}` : null,
+      p.kit ? (p.kit.nomeIndividual
+        ? 'Nome de cada jogador: sim, já somado no preço por kit.'
+        : 'Nome de cada jogador: não (só número, escudo e patrocinador na arte).') : null,
+      ...(p.kit && p.kit.jogadores.length
+        ? ['Lista de jogadores (número e nome):', ...p.kit.jogadores.map((j) => `- ${j}`)]
+        : p.kit ? ['Lista de jogadores: vou mandar aqui na conversa.'] : []),
+      `Quantidade total: ${p.totalPecas} ${p.unidade === 'kit' ? 'kits' : 'peças'}`,
+      `Preço por ${p.unidade || 'peça'}: ${brl(p.unitario)}`,
       `Subtotal: ${brl(p.subtotal)}`,
       `Frete: ${p.frete === 0 ? 'grátis (pedido acima de R$ 499)' : p.frete === null ? 'a calcular pelo CEP' : brl(p.frete) + ' (estimativa da página)'}`,
       `Total estimado: ${brl(p.total)}${p.frete === null ? ' + frete' : ''}`,
@@ -764,8 +932,10 @@ if (typeof document !== 'undefined') {
           item.estudio && item.estudio.tecnicaNome ? `Técnica: ${item.estudio.tecnicaNome}` : null,
           item.estudio && item.estudio.frente.length ? `Frente: ${item.estudio.frente.join('; ')}` : null,
           item.estudio && item.estudio.costas.length ? `Costas: ${item.estudio.costas.join('; ')}` : null,
-          `${brl(item.unitario)} por peça · Subtotal: ${brl(item.subtotal)}`,
-          item.quantidade < MINIMO ? `Atenção: faltam ${MINIMO - item.quantidade} peça(s). O mínimo é ${MINIMO} peças de cada modelo.` : null,
+          `${brl(item.unitario)} por ${item.unidade || 'peça'} · Subtotal: ${brl(item.subtotal)}`,
+          item.kit ? `Kit completo: camisa + short + meião. Short: ${TAMANHOS.filter((t) => item.kit.tamanhosShort[t] > 0).map((t) => `${t}: ${item.kit.tamanhosShort[t]}`).join(' · ') || 'mesmo tamanho da camisa'} · Meião: ${item.kit.corMeiao}` : null,
+          item.kit && item.kit.jogadores.length ? `Jogadores na lista: ${item.kit.jogadores.length}${item.kit.nomeIndividual ? ' (com nome)' : ''}` : null,
+          item.quantidade < (item.minimo || MINIMO) ? `Atenção: faltam ${(item.minimo || MINIMO) - item.quantidade} ${item.unidade || 'peça'}(s). O mínimo é ${item.minimo || MINIMO} ${item.unidade === 'kit' ? 'kits' : 'peças'} deste modelo.` : null,
         ].filter(Boolean);
         detalhes.forEach((texto) => {
           const p = document.createElement('p');
@@ -837,8 +1007,8 @@ if (typeof document !== 'undefined') {
       avisarCarrinho(mensagem);
       return { ok: false, mensagem };
     }
-    if (item.quantidade < MINIMO) {
-      const mensagem = `Faltam ${MINIMO - item.quantidade} peça(s). O mínimo é ${MINIMO} peças de cada modelo. Aumente a quantidade e toque de novo.`;
+    if (item.quantidade < (item.minimo || MINIMO)) {
+      const mensagem = `Faltam ${(item.minimo || MINIMO) - item.quantidade} ${item.unidade || 'peça'}(s). O mínimo é ${item.minimo || MINIMO} ${item.unidade === 'kit' ? 'kits' : 'peças'} deste modelo. Aumente a quantidade e toque de novo.`;
       avisarCarrinho(mensagem);
       return { ok: false, mensagem };
     }
@@ -877,6 +1047,23 @@ if (typeof document !== 'undefined') {
       $('#arte-info').hidden = true;
     }
     estado.estudio = item.estudio;
+    if (item.kit) {
+      estado.kit.tamanhosShort = { ...item.kit.tamanhosShort };
+      estado.kit.shortMesmoTamanho = item.kit.shortMesmoTamanho;
+      estado.kit.corMeiao = item.kit.corMeiao;
+      estado.kit.jogadoresTexto = item.kit.jogadores.join('\n');
+      const chk = $('#cfg-short-mesmo');
+      if (chk) chk.checked = estado.kit.shortMesmoTamanho;
+      const gShort = $('#cfg-tamanhos-short');
+      if (gShort) gShort.hidden = estado.kit.shortMesmoTamanho;
+      const selM = $('#cfg-cor-meiao');
+      if (selM) selM.value = estado.kit.corMeiao;
+      const txtJ = $('#cfg-jogadores');
+      if (txtJ) txtJ.value = estado.kit.jogadoresTexto;
+      document.querySelectorAll('#cfg-tamanhos-short input').forEach((input) => {
+        input.value = estado.kit.tamanhosShort[input.dataset.tamanho];
+      });
+    }
     TAMANHOS.forEach((t) => {
       estado.quantidades[t] = item.quantidadesNormal[t];
       estado.quantidadesBaby[t] = item.quantidadesBaby[t];
@@ -904,9 +1091,9 @@ if (typeof document !== 'undefined') {
         avisarCarrinho('Seu carrinho está vazio. Escolha um modelo e toque em "Colocar no carrinho" primeiro.');
         return;
       }
-      const abaixo = carrinho.find((i) => i.quantidade < MINIMO);
+      const abaixo = carrinho.find((i) => i.quantidade < (i.minimo || MINIMO));
       if (abaixo) {
-        avisarCarrinho(`O item "${abaixo.modeloNome}" tem ${abaixo.quantidade} peça(s). O mínimo é ${MINIMO} peças de cada modelo. Toque em "Editar este item" e aumente a quantidade.`);
+        avisarCarrinho(`O item "${abaixo.modeloNome}" tem ${abaixo.quantidade} ${abaixo.unidade || 'peça'}(s). O mínimo é ${abaixo.minimo || MINIMO} ${abaixo.unidade === 'kit' ? 'kits' : 'peças'} deste modelo. Toque em "Editar este item" e aumente a quantidade.`);
         return;
       }
       if (!estado.whatsappLoja) {
@@ -942,7 +1129,7 @@ if (typeof document !== 'undefined') {
 
   $('#btn-fechar').addEventListener('click', () => {
     const p = pedidoAtual();
-    if (p.totalPecas < MINIMO || !estado.whatsappLoja) return;
+    if (p.totalPecas < minimoModelo(p.modelo) || !estado.whatsappLoja) return;
     if (!exigirWhatsappCliente()) return;
     // Registra o pedido no servidor (apoio). Não bloqueia o WhatsApp se falhar.
     fetch('/api/pedidos', {
