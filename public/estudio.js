@@ -890,6 +890,32 @@ if (typeof document !== 'undefined' && window.Loja) {
     }
     return reg.pronta ? reg.img : null;
   }
+  /* Espera uma imagem carregar de verdade (foto do mockup, máscara ou
+     arte do cliente). Sem isso, baixar o mockup antes de abrir o outro
+     lado desenhava a silhueta chapada no lugar da camiseta realista. */
+  function aguardarImagem(src) {
+    if (!src) return Promise.resolve(null);
+    let reg = imagensCache.get(src);
+    if (!reg) {
+      reg = { img: new Image(), pronta: false };
+      reg.img.onload = () => { reg.pronta = true; desenhar(); };
+      reg.img.src = src;
+      imagensCache.set(src, reg);
+    }
+    if (reg.pronta) return Promise.resolve(reg.img);
+    return new Promise((resolve) => {
+      const img = reg.img;
+      const pronto = () => {
+        reg.pronta = img.complete && img.naturalWidth > 0;
+        resolve(reg.pronta ? img : null);
+      };
+      if (img.complete) pronto();
+      else {
+        img.addEventListener('load', pronto, { once: true });
+        img.addEventListener('error', () => resolve(null), { once: true });
+      }
+    });
+  }
   /* Base tingida em cache: foto + cor multiply mascarada + sombra do
      tecido por cima. Recalcula só quando muda modelo/gola/cor/lado. */
   const baseCache = new Map();
@@ -1010,8 +1036,9 @@ if (typeof document !== 'undefined' && window.Loja) {
   function alcasGirar(a) { return a.girar; }
   /* Pinta um lado inteiro num ctx já transformado p/ coordenadas 600x640. */
   function desenharLado(ctx, lado, opcoes) {
-    const { selecionado = false } = opcoes || {};
-    ctx.clearRect(0, 0, 600, 640);
+    const { selecionado = false, fundo = null } = opcoes || {};
+    if (fundo) { ctx.fillStyle = fundo; ctx.fillRect(0, 0, 600, 640); }
+    else ctx.clearRect(0, 0, 600, 640);
     ctx.save();
     ctx.beginPath(); ctx.ellipse(300, 598, 180, 16, 0, 0, Math.PI * 2);
     ctx.fillStyle = 'rgba(76,29,149,.16)'; ctx.fill();
@@ -1809,6 +1836,18 @@ if (typeof document !== 'undefined' && window.Loja) {
 
   /* ---------- Exportar mockup PNG (frente + costas) ---------- */
   async function exportarMockup() {
+    /* Frente e costas com o mesmo modelo realista, fundo, luz e
+       enquadramento: espera as fotos e máscaras dos DOIS lados (e as
+       artes) carregarem antes de desenhar. Costas vazias mostram a
+       camiseta realista vazia, nunca a silhueta chapada. */
+    const fontes = ['frente', 'costas'].flatMap((lado) => {
+      const arq = arquivoMockup(lado);
+      return [arq, arq.replace('.jpg', '-mascara.png')];
+    });
+    ['frente', 'costas'].forEach((lado) => est.itens[lado].forEach((item) => {
+      if (item.tipo === 'arte' && item.src) fontes.push(item.src);
+    }));
+    await Promise.all(fontes.map(aguardarImagem));
     const largura = 900; const altura = 960;
     const canvas = document.createElement('canvas');
     canvas.width = largura * 2; canvas.height = altura + 90;
@@ -1826,7 +1865,7 @@ if (typeof document !== 'undefined' && window.Loja) {
       ctx.save();
       ctx.translate(i * largura + 60, 96);
       ctx.scale((largura - 120) / 600, (altura - 60) / 640);
-      desenharLado(ctx, lado, {});
+      desenharLado(ctx, lado, { fundo: '#ffffff' });
       ctx.restore();
     });
     return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
