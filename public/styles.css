@@ -1355,3 +1355,24 @@ tbody td:first-child{color:#e85d04}
 .tabela-quantidade th:last-child,.tabela-quantidade td:last-child{text-align:right;white-space:nowrap}
 .tabela-quantidade tbody tr:last-child{background:#fff3e8;font-size:1.05rem}
 .produto .volume{line-height:1.55}
+
+/* v5 — Botão Baixar o app visível no celular (ordem do Flavio, 28/12/2026)
+   Igual ao TT: texto escrito no topo, não só ícone; botão grande na
+   tela inicial. Some sozinho quando o app já está instalado. */
+.btn-instalar{background:var(--grad-laranja);color:#fff;border:none;
+  box-shadow:0 10px 22px -10px rgba(255,106,0,.85);font-weight:800}
+.btn-instalar:hover{background:var(--grad-laranja);filter:brightness(1.06)}
+.btn-instalar-texto{display:inline}
+.btn-instalar-hero{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;
+  background:transparent;color:#ffb066;border:2px solid rgba(255,163,26,.75);
+  font-weight:800;min-height:54px}
+.btn-instalar-hero svg{width:20px;height:20px;fill:none}
+.btn-instalar-hero:hover{background:rgba(255,106,0,.16)}
+body.app-instalado .btn-instalar-hero{display:none}
+@media(max-width:640px){
+  .topo{gap:.45rem;padding:0 .6rem}
+  .marca-nome{font-size:.82rem}
+  .btn-instalar{padding:.5rem .7rem;font-size:.85rem;min-height:44px}
+  .btn-topo{padding:.5rem .6rem}
+}
+.topo .btn-instalar-texto{display:inline}
