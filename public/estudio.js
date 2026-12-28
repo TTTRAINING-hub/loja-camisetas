@@ -437,7 +437,7 @@ function interpretarComando(textoBruto, opcoes) {
     /* ---- preço / fechar pedido ---- */
     if (/\b(quanto custa|qual o preco|preco|valor|custa quanto)\b/.test(n)) {
       acoes.push({ tipo: 'info', assunto: 'preco' });
-      falas.push('O preço aparece aqui na página, pertinho da camiseta, e cai quando a quantidade aumenta: a partir de 20 peças já paga menos por unidade, e em 50 cai mais ainda.');
+      falas.push('O preço aparece aqui na página, pertinho da camiseta, e cai quando a quantidade aumenta: o preço por peça cai em 20, 50, 100, 200 e 500 peças.');
       return;
     }
     if (/\b(carrinho|fechar o pedido|fecha o pedido|finalizar|comprar|quero fechar)\b/.test(n)) {
@@ -1216,7 +1216,7 @@ if (typeof document !== 'undefined' && window.Loja) {
     $('#est-preco').innerHTML =
       `<strong>${Loja.brl(unit)}</strong> por peça em ${est.quantidade} peças · total estimado <strong>${Loja.brl(total)}</strong>` +
       (total >= Loja.FRETE_GRATIS_ACIMA ? ' · <strong>frete grátis</strong> neste valor' : ` · frete grátis a partir de ${Loja.brl(Loja.FRETE_GRATIS_ACIMA)}`) +
-      `<br><small>Pedindo hoje, fica pronta por volta de <strong>${dataProntaTexto()}</strong> (10 dias úteis de produção).<br>${m.nome} · ${est.cor.nome} · ${GOLAS.find((g) => g.id === est.gola).nome} · ${TECNICAS.find((t) => t.id === est.tecnica).nome}. Mínimo de ${Loja.MINIMO} peças; 20+ e 50+ pagam menos por unidade. Tamanhos e fechamento no passo seguinte.</small>`;
+      `<br><small>Pedindo hoje, fica pronta por volta de <strong>${dataProntaTexto()}</strong> (10 dias úteis de produção).<br>${m.nome} · ${est.cor.nome} · ${GOLAS.find((g) => g.id === est.gola).nome} · ${TECNICAS.find((t) => t.id === est.tecnica).nome}. Mínimo de ${Loja.MINIMO} peças; 20, 50, 100, 200 e 500 peças pagam menos por unidade. Tamanhos e fechamento no passo seguinte.</small>`;
   }
 
   function renderControlesItem() {
