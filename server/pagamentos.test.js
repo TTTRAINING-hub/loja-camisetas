@@ -238,6 +238,7 @@ test('validações: abaixo do mínimo, CPF ruim, sem CEP, cartão sem token', as
     [{ metodo: 'pix', itens: [{ modeloId: 'pv-estampada', quantidades: { M: 10 } }], ...cliente, cep: '' }, 'FRETE_SEM_CEP'],
     [{ metodo: 'cartao', itens: itens20, ...cliente }, 'CARTAO_SEM_TOKEN'],
     [{ metodo: 'boleto', itens: itens20, ...cliente }, 'METODO_INVALIDO'],
+    [{ metodo: 'pix', itens: itens20, ...cliente, whatsapp: '' }, 'WHATSAPP_OBRIGATORIO'],
   ];
   for (const [corpo, codigo] of casos) {
     const r = await post(base, '/api/pagamento/pedidos', corpo);
