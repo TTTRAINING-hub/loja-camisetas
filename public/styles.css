@@ -1344,3 +1344,14 @@ tbody td:first-child{color:#e85d04}
   .view[data-view="pedido"] .secao:last-child,
   .view[data-view="pedido"]{padding-bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 110px)}
 }
+
+
+/* Tabela simples de preço por quantidade (catálogo e pedido) */
+.tabela-quantidade{background:#fff;border:2px solid #ff7a00;border-radius:18px;padding:1rem;margin:1rem 0;color:#071a3d}
+.tabela-quantidade h3{margin:.1rem 0 .45rem;font-size:1.25rem;text-transform:uppercase}
+.tabela-quantidade p{margin:.45rem 0;line-height:1.45}
+.tabela-quantidade table{width:100%;border-collapse:collapse}
+.tabela-quantidade th,.tabela-quantidade td{padding:.65rem .5rem;border-bottom:1px solid #dbe4f5;text-align:left}
+.tabela-quantidade th:last-child,.tabela-quantidade td:last-child{text-align:right;white-space:nowrap}
+.tabela-quantidade tbody tr:last-child{background:#fff3e8;font-size:1.05rem}
+.produto .volume{line-height:1.55}
