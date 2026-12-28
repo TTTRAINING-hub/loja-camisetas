@@ -14,7 +14,7 @@ const CATALOGO = [
   { id: 'piquet-polo', nome: 'Piquet polo', preco: 71.90 },
   { id: 'dry-basico', nome: 'Dry Fit básico liso', preco: 38.90 },
   { id: 'dry-dtf-pequeno', nome: 'Dry Fit com DTF pequeno', preco: 46.90 },
-  { id: 'dry-estampa-maior', nome: 'Dry Fit estampa maior', preco: 57.90 },
+  { id: 'dry-estampa-maior', nome: 'Dry Fit todo sublimado', preco: 57.90 },
   { id: 'uv-regata', nome: 'UV50+ regata', preco: 64.90 },
   { id: 'uv-personalizada', nome: 'UV50+ personalizada', preco: 79.90 },
   { id: 'uv-manga-longa', nome: 'Manga longa UV50+ personalizada', preco: 112.90 },
