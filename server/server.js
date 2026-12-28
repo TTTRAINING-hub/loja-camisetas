@@ -28,6 +28,7 @@ const fs = require('fs');
 const path = require('path');
 const { LojaPagamentos } = require('./pagamentos');
 const musePayments = require('./muse_payments');
+const { criarPainel } = require('./painel');
 
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
 
@@ -48,6 +49,13 @@ function criarApp(opcoes = {}) {
   const dataDir = opcoes.dataDir || path.join(__dirname, 'data');
   const pedidosFile = path.join(dataDir, 'pedidos.jsonl');
   const lojaPagamentos = pagamentoSite ? new LojaPagamentos(dataDir) : null;
+  // Painel do dono (/painel, sem link na loja): pedidos do dia no
+  // próprio app, senha criada pelo Flavio no primeiro acesso.
+  const painel = criarPainel({
+    dataDir,
+    senhaHash: opcoes.painelSenhaHash,
+    codigoPrimeiroAcesso: opcoes.painelCodigo,
+  });
 
   const app = express();
   app.use(express.json({ limit: '25mb' }));
@@ -132,7 +140,7 @@ function criarApp(opcoes = {}) {
   const noncesPedidos = new Set();
 
   app.post('/api/pedido-equipe', (req, res) => {
-    const { pedidoId, textoPedido, nome, contato, cidade, arquivos } = req.body || {};
+    const { pedidoId, textoPedido, nome, contato, cidade, arquivos, resumo } = req.body || {};
     const id = String(pedidoId || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 60);
     const texto = String(textoPedido || '').slice(0, 20000);
     if (!id || !texto) {
@@ -147,6 +155,7 @@ function criarApp(opcoes = {}) {
       fs.mkdirSync(dir, { recursive: true });
       let totalBytes = 0;
       const salvos = [];
+      const arquivosPainel = [];
       for (const arq of lista) {
         const nomeArq = path.basename(String(arq.nome || 'arte'))
           .replace(/[^\w.\- ]/g, '-').slice(0, 120);
@@ -156,16 +165,29 @@ function criarApp(opcoes = {}) {
         if (totalBytes > 18 * 1024 * 1024) break;
         fs.writeFileSync(path.join(dir, nomeArq), dados);
         salvos.push(nomeArq);
+        arquivosPainel.push({ nome: nomeArq, dadosBuffer: dados });
       }
+      const recebidoEm = new Date().toISOString();
       fs.writeFileSync(path.join(dir, 'manifest.json'), JSON.stringify({
         pedidoId: id,
-        recebidoEm: new Date().toISOString(),
+        recebidoEm,
         nome: String(nome || '').slice(0, 120),
         contato: String(contato || '').replace(/\D/g, '').slice(0, 15),
         cidade: String(cidade || '').slice(0, 120),
         textoPedido: texto,
         arquivos: salvos,
       }));
+      // Cópia própria do painel do dono: a coleta da equipe apaga a
+      // cópia dela depois de entregar no chat; a do painel fica para
+      // o Flavio trabalhar o pedido do dia (disco efêmero no Free).
+      try {
+        painel.guardarPedido({
+          pedidoId: id, recebidoEm, nome, contato, cidade,
+          textoPedido: texto, resumo, arquivos: arquivosPainel,
+        });
+      } catch (err) {
+        console.error('Falha ao guardar pedido no painel:', err.message);
+      }
       res.status(201).json({ ok: true, pedidoId: id, arquivos: salvos.length });
     } catch (err) {
       console.error('Falha ao guardar pedido da equipe:', err.message);
@@ -268,6 +290,14 @@ function criarApp(opcoes = {}) {
       });
     });
   }
+
+  /* -------- Painel do dono (exclusivo, sem link na loja) -------- */
+  painel.registrarRotas(app);
+  app.get('/painel', (req, res) => {
+    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    res.sendFile(path.join(PUBLIC_DIR, 'painel.html'));
+  });
 
   // Frontend estático + fallback para a página única.
   // PWA: manifest com o content-type certo e sw.js/index/manifest sem cache
