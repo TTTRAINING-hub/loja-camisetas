@@ -17,7 +17,7 @@
 <meta name="apple-mobile-web-app-title" content="MYS Estampa">
 <link rel="icon" type="image/png" href="favicon.png?v=2">
 <link rel="apple-touch-icon" href="logo-mys-simbolo.png?v=2">
-<link rel="stylesheet" href="styles.css?v=20">
+<link rel="stylesheet" href="styles.css?v=21">
 </head>
 <body>
 
@@ -235,7 +235,7 @@
     <img class="logo-rodape" src="logo-mys-estampa.png?v=2" alt="MYS Estampa — Make Your Self" width="720" height="720">
     <p>Produção própria · envio para todo o Brasil</p>
     <p>Pedido mínimo de 10 peças · produção em 10 dias úteis · frete grátis acima de R$ 499 · Pix ou cartão em até 6x</p>
-    <p><a href="#/ajuda">Medidas, pagamento, prazo e dúvidas frequentes</a></p>
+    <p><a href="#/ajuda">Medidas, pagamento, prazo e dúvidas frequentes</a> · <a href="#/suporte">Suporte</a> · <a href="#/privacidade">Privacidade e termos</a></p>
   </footer>
   </section>
 
@@ -454,7 +454,7 @@
               <span class="dica">Escreva um jogador por linha: nome, número que vai atrás da camisa e tamanho do kit. Exemplo: João - 10 - G / Pedro - 9 - M / Maria - 7 - P. Pode escrever do seu jeito, sem formato rígido.</span>
               <textarea id="cfg-jogadores" rows="8" style="font-size:1.05rem;line-height:1.5" placeholder="João - 10 - G&#10;Pedro - 9 - M&#10;Maria - 7 - P&#10;Carlos (goleiro) - 1 - GG"></textarea>
             </label>
-            <p class="dica">Ainda não tem a lista? Sem problema: pode fechar o pedido e combinar a lista depois pelo WhatsApp. A gente só produz depois de conferir tudo com você.</p>
+            <p class="dica">Ainda não tem a lista? Sem problema: pode fechar o pedido e combinar a lista depois pelo WhatsApp. A gente só produz depois de conferir tudo com você. Ficou dúvida de como preencher? Veja a explicação no <a href="#/suporte">Suporte</a> ou mande a lista direto no WhatsApp.</p>
             <p class="dica" id="kit-nota-nome"></p>
             <p class="dica">Não tem a lista ainda? Sem problema: feche o pedido e mande a lista no WhatsApp. O escudo e os patrocinadores você envia no passo 4, ou combina a arte na conversa. Nada entra em produção sem você aprovar a arte.</p>
           </div>
@@ -501,7 +501,7 @@
 
         <fieldset>
           <legend><span class="etapa">5</span> Entrega e contato</legend>
-          <p class="dica">Para fechar o pedido, só o seu WhatsApp é obrigatório: é por ele que confirmamos a arte e o prazo. Nome, cidade e CEP ajudam, mas não travam.</p>
+          <p class="dica">Para fechar o pedido, só o seu WhatsApp é obrigatório: é por ele que confirmamos a arte e o prazo. Nome, cidade e CEP ajudam, mas não travam. Veja como cuidamos dos seus dados em <a href="#/privacidade">Privacidade e termos</a>. Travou em alguma parte? Fale com o <a href="#/suporte">Suporte</a> que a gente monta o pedido com você no WhatsApp.</p>
           <div class="campos-duplos">
             <label class="campo"><span>Seu nome</span><input type="text" id="cfg-nome" autocomplete="name" placeholder="Como podemos te chamar"></label>
             <label class="campo"><span>Seu WhatsApp (obrigatório para fechar)</span><input type="tel" id="cfg-whats" required aria-required="true" autocomplete="tel" inputmode="tel" placeholder="(31) 99999-9999"></label>
@@ -675,11 +675,106 @@
   <img class="logo-rodape" src="logo-mys-estampa.png?v=2" alt="MYS Estampa — Make Your Self" width="720" height="720">
   <p>Produção própria · envio para todo o Brasil</p>
   <p>Pedido mínimo de 10 peças · produção em 10 dias úteis · frete grátis acima de R$ 499 · Pix ou cartão em até 6x</p>
+  <p><a href="#/suporte">Suporte</a> · <a href="#/privacidade">Privacidade e termos</a></p>
   <button class="btn btn-instalar-rodape" id="btn-instalar-rodape" type="button" onclick="instalarApp()">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v10.6m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
     Baixar o app da MYS Estampa
   </button>
 </footer>
+  </section>
+
+  <section class="view" data-view="suporte">
+  <section class="secao" id="suporte">
+    <h2>Suporte — fale com a gente</h2>
+    <p class="secao-sub">Preencha rapidinho e aperte o botão: você vai falar com a nossa equipe no WhatsApp, já com a sua dúvida escrita. Respondemos em horário comercial, geralmente em poucos minutos. Não conseguiu montar o pedido no app? Sem problema: a gente monta com você, passo a passo, na conversa.</p>
+    <form class="config-form suporte-form" id="form-suporte" novalidate>
+      <label class="campo"><span>Seu nome</span><input type="text" id="sup-nome" autocomplete="name" placeholder="Como podemos te chamar"></label>
+      <label class="campo"><span>Seu WhatsApp (se quiser, para a gente te reconhecer)</span><input type="tel" id="sup-whats" autocomplete="tel" inputmode="tel" placeholder="(31) 99999-9999"></label>
+      <label class="campo"><span>Assunto</span>
+        <select id="sup-assunto">
+          <option value="Dúvida sobre pedido">Dúvida sobre pedido</option>
+          <option value="Preço e quantidade">Preço e quantidade</option>
+          <option value="Prazo de entrega">Prazo de entrega</option>
+          <option value="Arte e estampa">Arte e estampa</option>
+          <option value="Pagamento (Pix ou cartão)">Pagamento (Pix ou cartão)</option>
+          <option value="Kit completo de time">Kit completo de time</option>
+          <option value="Não consegui montar no app">Não consegui montar no app</option>
+          <option value="Outro assunto">Outro assunto</option>
+        </select>
+      </label>
+      <label class="campo"><span>Sua dúvida</span>
+        <textarea id="sup-duvida" rows="5" placeholder="Ex.: Quero 20 camisetas para a minha igreja. Quanto fica e qual o prazo?"></textarea>
+      </label>
+      <button class="btn btn-whats btn-grande" type="submit" id="btn-suporte-whats">Enviar minha dúvida no WhatsApp</button>
+      <p class="dica">Ao apertar, o WhatsApp abre com a mensagem pronta: é só apertar enviar lá. Nada do que você escreve aqui fica guardado no site. Veja <a href="#/privacidade">Privacidade e termos</a>.</p>
+      <p class="dica" id="suporte-aviso" role="status" aria-live="polite"></p>
+    </form>
+    <div class="faq" style="margin-top:2rem">
+      <details>
+        <summary>Como preencho o campo OBSERVAÇÃO do kit de time?</summary>
+        <p>É a lista dos jogadores, um por linha: nome que vai atrás da camisa, número e tamanho do kit. Exemplo:<br>João - 10 - G<br>Pedro - 9 - M<br>Maria - 7 - P<br>Carlos (goleiro) - 1 - GG<br>Pode escrever do seu jeito, sem formato rígido. Se preferir, feche o pedido e mande a lista direto no WhatsApp. Nome individual tem acréscimo por kit nas linhas Ouro e Ouro + (R$ 5) e Premium (R$ 2); na linha Promocional não vai nome individual.</p>
+      </details>
+      <details>
+        <summary>Não me adaptei ao app. Vocês montam o pedido para mim?</summary>
+        <p>Montamos sim. Chame no WhatsApp pelo formulário acima e a gente pergunta uma coisa de cada vez: o que você quer, quantas peças, tamanhos, cor, arte, cidade e prazo. Depois mandamos o resumo fechado por escrito, com o total, para você conferir antes de pagar. Nada entra em produção sem a sua aprovação da arte.</p>
+      </details>
+      <details>
+        <summary>Qual o horário de atendimento?</summary>
+        <p>Respondemos em horário comercial, geralmente em poucos minutos. Fora desse horário, sua mensagem fica registrada e respondemos assim que a equipe voltar.</p>
+      </details>
+    </div>
+  </section>
+  <footer class="rodape">
+    <img class="logo-rodape" src="logo-mys-estampa.png?v=2" alt="MYS Estampa — Make Your Self" width="720" height="720">
+    <p>Produção própria · envio para todo o Brasil</p>
+    <p><a href="#/ajuda">Ajuda</a> · <a href="#/suporte">Suporte</a> · <a href="#/privacidade">Privacidade e termos</a></p>
+  </footer>
+  </section>
+
+  <section class="view" data-view="privacidade">
+  <section class="secao" id="privacidade">
+    <h2>Privacidade e termos</h2>
+    <p class="secao-sub">Em português simples, sem letra miúda. Vale a partir de 28 de dezembro de 2026.</p>
+    <div class="faq">
+      <details open>
+        <summary>Quais dados a gente coleta</summary>
+        <p>Só o que você escreve no pedido: seu nome, seu WhatsApp, cidade e CEP de entrega, a arte ou foto que você envia, e, no kit de time, a lista de nomes, números e tamanhos dos jogadores. No formulário de suporte, nome, WhatsApp (se você preencher) e a dúvida vão direto para a conversa no WhatsApp; o site não guarda essa dúvida.</p>
+      </details>
+      <details open>
+        <summary>Para que usamos</summary>
+        <p>Para fazer o seu pedido, confirmar a arte e o prazo com você, produzir, entregar e avisar sobre o andamento. Não vendemos seus dados e não mandamos propaganda em massa.</p>
+      </details>
+      <details open>
+        <summary>Pagamento</summary>
+        <p>O pagamento é feito pelo Mercado Pago, no Pix ou no cartão em até 6x. Os dados do cartão vão direto para o Mercado Pago pelo campo seguro: a MYS Estampa não vê nem guarda número de cartão.</p>
+      </details>
+      <details open>
+        <summary>WhatsApp</summary>
+        <p>Nosso atendimento é pelo WhatsApp oficial (31) 97558-2244. É por lá que confirmamos arte, prazo e entrega. Se você pedir para parar de receber mensagens, a gente para.</p>
+      </details>
+      <details open>
+        <summary>Cookies e app instalado</summary>
+        <p>O app guarda no seu aparelho o que você montou (carrinho e pedido em andamento) para você não perder o trabalho ao fechar e abrir de novo. Não usamos isso para rastrear você em outros sites.</p>
+      </details>
+      <details open>
+        <summary>Por quanto tempo guardamos</summary>
+        <p>Guardamos os dados do pedido pelo tempo necessário para produzir, entregar e resolver qualquer problema com a peça. Depois disso, você pode pedir a exclusão a qualquer momento.</p>
+      </details>
+      <details open>
+        <summary>Seus direitos</summary>
+        <p>Você pode pedir para ver, corrigir ou apagar seus dados, e tirar qualquer dúvida sobre privacidade, chamando no WhatsApp oficial (31) 97558-2244 ou pelo <a href="#/suporte">Suporte</a>.</p>
+      </details>
+      <details open>
+        <summary>Termos de uso, resumidos</summary>
+        <p>Pedido mínimo de 10 peças por modelo (kit Promocional: 30 kits). Produção em 10 dias úteis após a aprovação da arte e a confirmação do pagamento. Frete grátis acima de R$ 499. Peça personalizada não tem troca por tamanho ou gosto; defeito de fabricação a gente resolve. Short e meião só são vendidos no kit completo de time. A produção só começa depois que você aprova a arte.</p>
+      </details>
+    </div>
+  </section>
+  <footer class="rodape">
+    <img class="logo-rodape" src="logo-mys-estampa.png?v=2" alt="MYS Estampa — Make Your Self" width="720" height="720">
+    <p>Produção própria · envio para todo o Brasil</p>
+    <p><a href="#/ajuda">Ajuda</a> · <a href="#/suporte">Suporte</a> · <a href="#/privacidade">Privacidade e termos</a></p>
+  </footer>
   </section>
 </main>
 
@@ -732,7 +827,7 @@
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 4 7l2 3 2-1v11h8V9l2 1 2-3-5-3a3 3 0 0 1-6 0z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
   Ver a camisa
 </button>
-<script src="app.js?v=21"></script>
+<script src="app.js?v=22"></script>
 <script src="pagamento.js?v=2"></script>
 <script src="estudio.js?v=18"></script>
 </body>
