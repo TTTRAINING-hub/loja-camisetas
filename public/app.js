@@ -73,7 +73,7 @@ function precoUnitario(precoBase, quantidade) {
   return Math.max(calculado, pisoCusto);
 }
 
-/* Estimativa simples de frete pela região do CEP (origem: Contagem, MG).
+/* Estimativa simples de frete pela região do CEP.
    Valor final é confirmado no WhatsApp antes do pagamento. */
 function estimarFrete(cep, subtotal) {
   if (subtotal >= FRETE_GRATIS_ACIMA) return 0;
@@ -88,7 +88,7 @@ function regraPagamento({ personalizada, cidade }) {
   const local = /contagem/i.test(cidade || '');
   if (personalizada) return '100% adiantado no Pix (pedido personalizado, para entrar em produção)';
   if (!local) return '100% adiantado no Pix antes do envio (pedido para fora da cidade)';
-  return '50% de entrada no Pix e 50% antes da entrega (pedido liso em Contagem)';
+  return '50% de entrada no Pix e 50% antes da entrega (pedido liso com entrega local)';
 }
 
 /* Qual caminho o cliente usou: estúdio, arte pronta ou os dois. */
