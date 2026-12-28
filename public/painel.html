@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#071a3d">
+<title>Painel do dono — MYS Estampa</title>
+<link rel="icon" href="favicon.png?v=2">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: #071a3d; color: #fff; min-height: 100vh; }
+  header { display: flex; align-items: center; gap: 12px; padding: 14px 16px;
+    border-bottom: 3px solid #ff7a1a; }
+  header img { width: 44px; height: 44px; border-radius: 10px; }
+  header h1 { font-size: 20px; margin: 0; text-transform: uppercase; font-style: italic; letter-spacing: .5px; }
+  header p { margin: 2px 0 0; color: #c9d6f2; font-size: 13px; }
+  main { padding: 16px; max-width: 720px; margin: 0 auto; }
+  .cartao { background: #fff; color: #14213d; border-radius: 16px; padding: 18px; margin-bottom: 14px; }
+  .cartao h2 { margin: 0 0 8px; font-size: 18px; }
+  .cartao p { margin: 0 0 12px; line-height: 1.45; }
+  label { display: block; font-weight: 700; margin: 12px 0 6px; }
+  input[type="password"], input[type="text"] { width: 100%; padding: 14px; font-size: 17px;
+    border: 2px solid #b9c6e4; border-radius: 12px; }
+  button { font: inherit; cursor: pointer; border: 0; border-radius: 12px; }
+  .principal { width: 100%; padding: 16px; margin-top: 16px; background: #ff7a1a; color: #fff;
+    font-size: 18px; font-weight: 800; text-transform: uppercase; }
+  .erro { background: #ffe3e3; color: #8c1d1d; border-radius: 10px; padding: 10px 12px;
+    margin-top: 12px; font-weight: 600; }
+  .totais { display: flex; gap: 10px; }
+  .totais .numero { flex: 1; background: #0d2a5c; border: 1px solid #ff7a1a; border-radius: 14px;
+    padding: 12px; text-align: center; }
+  .totais .numero strong { display: block; font-size: 22px; color: #ff9a4d; }
+  .totais .numero span { font-size: 12px; color: #c9d6f2; text-transform: uppercase; }
+  h2.dia { font-size: 16px; text-transform: uppercase; color: #ff9a4d; margin: 22px 0 10px; }
+  .pedido { background: #fff; color: #14213d; border-radius: 16px; padding: 16px; margin-bottom: 12px; }
+  .pedido .topo { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .pedido .cliente { font-size: 18px; font-weight: 800; }
+  .pedido .quando { color: #5a6b8c; font-size: 13px; margin-top: 2px; }
+  .pedido .valor { font-size: 18px; font-weight: 800; color: #d95d00; white-space: nowrap; }
+  .selo { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px;
+    font-weight: 800; text-transform: uppercase; background: #ffe7d3; color: #8c4500; }
+  .selo.em-producao { background: #dbeafe; color: #1e40af; }
+  .selo.pronto { background: #dcfce7; color: #166534; }
+  .selo.entregue { background: #e5e7eb; color: #374151; }
+  .pedido ul { margin: 10px 0; padding-left: 18px; line-height: 1.5; }
+  .pedido pre { white-space: pre-wrap; word-break: break-word; background: #f2f5fc;
+    border-radius: 10px; padding: 12px; font: inherit; font-size: 14px; line-height: 1.5; }
+  .pedido img.mockup { width: 100%; border-radius: 12px; margin-top: 10px; background: #fff; }
+  .acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .acoes button, .acoes a { padding: 12px 14px; border-radius: 12px; font-weight: 700;
+    background: #eef2fb; color: #14213d; text-decoration: none; font-size: 15px; }
+  .acoes .baixar { background: #ff7a1a; color: #fff; }
+  .acoes button.ativo { background: #071a3d; color: #fff; }
+  .vazio { text-align: center; color: #c9d6f2; padding: 28px 12px; line-height: 1.5; }
+  .rodape { display: flex; gap: 10px; margin: 24px 0 8px; }
+  .rodape button { flex: 1; padding: 14px; background: transparent; color: #c9d6f2;
+    border: 1px solid #35508a; font-weight: 700; }
+  .aviso { color: #c9d6f2; font-size: 13px; line-height: 1.5; margin-top: 14px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <img src="logo-mys-simbolo.png?v=2" alt="">
+  <div>
+    <h1>Painel do dono</h1>
+    <p>MYS Estampa · pedidos do dia</p>
+  </div>
+</header>
+<main>
+  <!-- Primeiro acesso: criar a senha -->
+  <section id="tela-criar" class="cartao" hidden>
+    <h2>Primeiro acesso</h2>
+    <p>Crie a senha do seu painel. É só sua: não passe pra ninguém. Depois, é com ela que você entra pra ver os pedidos.</p>
+    <div id="bloco-codigo" hidden>
+      <label for="codigo">Código de primeiro acesso</label>
+      <input id="codigo" type="text" autocomplete="one-time-code">
+    </div>
+    <label for="nova-senha">Senha nova</label>
+    <input id="nova-senha" type="password" autocomplete="new-password">
+    <label for="nova-senha-2">Repita a senha</label>
+    <input id="nova-senha-2" type="password" autocomplete="new-password">
+    <button id="btn-criar" class="principal" type="button">Criar senha e entrar</button>
+    <div id="erro-criar" class="erro" hidden></div>
+  </section>
+
+  <!-- Entrada -->
+  <section id="tela-entrar" class="cartao" hidden>
+    <h2>Entrar</h2>
+    <p>Digite a senha do dono pra ver os pedidos.</p>
+    <label for="senha">Senha</label>
+    <input id="senha" type="password" autocomplete="current-password">
+    <button id="btn-entrar" class="principal" type="button">Entrar</button>
+    <div id="erro-entrar" class="erro" hidden></div>
+  </section>
+
+  <!-- Pedidos -->
+  <section id="tela-pedidos" hidden>
+    <div class="totais">
+      <div class="numero"><strong id="total-pedidos">0</strong><span>pedidos hoje</span></div>
+      <div class="numero"><strong id="total-pecas">0</strong><span>peças hoje</span></div>
+      <div class="numero"><strong id="total-valor">R$ 0</strong><span>valor hoje</span></div>
+    </div>
+    <div id="lista"></div>
+    <p class="aviso">Aqui ficam os pedidos fechados no site. Se o servidor reiniciar, esta tela pode esvaziar: o aviso com o anexo único continua chegando pra equipe como reserva, e o pedido oficial segue na conversa do WhatsApp com o cliente.</p>
+    <div class="rodape">
+      <button id="btn-atualizar" type="button">Atualizar</button>
+      <button id="btn-trocar" type="button">Trocar senha</button>
+      <button id="btn-sair" type="button">Sair</button>
+    </div>
+  </section>
+
+  <!-- Trocar senha -->
+  <section id="tela-trocar" class="cartao" hidden>
+    <h2>Trocar senha</h2>
+    <label for="senha-atual">Senha atual</label>
+    <input id="senha-atual" type="password" autocomplete="current-password">
+    <label for="senha-nova">Senha nova</label>
+    <input id="senha-nova" type="password" autocomplete="new-password">
+    <button id="btn-salvar-senha" class="principal" type="button">Salvar senha nova</button>
+    <button id="btn-voltar" class="principal" type="button" style="background:#35508a">Voltar aos pedidos</button>
+    <div id="erro-trocar" class="erro" hidden></div>
+  </section>
+</main>
+<script>
+(function () {
+  'use strict';
+  var $ = function (s) { return document.querySelector(s); };
+  var ANDAMENTOS = [
+    ['novo', 'Novo'], ['em-producao', 'Em produção'],
+    ['pronto', 'Pronto'], ['entregue', 'Entregue'],
+  ];
+  var TAMANHOS = ['P', 'M', 'G', 'GG', 'XG'];
+
+  function brl(v) {
+    return Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function mostrar(id) {
+    ['tela-criar', 'tela-entrar', 'tela-pedidos', 'tela-trocar'].forEach(function (t) {
+      $('#' + t).hidden = t !== id;
+    });
+  }
+  function erro(id, mensagem) {
+    var el = $(id);
+    el.textContent = mensagem || '';
+    el.hidden = !mensagem;
+  }
+  function chamar(url, opcoes) {
+    return fetch(url, Object.assign({ headers: { 'Content-Type': 'application/json' } }, opcoes || {}))
+      .then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (corpo) {
+          if (!r.ok) throw new Error(corpo.message || 'Algo deu errado. Tente de novo.');
+          return corpo;
+        });
+      });
+  }
+  function gradeTexto(grade) {
+    return TAMANHOS.filter(function (t) { return grade && grade[t] > 0; })
+      .map(function (t) { return t + ': ' + grade[t]; }).join(', ');
+  }
+  function hora(iso) {
+    try {
+      return new Intl.DateTimeFormat('pt-BR', {
+        timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit',
+      }).format(new Date(iso));
+    } catch (e) { return ''; }
+  }
+  function diaBonito(dia, hoje) {
+    if (dia === hoje) return 'Hoje';
+    var partes = String(dia).split('-');
+    return partes.length === 3 ? partes[2] + '/' + partes[1] + '/' + partes[0] : dia;
+  }
+
+  function cartaoPedido(p) {
+    var resumo = p.resumo || {};
+    var itens = (resumo.itens || []).map(function (item) {
+      var normal = gradeTexto(item.quantidadesNormal);
+      var baby = gradeTexto(item.quantidadesBaby);
+      var linhas = ['<strong>' + esc(item.modeloNome) + '</strong> — cor ' + esc(item.cor || '-')];
+      if (normal) linhas.push('Normal: ' + esc(normal));
+      if (baby) linhas.push('Baby look: ' + esc(baby));
+      linhas.push(item.quantidade + ' peças × ' + brl(item.unitario) + ' = ' + brl(item.subtotal));
+      if (item.estudio) {
+        if (item.estudio.golaNome) linhas.push('Gola: ' + esc(item.estudio.golaNome));
+        if (item.estudio.tecnicaNome) linhas.push('Técnica: ' + esc(item.estudio.tecnicaNome));
+        linhas.push('Frente: ' + esc((item.estudio.frente || []).join('; ') || 'sem estampa'));
+        linhas.push('Costas: ' + esc((item.estudio.costas || []).join('; ') || 'sem estampa'));
+      }
+      return '<li>' + linhas.join('<br>') + '</li>';
+    }).join('');
+    var mockups = (p.arquivos || []).filter(function (nome) {
+      return /\.(png|jpe?g|webp)$/i.test(nome);
+    }).map(function (nome) {
+      return '<img class="mockup" alt="Mockup do pedido" src="/api/painel/pedidos/' +
+        encodeURIComponent(p.pedidoId) + '/arquivo/' + encodeURIComponent(nome) + '">';
+    }).join('');
+    var botoes = ANDAMENTOS.map(function (par) {
+      return '<button type="button" data-andamento="' + par[0] + '"' +
+        (p.andamento === par[0] ? ' class="ativo"' : '') + '>' + par[1] + '</button>';
+    }).join('');
+    var selo = ANDAMENTOS.filter(function (par) { return par[0] === p.andamento; })[0];
+    return '<article class="pedido" data-id="' + esc(p.pedidoId) + '">' +
+      '<div class="topo"><div>' +
+        '<div class="cliente">' + esc(p.nome || 'Cliente sem nome') + '</div>' +
+        '<div class="quando">' + hora(p.recebidoEm) +
+          (p.cidade ? ' · ' + esc(p.cidade) : '') +
+          (p.contato ? ' · WhatsApp ' + esc(p.contato) : '') + '</div>' +
+        '<span class="selo ' + esc(p.andamento || 'novo') + '">' + (selo ? selo[1] : 'Novo') + '</span>' +
+      '</div><div class="valor">' + brl(resumo.total) + '</div></div>' +
+      (itens ? '<ul>' + itens + '</ul>' : '') +
+      '<div>Peças: <strong>' + (resumo.totalPecas || 0) + '</strong>' +
+        ' · Frete: <strong>' + (resumo.frete === 0 ? 'grátis' :
+          resumo.frete == null ? 'a calcular' : brl(resumo.frete)) + '</strong></div>' +
+      mockups +
+      '<details><summary style="margin-top:12px;font-weight:700">Texto completo do pedido</summary>' +
+        '<pre>' + esc(p.textoPedido || '') + '</pre></details>' +
+      '<div class="acoes">' +
+        '<a class="baixar" href="/api/painel/pedidos/' + encodeURIComponent(p.pedidoId) +
+          '/anexo">Baixar ordem de fabricação</a>' + botoes +
+      '</div></article>';
+  }
+
+  function carregarPedidos() {
+    return chamar('/api/painel/pedidos').then(function (dados) {
+      $('#total-pedidos').textContent = dados.totaisHoje.pedidos;
+      $('#total-pecas').textContent = dados.totaisHoje.pecas;
+      $('#total-valor').textContent = brl(dados.totaisHoje.valor);
+      if (!dados.pedidos.length) {
+        $('#lista').innerHTML = '<div class="vazio">Nenhum pedido fechado no site ainda.<br>' +
+          'Quando um cliente fechar, ele aparece aqui com tudo que escolheu.</div>';
+        return;
+      }
+      var html = '';
+      var diaAtual = null;
+      dados.pedidos.forEach(function (p) {
+        if (p.dia !== diaAtual) {
+          diaAtual = p.dia;
+          html += '<h2 class="dia">' + esc(diaBonito(p.dia, dados.hoje)) + '</h2>';
+        }
+        html += cartaoPedido(p);
+      });
+      $('#lista').innerHTML = html;
+      Array.prototype.forEach.call(
+        document.querySelectorAll('[data-andamento]'), function (botao) {
+          botao.addEventListener('click', function () {
+            var cartao = botao.closest('.pedido');
+            chamar('/api/painel/pedidos/' + encodeURIComponent(cartao.dataset.id) + '/andamento', {
+              method: 'POST',
+              body: JSON.stringify({ andamento: botao.dataset.andamento }),
+            }).then(carregarPedidos).catch(function (e) { alert(e.message); });
+          });
+        });
+    });
+  }
+
+  function abrirPainel() {
+    mostrar('tela-pedidos');
+    return carregarPedidos();
+  }
+
+  $('#btn-criar').addEventListener('click', function () {
+    erro('#erro-criar', '');
+    if ($('#nova-senha').value !== $('#nova-senha-2').value) {
+      erro('#erro-criar', 'As duas senhas não são iguais. Confira e tente de novo.');
+      return;
+    }
+    chamar('/api/painel/criar-senha', {
+      method: 'POST',
+      body: JSON.stringify({ senha: $('#nova-senha').value, codigo: $('#codigo').value }),
+    }).then(abrirPainel).catch(function (e) { erro('#erro-criar', e.message); });
+  });
+
+  $('#btn-entrar').addEventListener('click', function () {
+    erro('#erro-entrar', '');
+    chamar('/api/painel/entrar', {
+      method: 'POST',
+      body: JSON.stringify({ senha: $('#senha').value }),
+    }).then(abrirPainel).catch(function (e) { erro('#erro-entrar', e.message); });
+  });
+  $('#senha').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') $('#btn-entrar').click();
+  });
+
+  $('#btn-atualizar').addEventListener('click', function () { carregarPedidos(); });
+  $('#btn-sair').addEventListener('click', function () {
+    chamar('/api/painel/sair', { method: 'POST', body: '{}' })
+      .then(function () { mostrar('tela-entrar'); });
+  });
+  $('#btn-trocar').addEventListener('click', function () { mostrar('tela-trocar'); });
+  $('#btn-voltar').addEventListener('click', function () { mostrar('tela-pedidos'); });
+  $('#btn-salvar-senha').addEventListener('click', function () {
+    erro('#erro-trocar', '');
+    chamar('/api/painel/trocar-senha', {
+      method: 'POST',
+      body: JSON.stringify({
+        senhaAtual: $('#senha-atual').value, senhaNova: $('#senha-nova').value,
+      }),
+    }).then(function () {
+      $('#senha-atual').value = ''; $('#senha-nova').value = '';
+      abrirPainel();
+    }).catch(function (e) { erro('#erro-trocar', e.message); });
+  });
+
+  chamar('/api/painel/estado').then(function (estado) {
+    if (estado.logado) return abrirPainel();
+    if (!estado.temSenha) {
+      $('#bloco-codigo').hidden = !estado.pedeCodigo;
+      mostrar('tela-criar');
+    } else {
+      mostrar('tela-entrar');
+    }
+  }).catch(function () { mostrar('tela-entrar'); });
+})();
+</script>
+</body>
+</html>
