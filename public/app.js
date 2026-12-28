@@ -661,6 +661,26 @@ if (typeof document !== 'undefined') {
     renderCarrinho(); // frete do carrinho acompanha o CEP digitado
   }
 
+  /* WhatsApp obrigatório para fechar (correção 28/12: pedido entrou sem
+     contato nenhum). Ver preço continua livre; fechar, não. */
+  function whatsappClienteValido(valor) {
+    const d = String(valor || '').replace(/\D/g, '');
+    return d.length >= 10 && d.length <= 13;
+  }
+  function exigirWhatsappCliente() {
+    const campoWhats = $('#cfg-whats');
+    if (whatsappClienteValido(campoWhats && campoWhats.value)) return true;
+    const mensagem = 'Falta só o seu WhatsApp com DDD para fechar o pedido: é por ele que confirmamos a arte e o prazo.';
+    const alerta = $('#resumo-alerta');
+    if (alerta) alerta.textContent = mensagem;
+    avisarCarrinho(mensagem);
+    if (campoWhats) {
+      campoWhats.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setTimeout(() => campoWhats.focus({ preventScroll: true }), 350);
+    }
+    return false;
+  }
+
   function mensagemWhatsApp(p) {
     const gradeTxt = gradeLinhas(p.quantidadesNormal, p.quantidadesBaby);
     const linhas = [
@@ -893,6 +913,7 @@ if (typeof document !== 'undefined') {
         avisarCarrinho('O fechamento pelo WhatsApp está sendo configurado. Volte em instantes, por favor.');
         return;
       }
+      if (!exigirWhatsappCliente()) return;
       const dados = {
         nome: $('#cfg-nome').value.trim(), whats: $('#cfg-whats').value.trim(),
         cidade: $('#cfg-cidade').value.trim(), cep: $('#cfg-cep').value,
@@ -922,6 +943,7 @@ if (typeof document !== 'undefined') {
   $('#btn-fechar').addEventListener('click', () => {
     const p = pedidoAtual();
     if (p.totalPecas < MINIMO || !estado.whatsappLoja) return;
+    if (!exigirWhatsappCliente()) return;
     // Registra o pedido no servidor (apoio). Não bloqueia o WhatsApp se falhar.
     fetch('/api/pedidos', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
