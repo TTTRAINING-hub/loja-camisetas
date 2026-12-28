@@ -7,7 +7,7 @@
 
 const CATALOGO = [
   { id: 'algodao-301', nome: 'Algodão fio 30.1', categoria: 'algodao', tag: 'Mais pedida', preco: 26.90, precoMax: 32.90,
-    desc: 'A clássica de algodão para grupo, evento e frase. Boa caimento e preço de fábrica para pedidos em quantidade.' },
+    desc: 'A clássica de algodão para grupo, igreja, retiro, evento e frase. Boa caimento e preço de fábrica para pedidos em quantidade.' },
   { id: 'algodao-penteado', nome: 'Algodão penteado', categoria: 'algodao', tag: 'Premium', preco: 42.90,
     desc: 'Fio penteado, toque mais macio e acabamento superior. Para quem quer a camiseta com cara de loja.' },
   { id: 'algodao-pima', nome: 'Algodão Pima', categoria: 'algodao', tag: 'Premium', preco: 40.90, precoMax: 42.90,
@@ -25,7 +25,7 @@ const CATALOGO = [
   { id: 'dry-dtf-pequeno', nome: 'Dry Fit com DTF pequeno', categoria: 'esportivo', tag: 'Esporte', preco: 46.90,
     desc: 'Dry Fit com estampa DTF pequena no peito: escudo, logo ou nome, com acabamento limpo.' },
   { id: 'dry-estampa-maior', nome: 'Dry Fit todo sublimado', categoria: 'esportivo', tag: 'Time completo', preco: 57.90, precoMax: 67.90,
-    desc: 'Sublimação na peça inteira: frente, costas e mangas com a sua arte, cor na peça toda, do jeito do uniforme de time — patrocínio, número e nome.' },
+    desc: 'Sublimação na peça inteira: frente, costas e mangas com a sua arte, cor na peça toda, do jeito do uniforme de time e do abadá de bloco pro Carnaval — patrocínio, número e nome.' },
   { id: 'uv-regata', nome: 'UV50+ regata', categoria: 'uv', tag: 'Proteção UV', preco: 64.90,
     desc: 'Regata Dry Fit com proteção UV50+ para treino, praia, obra e trabalho ao ar livre.' },
   { id: 'uv-personalizada', nome: 'UV50+ personalizada', categoria: 'uv', tag: 'Proteção UV', preco: 79.90,
