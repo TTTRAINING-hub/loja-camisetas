@@ -1396,3 +1396,25 @@ body.app-instalado .btn-instalar-hero{display:none}
    fundo marinho e texto de ajuda escuro dentro do cartao branco. */
 fieldset legend{background:#071a3d;color:#fff;border-radius:999px;padding:.3rem 1rem .3rem .35rem}
 fieldset .dica{color:#33415e}
+
+/* Correção urgente 28/12 (print do Flavio 12:07): rótulos do pagamento
+   estavam escuros sobre o fundo marinho, invisíveis no celular. A seção
+   de pagamento não fica dentro de cartão branco, então o rótulo dela é
+   claro e forte. Varredura de irmãos incluída abaixo. */
+.pagamento-site .campo{color:#ffffff;font-size:1.08rem;font-weight:800}
+.pagamento-site .campo>span:first-child{color:#ffffff}
+.pagamento-site .dica,.pagamento-site .pag-nota{color:#dbe7ff;font-size:1rem}
+.pagamento-site #pagamento-resumo,.pagamento-site #pagamento-estado{color:#eaf1ff}
+.pagamento-site #pagamento-resumo strong,.pagamento-site #pagamento-estado strong{color:#ffa31a}
+.campo input::placeholder,.campo textarea::placeholder,
+.busca-catalogo input::placeholder,#ia-input::placeholder{color:#5a6b8c;opacity:1}
+.pagamento-site .campo input,.pagamento-site .campo select,.pagamento-site .campo textarea{
+  background:#ffffff;color:#0a1830;border-color:rgba(255,163,26,.65)}
+.pagamento-site .pag-campo-seguro{background:#ffffff;border-color:rgba(255,163,26,.65);min-height:56px}
+/* Irmãos da mesma classe: texto escuro/claro no fundo errado */
+.ia-overlay .dica{color:#3c4c68}
+.estudio-palco .est-dica-canvas{color:#c9d9f8}
+.estudio-palco .est-dica-canvas #est-lado-rotulo{color:#ffffff}
+.estudio-palco .cor{color:#dbe7ff}
+.estudio-palco .cor.selecionada{color:#ffa31a}
+#carrinho-aviso{color:#ffb4ab}
