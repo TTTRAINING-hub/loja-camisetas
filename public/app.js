@@ -906,7 +906,8 @@ if (typeof document !== 'undefined') {
       const url = `https://wa.me/${estado.whatsappLoja}?text=${encodeURIComponent(textoPedido)}`;
       window.open(url, '_blank', 'noopener');
       baixarPacoteSeTiverArte(carrinho.some((i) => i.estudio));
-      enviarPedidoEquipe(textoPedido, dados, carrinho.some((i) => i.estudio));
+      enviarPedidoEquipe(textoPedido, dados, carrinho.some((i) => i.estudio),
+        { itens: carrinho, ...totais });
       avisarCarrinho('Abrimos o WhatsApp com o resumo do pedido pronto. Toque em enviar para confirmar. Se baixou o arquivo artes-meu-pedido-mys.zip, anexe ele na conversa: é o mockup e as artes pra fábrica imprimir.');
     });
   }
@@ -923,7 +924,10 @@ if (typeof document !== 'undefined') {
     const url = `https://wa.me/${estado.whatsappLoja}?text=${encodeURIComponent(textoPedido)}`;
     window.open(url, '_blank', 'noopener');
     baixarPacoteSeTiverArte(Boolean(p.estudio));
-    enviarPedidoEquipe(textoPedido, p, Boolean(p.estudio));
+    enviarPedidoEquipe(textoPedido, p, Boolean(p.estudio), {
+      itens: [normalizarItemCarrinho(p)],
+      totalPecas: p.totalPecas, subtotal: p.subtotal, frete: p.frete, total: p.total,
+    });
   });
 
   /* Resumo vai pré-preenchido no WhatsApp oficial; o arquivo da arte
@@ -942,7 +946,7 @@ if (typeof document !== 'undefined') {
      arquivo separado; a equipe coleta assinado nas rodadas e entrega
      um único arquivo no chat. O fechamento com o cliente continua no
      WhatsApp oficial. Falha aqui nunca trava o WhatsApp. */
-  function enviarPedidoEquipe(textoPedido, dados, temArteEstudio) {
+  function enviarPedidoEquipe(textoPedido, dados, temArteEstudio, resumo) {
     (async () => {
       try {
         const pedidoId = 'mys-' + Date.now().toString(36) + '-' +
@@ -973,6 +977,7 @@ if (typeof document !== 'undefined') {
             nome: dados.nome || '',
             contato: dados.whats || '',
             cidade: dados.cidade || '',
+            resumo: resumo || null,
             arquivos,
           }),
         });
