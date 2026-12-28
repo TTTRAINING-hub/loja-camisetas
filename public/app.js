@@ -787,7 +787,7 @@ if (typeof document !== 'undefined') {
         const cepEl = $('#cfg-cep');
         const totais = totalCarrinho(carrinho, cepEl ? cepEl.value : '');
         const freteTxt = totais.frete === 0 ? 'Grátis (pedido acima de R$ 499)'
-          : totais.frete === null ? 'Informe seu CEP no formulário abaixo para estimar'
+          : totais.frete === null ? 'Informe seu CEP no formulário aqui em cima para estimar'
             : `${brl(totais.frete)} (estimativa)`;
         resumo.innerHTML = '';
         [
@@ -795,7 +795,7 @@ if (typeof document !== 'undefined') {
           `Subtotal: ${brl(totais.subtotal)}`,
           `Frete: ${freteTxt}`,
           `Total estimado: ${brl(totais.total)}${totais.frete === null ? ' + frete' : ''}`,
-          'Confira os itens acima. Quando estiver tudo certo, toque no botão verde para fechar pelo WhatsApp.',
+          'Confira os itens aqui em cima. Quando estiver tudo certo, toque no botão verde para fechar pelo WhatsApp.',
         ].forEach((texto) => {
           const p = document.createElement('p');
           p.textContent = texto;
@@ -825,7 +825,7 @@ if (typeof document !== 'undefined') {
     carrinho = adicionarItemCarrinho(carrinho, { ...dados, id: 'item-' + Date.now() + '-' + (++sequenciaCarrinho) });
     salvarCarrinho();
     renderCarrinho();
-    const mensagem = 'Pronto! Item guardado no carrinho. Confira acima e, quando terminar, toque no botão verde para fechar pelo WhatsApp.';
+    const mensagem = 'Pronto! Item guardado no carrinho, logo abaixo. Confira e, quando terminar, toque no botão verde para fechar pelo WhatsApp.';
     avisarCarrinho(mensagem);
     return { ok: true, mensagem, quantidadeItens: carrinho.length };
   }
@@ -864,7 +864,8 @@ if (typeof document !== 'undefined') {
     sincronizarInputsGrade();
     selecionarCor(estado.cor); // atualiza amostras, resumo e carrinho
     irPara('pedido');
-    avisarCarrinho('O item voltou para o formulário abaixo. Mude o que quiser e toque em "Colocar no carrinho" de novo.');
+    const form = $('#montar'); if (form && form.scrollIntoView) form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    avisarCarrinho('O item voltou para o formulário aqui em cima. Mude o que quiser e toque em "Colocar no carrinho" de novo.');
   }
 
   const btnAdicionarCarrinho = $('#btn-adicionar-carrinho');
@@ -872,7 +873,7 @@ if (typeof document !== 'undefined') {
     btnAdicionarCarrinho.addEventListener('click', () => {
       const p = pedidoAtual();
       const resultado = adicionarAoCarrinho(p);
-      if (resultado.ok) irPara('pedido'); // mostra o carrinho, no topo da aba
+      if (resultado.ok) { const c = $('#carrinho'); if (c && c.scrollIntoView) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
     });
   }
 
@@ -911,6 +912,12 @@ if (typeof document !== 'undefined') {
       avisarCarrinho('Abrimos o WhatsApp com o resumo do pedido pronto. Toque em enviar para confirmar. Se baixou o arquivo artes-meu-pedido-mys.zip, anexe ele na conversa: é o mockup e as artes pra fábrica imprimir.');
     });
   }
+
+  const btnBarraFechar = $('#barra-fechar');
+  if (btnBarraFechar) btnBarraFechar.addEventListener('click', () => {
+    const r = $('#resumo');
+    if (r && r.scrollIntoView) r.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
 
   $('#btn-fechar').addEventListener('click', () => {
     const p = pedidoAtual();
@@ -1020,7 +1027,7 @@ if (typeof document !== 'undefined') {
       }
       selecionarCor(estado.cor); // atualiza amostras + resumo
       irPara('pedido');
-      if (quantidade) avisarCarrinho(`Sua camisa veio do Estúdio com ${quantidade} peças estimadas. Agora escolha quantas de cada tamanho e estilo, Normal ou Baby look, somando ${quantidade}, no formulário abaixo.`);
+      if (quantidade) avisarCarrinho(`Sua camisa veio do Estúdio com ${quantidade} peças estimadas. Agora escolha quantas de cada tamanho e estilo, Normal ou Baby look, somando ${quantidade}, no passo 2 do formulário, logo aqui em cima.`);
     },
     /* Estúdio -> carrinho: aceita o mesmo formato do aplicarEstudio
        ({modeloId, corNome, arteNome, resumo}) mais quantidades/quantidade.
