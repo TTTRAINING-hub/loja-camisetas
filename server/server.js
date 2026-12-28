@@ -117,6 +117,106 @@ function criarApp(opcoes = {}) {
     }
   });
 
+  /* -------- Pedido para a equipe: um anexo só, ordem de fabricação ----
+     Ordem do Flavio 28/12/2026: não precisa ser WhatsApp; o resumo tem
+     que chegar à equipe num canal simples e gratuito, num anexo só com
+     tudo que o cliente escolheu, sem depender do toque dele. Canal:
+     o chat da Muse. Ao fechar, a página grava aqui o texto completo +
+     mockup + artes separadas; a rodada da equipe coleta com ordem
+     assinada Ed25519 (mesma chave dos pagamentos), monta UM arquivo
+     ordem-de-fabricacao.zip e entrega no chat, depois confirma (ack)
+     e o servidor apaga a cópia. Nenhuma senha mora aqui. Disco efêmero
+     no Free: a coleta roda a cada rodada (10 min) e a mensagem do
+     cliente no WhatsApp continua sendo o registro de reserva. */
+  const pedidosEquipeDir = path.join(dataDir, 'pedidos-equipe');
+  const noncesPedidos = new Set();
+
+  app.post('/api/pedido-equipe', (req, res) => {
+    const { pedidoId, textoPedido, nome, contato, cidade, arquivos } = req.body || {};
+    const id = String(pedidoId || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 60);
+    const texto = String(textoPedido || '').slice(0, 20000);
+    if (!id || !texto) {
+      return res.status(400).json({ error: 'PEDIDO_INVALIDO' });
+    }
+    const lista = Array.isArray(arquivos) ? arquivos.slice(0, 12) : [];
+    try {
+      const dir = path.join(pedidosEquipeDir, id);
+      if (fs.existsSync(path.join(dir, 'manifest.json'))) {
+        return res.status(200).json({ ok: true, repetido: true });
+      }
+      fs.mkdirSync(dir, { recursive: true });
+      let totalBytes = 0;
+      const salvos = [];
+      for (const arq of lista) {
+        const nomeArq = path.basename(String(arq.nome || 'arte'))
+          .replace(/[^\w.\- ]/g, '-').slice(0, 120);
+        const dados = Buffer.from(String(arq.dadosBase64 || ''), 'base64');
+        if (!nomeArq || !dados.length) continue;
+        totalBytes += dados.length;
+        if (totalBytes > 18 * 1024 * 1024) break;
+        fs.writeFileSync(path.join(dir, nomeArq), dados);
+        salvos.push(nomeArq);
+      }
+      fs.writeFileSync(path.join(dir, 'manifest.json'), JSON.stringify({
+        pedidoId: id,
+        recebidoEm: new Date().toISOString(),
+        nome: String(nome || '').slice(0, 120),
+        contato: String(contato || '').replace(/\D/g, '').slice(0, 15),
+        cidade: String(cidade || '').slice(0, 120),
+        textoPedido: texto,
+        arquivos: salvos,
+      }));
+      res.status(201).json({ ok: true, pedidoId: id, arquivos: salvos.length });
+    } catch (err) {
+      console.error('Falha ao guardar pedido da equipe:', err.message);
+      res.status(500).json({ error: 'FALHA_SALVAR' });
+    }
+  });
+
+  // Coleta da equipe: só ordem assinada. Devolve os pedidos pendentes
+  // com os arquivos e apaga os confirmados (ack) na mesma chamada.
+  app.post('/api/muse/pedidos/sync', (req, res) => {
+    const { payload, signature } = req.body || {};
+    if (!musePayments.verifySignedPayload(payload, signature, Date.now(), opcoes.musePublicKeyPem)) {
+      return res.status(401).json({ error: 'ASSINATURA_INVALIDA' });
+    }
+    if (noncesPedidos.has(String(payload.nonce))) {
+      return res.status(409).json({ error: 'NONCE_REPETIDO' });
+    }
+    noncesPedidos.add(String(payload.nonce));
+    const confirmados = [];
+    for (const cmd of payload.commands || []) {
+      if (cmd && cmd.type === 'ack') {
+        const id = String(cmd.pedidoId || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 60);
+        const dir = path.join(pedidosEquipeDir, id);
+        if (id && fs.existsSync(dir)) {
+          fs.rmSync(dir, { recursive: true, force: true });
+          confirmados.push(id);
+        }
+      }
+    }
+    const pendentes = [];
+    try {
+      for (const id of fs.readdirSync(pedidosEquipeDir).sort()) {
+        const dir = path.join(pedidosEquipeDir, id);
+        const manifestPath = path.join(dir, 'manifest.json');
+        if (!fs.existsSync(manifestPath)) continue;
+        const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+        pendentes.push({
+          ...manifest,
+          arquivos: (manifest.arquivos || []).map((nomeArq) => ({
+            nome: nomeArq,
+            dadosBase64: fs.readFileSync(path.join(dir, nomeArq)).toString('base64'),
+          })),
+        });
+        if (pendentes.length >= 5) break;
+      }
+    } catch (err) {
+      if (err.code !== 'ENOENT') console.error('Falha na coleta de pedidos:', err.message);
+    }
+    res.json({ ok: true, confirmados, pendentes });
+  });
+
   /* -------- Pagamento dentro da página (só com a chave ligada) -------- */
   if (pagamentoSite) {
     app.post('/api/pagamento/pedidos', (req, res) => {
