@@ -902,9 +902,11 @@ if (typeof document !== 'undefined') {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ nome: dados.nome, whatsapp: dados.whats, resumo: { carrinho, ...totais } }),
       }).catch(() => {});
-      const url = `https://wa.me/${estado.whatsappLoja}?text=${encodeURIComponent(mensagemWhatsAppCarrinho(carrinho, dados))}`;
+      const textoPedido = mensagemWhatsAppCarrinho(carrinho, dados);
+      const url = `https://wa.me/${estado.whatsappLoja}?text=${encodeURIComponent(textoPedido)}`;
       window.open(url, '_blank', 'noopener');
       baixarPacoteSeTiverArte(carrinho.some((i) => i.estudio));
+      enviarPedidoEquipe(textoPedido, dados, carrinho.some((i) => i.estudio));
       avisarCarrinho('Abrimos o WhatsApp com o resumo do pedido pronto. Toque em enviar para confirmar. Se baixou o arquivo artes-meu-pedido-mys.zip, anexe ele na conversa: é o mockup e as artes pra fábrica imprimir.');
     });
   }
@@ -917,9 +919,11 @@ if (typeof document !== 'undefined') {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ nome: p.nome, whatsapp: p.whats, resumo: { ...p, modelo: p.modelo.nome } }),
     }).catch(() => {});
-    const url = `https://wa.me/${estado.whatsappLoja}?text=${encodeURIComponent(mensagemWhatsApp(p))}`;
+    const textoPedido = mensagemWhatsApp(p);
+    const url = `https://wa.me/${estado.whatsappLoja}?text=${encodeURIComponent(textoPedido)}`;
     window.open(url, '_blank', 'noopener');
     baixarPacoteSeTiverArte(Boolean(p.estudio));
+    enviarPedidoEquipe(textoPedido, p, Boolean(p.estudio));
   });
 
   /* Resumo vai pré-preenchido no WhatsApp oficial; o arquivo da arte
@@ -929,6 +933,51 @@ if (typeof document !== 'undefined') {
   function baixarPacoteSeTiverArte(temArteEstudio) {
     if (!temArteEstudio || typeof window.baixarPacoteArtesMys !== 'function') return;
     try { window.baixarPacoteArtesMys(); } catch (e) { /* botão do estúdio continua como caminho manual */ }
+  }
+
+  /* Ordem do Flavio 28/12/2026: o resumo do pedido chega à equipe num
+     anexo só, pronto para virar ordem de fabricação, sem depender do
+     toque do cliente. Ao fechar, a página manda ao servidor da loja o
+     texto completo do pedido + mockup frente/costas + cada arte em
+     arquivo separado; a equipe coleta assinado nas rodadas e entrega
+     um único arquivo no chat. O fechamento com o cliente continua no
+     WhatsApp oficial. Falha aqui nunca trava o WhatsApp. */
+  function enviarPedidoEquipe(textoPedido, dados, temArteEstudio) {
+    (async () => {
+      try {
+        const pedidoId = 'mys-' + Date.now().toString(36) + '-' +
+          Math.random().toString(36).slice(2, 8);
+        let arquivos = [];
+        if (temArteEstudio && typeof window.pacoteArtesMys === 'function') {
+          const pacote = await window.pacoteArtesMys();
+          if (Array.isArray(pacote)) {
+            const paraBase64 = (bytes) => {
+              let bin = '';
+              for (let i = 0; i < bytes.length; i += 32768) {
+                bin += String.fromCharCode(...bytes.subarray(i, i + 32768));
+              }
+              return btoa(bin);
+            };
+            const totalBytes = pacote.reduce((s, x) => s + x.dados.length, 0);
+            if (totalBytes < 15 * 1024 * 1024) {
+              arquivos = pacote.map((x) => ({ nome: x.nome, dadosBase64: paraBase64(x.dados) }));
+            }
+          }
+        }
+        await fetch('/api/pedido-equipe', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          keepalive: true,
+          body: JSON.stringify({
+            pedidoId,
+            textoPedido,
+            nome: dados.nome || '',
+            contato: dados.whats || '',
+            cidade: dados.cidade || '',
+            arquivos,
+          }),
+        });
+      } catch (e) { /* apoio à equipe; o pedido oficial segue no WhatsApp */ }
+    })();
   }
 
   /* Configuração da MYS Estampa (número de WhatsApp vem do servidor) */
