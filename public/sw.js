@@ -3,20 +3,21 @@
 // Estratégia: a loja em si (HTML/JS/CSS) SEMPRE vem da rede quando há
 // internet, para ninguém ficar preso numa versão velha (preço, catálogo);
 // só imagens e ícones usam cache. API sempre vai à rede, sem cache.
-const CACHE = 'mys-estampa-v33';
+const CACHE = 'mys-estampa-v34';
 const ASSETS = [
   '/',
   '/index.html',
   '/styles.css',
   '/app.js',
   '/estudio.js',
-  '/logo-mys-simbolo.png?v=2',
-  '/logo-mys-estampa.png?v=2',
-  '/favicon.png?v=2',
-  '/icon-192.png?v=2',
-  '/icon-512.png?v=2',
-  '/icon-512-maskable.png?v=2',
+  '/logo-mys-simbolo.png?v=3',
+  '/logo-mys-estampa.png?v=3',
+  '/favicon.png?v=3',
+  '/icon-192.png?v=3',
+  '/icon-512.png?v=3',
+  '/icon-512-maskable.png?v=3',
   '/manifest.webmanifest',
+  '/og-compartilhar.png?v=3',
   '/img/mockup-careca-frente.jpg',
   '/img/mockup-careca-frente-mascara.png',
   '/img/mockup-careca-costas.jpg',
