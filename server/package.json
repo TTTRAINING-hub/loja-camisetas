@@ -12,7 +12,7 @@
   "private": true,
   "scripts": {
     "start": "node server.js",
-    "test": "node --test pagamentos.test.js"
+    "test": "node --test pagamentos.test.js painel.test.js"
   },
   "version": "1.0.0"
 }
