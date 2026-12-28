@@ -1376,3 +1376,9 @@ body.app-instalado .btn-instalar-hero{display:none}
   .btn-topo{padding:.5rem .6rem}
 }
 .topo .btn-instalar-texto{display:inline}
+
+/* Grade Normal + Baby look (28/12): grupos claros, botões grandes */
+.grade-grupo{margin:1rem 0}
+.grade-grupo h4{margin:0 0 .25rem;color:var(--marinho);font-size:1.15rem}
+.grade-total{font-weight:800;font-size:1.1rem;color:var(--marinho);background:#fff;border:2px solid var(--laranja);border-radius:14px;padding:.8rem 1rem;text-align:center}
+.tamanho button{width:48px;height:48px;font-size:1.3rem}
