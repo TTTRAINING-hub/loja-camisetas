@@ -479,11 +479,11 @@
         </fieldset>
 
         <fieldset>
-          <legend><span class="etapa">5</span> Entrega e contato (opcional)</legend>
-          <p class="dica">Pode fechar sem preencher nada aqui: a gente confirma nome, cidade e CEP com você no WhatsApp.</p>
+          <legend><span class="etapa">5</span> Entrega e contato</legend>
+          <p class="dica">Para fechar o pedido, só o seu WhatsApp é obrigatório: é por ele que confirmamos a arte e o prazo. Nome, cidade e CEP ajudam, mas não travam.</p>
           <div class="campos-duplos">
             <label class="campo"><span>Seu nome</span><input type="text" id="cfg-nome" autocomplete="name" placeholder="Como podemos te chamar"></label>
-            <label class="campo"><span>Seu WhatsApp</span><input type="tel" id="cfg-whats" autocomplete="tel" inputmode="tel" placeholder="(31) 99999-9999"></label>
+            <label class="campo"><span>Seu WhatsApp (obrigatório para fechar)</span><input type="tel" id="cfg-whats" required aria-required="true" autocomplete="tel" inputmode="tel" placeholder="(31) 99999-9999"></label>
             <label class="campo"><span>Cidade de entrega</span><input type="text" id="cfg-cidade" placeholder="Ex.: Belo Horizonte, MG"></label>
             <label class="campo"><span>CEP</span><input type="text" id="cfg-cep" inputmode="numeric" placeholder="00000-000" maxlength="9"></label>
           </div>
@@ -544,7 +544,7 @@
         <label class="campo"><span>Seu e-mail (comprovante)</span><input type="email" id="pag-email" autocomplete="email" placeholder="voce@email.com"></label>
         <label class="campo"><span>Seu CPF</span><input type="text" id="pag-cpf" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00" maxlength="14"></label>
       </div>
-      <p class="dica">Usamos nome, WhatsApp, cidade e CEP do formulário aqui em cima. Confira se estão preenchidos antes de pagar.</p>
+      <p class="dica">Para pagar, o seu WhatsApp do formulário aqui em cima é obrigatório: é por ele que confirmamos a arte e o prazo.</p>
       <div class="pagamento-acoes">
         <button class="btn btn-primario btn-grande" type="button" id="btn-pagar-pix">Pagar com Pix aqui na página</button>
         <button class="btn btn-claro btn-grande" type="button" id="btn-mostrar-cartao">Pagar com cartão aqui na página</button>
