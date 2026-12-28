@@ -75,6 +75,14 @@ function limparResumo(resumo) {
       quantidade: Math.round(numero(i && i.quantidade, 100000)),
       unitario: Math.round(numero(i && i.unitario, 100000) * 100) / 100,
       subtotal: Math.round(numero(i && i.subtotal, 1e7) * 100) / 100,
+      kit: i && i.kit && typeof i.kit === 'object' ? {
+        tamanhosShort: gradeLimpa(i.kit.tamanhosShort),
+        corMeiao: texto(i.kit.corMeiao, 60),
+        jogadores: (Array.isArray(i.kit.jogadores) ? i.kit.jogadores : [])
+          .slice(0, 200).map((j) => texto(j, 120)),
+        observacao: texto(i.kit.observacao, 5000),
+        nomeIndividual: Boolean(i.kit.nomeIndividual),
+      } : null,
       estudio: i && i.estudio && typeof i.estudio === 'object' ? {
         golaNome: texto(i.estudio.golaNome, 60) || null,
         tecnicaNome: texto(i.estudio.tecnicaNome, 60) || null,
