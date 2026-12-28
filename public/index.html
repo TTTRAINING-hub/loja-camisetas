@@ -9,7 +9,7 @@
 <meta property="og:description" content="Monte sua camiseta do seu jeito: estúdio de criação com mockup na hora ou envie sua arte pronta. Direto da fábrica em Contagem, MG, a partir de 10 peças.">
 <meta property="og:type" content="website">
 <meta property="og:image" content="img/hero-grupo.jpg">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#071a3d">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -17,7 +17,7 @@
 <meta name="apple-mobile-web-app-title" content="MYS Estampa">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="logo-mys-simbolo.png">
-<link rel="stylesheet" href="styles.css?v=13">
+<link rel="stylesheet" href="styles.css?v=15">
 </head>
 <body>
 
@@ -410,6 +410,42 @@
       <button class="btn btn-whats btn-grande btn-fechar-carrinho" type="button" id="btn-fechar-carrinho">Fechar pedido pelo WhatsApp</button>
     </section>
 
+    <!-- PAGAMENTO NA PÁGINA (Pix/cartão): só aparece quando a loja liga
+         a chave no servidor; desligado, nada aqui é mostrado e o
+         fechamento segue pelo WhatsApp, como sempre. -->
+    <section class="secao pagamento-site" id="pagamento-site" hidden>
+      <h2>Pagar aqui na página</h2>
+      <p class="secao-sub">Pix ou cartão (Visa, Mastercard, Elo e Amex), sem sair da loja e <strong>sem cobrança automática</strong>: você paga uma vez, só quando tocar em pagar. O WhatsApp continua sendo nosso atendimento para confirmar a arte e o prazo.</p>
+      <div id="pagamento-resumo" aria-live="polite"></div>
+      <div class="campos-duplos">
+        <label class="campo"><span>Seu e-mail (comprovante)</span><input type="email" id="pag-email" autocomplete="email" placeholder="voce@email.com"></label>
+        <label class="campo"><span>Seu CPF</span><input type="text" id="pag-cpf" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00" maxlength="14"></label>
+      </div>
+      <p class="dica">Usamos nome, WhatsApp, cidade e CEP do formulário abaixo. Confira se estão preenchidos antes de pagar.</p>
+      <div class="pagamento-acoes">
+        <button class="btn btn-primario btn-grande" type="button" id="btn-pagar-pix">Pagar com Pix aqui na página</button>
+        <button class="btn btn-claro btn-grande" type="button" id="btn-mostrar-cartao">Pagar com cartão aqui na página</button>
+      </div>
+      <form id="pag-card-form" hidden>
+        <div class="campos-duplos">
+          <label class="campo"><span>Número do cartão</span><span class="pag-campo-seguro" id="pag-card-number"></span></label>
+          <label class="campo"><span>Validade (MM/AA)</span><span class="pag-campo-seguro" id="pag-card-exp"></span></label>
+          <label class="campo"><span>Código de segurança</span><span class="pag-campo-seguro" id="pag-card-cvv"></span></label>
+          <label class="campo"><span>Nome impresso no cartão</span><input type="text" id="pag-card-name" autocomplete="cc-name" placeholder="Como está no cartão"></label>
+          <label class="campo"><span>Banco emissor</span><select id="pag-card-issuer"></select></label>
+          <label class="campo"><span>Em quantas vezes?</span><select id="pag-parcelas"></select></label>
+          <p class="pag-nota" id="pag-parcelas-nota"></p>
+          <label class="campo" hidden><span>Parcelas</span><select id="pag-card-installments"></select></label>
+          <label class="campo"><span>Documento</span><select id="pag-card-doc-type"></select></label>
+          <label class="campo"><span>Número do documento</span><input type="text" id="pag-card-doc" inputmode="numeric" placeholder="CPF"></label>
+          <label class="campo"><span>E-mail do titular</span><input type="email" id="pag-card-email" autocomplete="email" placeholder="voce@email.com"></label>
+        </div>
+        <button class="btn btn-primario btn-grande" type="submit" id="btn-pagar-cartao">Pagar com cartão agora</button>
+        <p class="dica">Os dados do cartão vão direto para o Mercado Pago pelo campo seguro; a MYS Estampa não vê nem guarda o número do seu cartão.</p>
+      </form>
+      <div id="pagamento-estado" role="status" aria-live="polite"></div>
+    </section>
+
 <!-- CONFIGURADOR -->
   <section class="secao secao-config" id="montar">
     <h2>Monte seu pedido</h2>
@@ -654,7 +690,8 @@
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 4 7l2 3 2-1v11h8V9l2 1 2-3-5-3a3 3 0 0 1-6 0z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
   Ver a camisa
 </button>
-<script src="app.js?v=13"></script>
+<script src="app.js?v=12"></script>
+<script src="pagamento.js?v=1"></script>
 <script src="estudio.js?v=13"></script>
 </body>
 </html>
