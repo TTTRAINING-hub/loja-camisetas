@@ -1265,7 +1265,7 @@ if (typeof document !== 'undefined' && window.Loja) {
 
   /* ---------- Controles: modelo, gola, técnica, cor ---------- */
   const selModelo = $('#est-modelo');
-  Loja.CATALOGO.forEach((p) => {
+  Loja.CATALOGO.filter((p) => !p.kit).forEach((p) => { // kit de time monta na aba Pedido, não no mockup de camiseta
     const opt = document.createElement('option');
     opt.value = p.id;
     opt.textContent = `${p.nome} — ${p.precoMax ? 'a partir de ' : ''}${Loja.brl(p.preco)}/peça`;
