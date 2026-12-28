@@ -1382,3 +1382,17 @@ body.app-instalado .btn-instalar-hero{display:none}
 .grade-grupo h4{margin:0 0 .25rem;color:var(--marinho);font-size:1.15rem}
 .grade-total{font-weight:800;font-size:1.1rem;color:var(--marinho);background:#fff;border:2px solid var(--laranja);border-radius:14px;padding:.8rem 1rem;text-align:center}
 .tamanho button{width:48px;height:48px;font-size:1.3rem}
+
+/* Caminho de compra intuitivo (28/12): grade em linhas grandes, uma por
+   tamanho, alvo de toque de 48px; rolagem ate secoes sem esconder titulo. */
+#montar,#carrinho,#resumo,#catalogo{scroll-margin-top:84px}
+.grade-tamanhos{grid-template-columns:1fr!important;gap:.55rem}
+.tamanho{display:flex;align-items:center;justify-content:space-between;padding:.45rem .8rem;text-align:left}
+.tamanho strong{margin:0;font-size:1.15rem;min-width:2.2rem}
+.tamanho .stepper{gap:.55rem}
+.tamanho button{width:48px;height:48px;font-size:1.35rem}
+.tamanho input{width:64px;height:48px;font-size:1.1rem;text-align:center}
+/* Contraste nos passos do pedido (28/12): titulo do passo legivel sobre o
+   fundo marinho e texto de ajuda escuro dentro do cartao branco. */
+fieldset legend{background:#071a3d;color:#fff;border-radius:999px;padding:.3rem 1rem .3rem .35rem}
+fieldset .dica{color:#33415e}
