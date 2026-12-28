@@ -17,7 +17,7 @@
 <meta name="apple-mobile-web-app-title" content="MYS Estampa">
 <link rel="icon" type="image/png" href="favicon.png?v=2">
 <link rel="apple-touch-icon" href="logo-mys-simbolo.png?v=2">
-<link rel="stylesheet" href="styles.css?v=19">
+<link rel="stylesheet" href="styles.css?v=20">
 </head>
 <body>
 
@@ -57,8 +57,8 @@
         <li><strong>Frete grátis</strong><span>em pedidos acima de R$ 499</span></li>
       </ul>
       <div class="hero-acoes">
-        <a class="btn btn-primario" href="#/estudio">Monte sua camiseta no Estúdio</a>
-        <a class="btn btn-claro" href="#/pedido">Já tenho minha arte pronta</a>
+        <a class="btn btn-primario" href="#/pedido">Fazer meu pedido agora</a>
+        <a class="btn btn-claro" href="#/estudio">Montar a arte no Estúdio</a>
         <button class="btn btn-instalar-hero" type="button" onclick="instalarApp()">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v10.6m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
           Baixar o app da MYS Estampa
@@ -239,6 +239,17 @@
   <section class="secao" id="catalogo">
     <h2>Modelos e preços</h2>
     <p class="secao-sub">Preço por peça a partir do mínimo de 10. Quanto mais peças do mesmo modelo, menos você paga por peça: o desconto entra sozinho no pedido.</p>
+    <label class="busca-catalogo"><span class="sr-only">Buscar modelo</span>
+      <input type="search" id="busca-catalogo" placeholder="Buscar: polo, UV, oversized, Dry Fit..." autocomplete="off">
+    </label>
+    <div class="filtros" role="tablist" aria-label="Filtrar modelos">
+      <button class="filtro ativo" data-filtro="todos" role="tab" aria-selected="true">Todos</button>
+      <button class="filtro" data-filtro="algodao" role="tab" aria-selected="false">Algodão</button>
+      <button class="filtro" data-filtro="esportivo" role="tab" aria-selected="false">Dry Fit e esporte</button>
+      <button class="filtro" data-filtro="uv" role="tab" aria-selected="false">Proteção UV50+</button>
+      <button class="filtro" data-filtro="empresa" role="tab" aria-selected="false">Empresa e uniforme</button>
+    </div>
+    <div class="grade-produtos" id="grade-produtos"></div>
     <div class="tabela-quantidade" aria-label="Tabela de preço por quantidade">
       <h3>Quanto mais, menos por peça</h3>
       <p>Exemplo na <strong>malha PV estampada</strong>. Nos outros modelos, a queda é proporcional e aparece em cada cartão.</p>
@@ -255,17 +266,6 @@
       </table></div>
       <p>Frete grátis em pedidos acima de R$ 499. O total já sai calculado com a faixa certa.</p>
     </div>
-    <label class="busca-catalogo"><span class="sr-only">Buscar modelo</span>
-      <input type="search" id="busca-catalogo" placeholder="Buscar: polo, UV, oversized, Dry Fit..." autocomplete="off">
-    </label>
-    <div class="filtros" role="tablist" aria-label="Filtrar modelos">
-      <button class="filtro ativo" data-filtro="todos" role="tab" aria-selected="true">Todos</button>
-      <button class="filtro" data-filtro="algodao" role="tab" aria-selected="false">Algodão</button>
-      <button class="filtro" data-filtro="esportivo" role="tab" aria-selected="false">Dry Fit e esporte</button>
-      <button class="filtro" data-filtro="uv" role="tab" aria-selected="false">Proteção UV50+</button>
-      <button class="filtro" data-filtro="empresa" role="tab" aria-selected="false">Empresa e uniforme</button>
-    </div>
-    <div class="grade-produtos" id="grade-produtos"></div>
     <p class="nota-precos">Modelos com faixa de preço variam conforme tecido, cor e tamanho da estampa; o valor final é confirmado no WhatsApp antes de qualquer pagamento. Nada é produzido sem a sua aprovação da arte.</p>
   </section>
   </section>
@@ -400,10 +400,10 @@
           <label class="campo"><span>Quantidade estimada (peças)</span>
             <input type="number" id="est-quantidade" min="10" max="999" value="20" inputmode="numeric"></label>
           <p class="est-preco" id="est-preco"></p>
-          <button class="btn btn-primario btn-grande" type="button" id="est-baixar-artes">Baixar minhas artes pra enviar</button>
-          <p class="dica">Passo a passo pra fábrica imprimir do seu jeito: <strong>1)</strong> baixe suas artes aqui (cada elemento em arquivo separado + imagem da camiseta); <strong>2)</strong> feche o pedido pelo WhatsApp; <strong>3)</strong> na conversa, anexe o arquivo baixado.</p>
-          <button class="btn btn-primario btn-grande" type="button" id="est-adicionar-carrinho">Colocar no carrinho</button>
-          <button class="btn btn-whats btn-fechar" type="button" id="est-fechar">Fechar pedido com essa camisa</button>
+          <button class="btn btn-whats btn-fechar btn-grande" type="button" id="est-fechar">Escolher tamanhos e fechar pedido</button>
+          <button class="btn btn-claro btn-grande" type="button" id="est-adicionar-carrinho">Guardar no carrinho</button>
+          <button class="btn btn-claro btn-grande" type="button" id="est-baixar-artes">Baixar minhas artes pra enviar</button>
+          <p class="dica">Ao fechar, o arquivo das artes baixa sozinho no seu celular: é só anexar na conversa do WhatsApp.</p>
           <p class="dica">Você cai no passo de tamanhos e quantidades com tudo já preenchido. Mockup ilustrativo: a arte final é conferida e aprovada com você no WhatsApp antes de produzir.</p>
         </fieldset>
 
@@ -417,75 +417,10 @@
   </section>
 
   <section class="view" data-view="pedido">
-    <section class="secao carrinho" id="carrinho">
-      <h2>Seu carrinho</h2>
-      <p class="secao-sub">Aqui ficam as camisetas que você criou. Confira, ajuste os tamanhos e feche pelo WhatsApp. Quanto mais peças do mesmo modelo, menos por peça: 20, 50, 100, 200 e 500 peças baixam o preço sozinho no total.</p>
-    <div class="tabela-quantidade" aria-label="Tabela de preço por quantidade">
-      <h3>Quanto mais, menos por peça</h3>
-      <p>Exemplo na <strong>malha PV estampada</strong>. Nos outros modelos, a queda é proporcional e aparece em cada cartão.</p>
-      <div class="tabela-wrap"><table>
-        <thead><tr><th>Quantidade do mesmo modelo</th><th>Preço por peça</th></tr></thead>
-        <tbody>
-          <tr><td>10 a 19 peças</td><td>R$ 40,00</td></tr>
-          <tr><td>20 a 49 peças</td><td>R$ 36,90</td></tr>
-          <tr><td>50 a 99 peças</td><td>R$ 32,90</td></tr>
-          <tr><td>100 a 199 peças</td><td>R$ 30,90</td></tr>
-          <tr><td>200 a 499 peças</td><td>R$ 27,90</td></tr>
-          <tr><td>500 peças ou mais</td><td><strong>R$ 25,00</strong></td></tr>
-        </tbody>
-      </table></div>
-      <p>Frete grátis em pedidos acima de R$ 499. O total já sai calculado com a faixa certa.</p>
-    </div>
-
-      <figure class="foto-banner"><img src="img/pilha-dobradas.jpg" width="1200" height="800" loading="lazy" alt="Pilha de camisetas personalizadas dobradas em várias cores, ao lado de duas camisetas sublimadas abertas"><figcaption>É assim que seu pedido sai da fábrica: dobrado, conferido e pronto para o grupo vestir.</figcaption></figure>
-      <div id="carrinho-itens"></div>
-      <p id="carrinho-vazio" class="carrinho-vazio">Seu carrinho ainda está vazio. Crie sua camiseta no Estúdio e toque em <strong>“Colocar no carrinho”</strong> — ou monte o pedido no formulário abaixo.</p>
-      <div id="carrinho-resumo"></div>
-      <p id="carrinho-aviso" role="status"></p>
-      <p class="dica">Pra fechar: <strong>1)</strong> se criou no Estúdio, baixe suas artes lá no botão “Baixar minhas artes pra enviar”; <strong>2)</strong> toque no botão verde e envie a mensagem; <strong>3)</strong> na conversa do WhatsApp, anexe o arquivo das artes.</p>
-      <button class="btn btn-whats btn-grande btn-fechar-carrinho" type="button" id="btn-fechar-carrinho">Fechar pedido pelo WhatsApp</button>
-    </section>
-
-    <!-- PAGAMENTO NA PÁGINA (Pix/cartão): só aparece quando a loja liga
-         a chave no servidor; desligado, nada aqui é mostrado e o
-         fechamento segue pelo WhatsApp, como sempre. -->
-    <section class="secao pagamento-site" id="pagamento-site" hidden>
-      <h2>Pagar aqui na página</h2>
-      <p class="secao-sub">Pix ou cartão (Visa, Mastercard, Elo e Amex), sem sair da loja e <strong>sem cobrança automática</strong>: você paga uma vez, só quando tocar em pagar. O WhatsApp continua sendo nosso atendimento para confirmar a arte e o prazo.</p>
-      <div id="pagamento-resumo" aria-live="polite"></div>
-      <div class="campos-duplos">
-        <label class="campo"><span>Seu e-mail (comprovante)</span><input type="email" id="pag-email" autocomplete="email" placeholder="voce@email.com"></label>
-        <label class="campo"><span>Seu CPF</span><input type="text" id="pag-cpf" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00" maxlength="14"></label>
-      </div>
-      <p class="dica">Usamos nome, WhatsApp, cidade e CEP do formulário abaixo. Confira se estão preenchidos antes de pagar.</p>
-      <div class="pagamento-acoes">
-        <button class="btn btn-primario btn-grande" type="button" id="btn-pagar-pix">Pagar com Pix aqui na página</button>
-        <button class="btn btn-claro btn-grande" type="button" id="btn-mostrar-cartao">Pagar com cartão aqui na página</button>
-      </div>
-      <form id="pag-card-form" hidden>
-        <div class="campos-duplos">
-          <label class="campo"><span>Número do cartão</span><span class="pag-campo-seguro" id="pag-card-number"></span></label>
-          <label class="campo"><span>Validade (MM/AA)</span><span class="pag-campo-seguro" id="pag-card-exp"></span></label>
-          <label class="campo"><span>Código de segurança</span><span class="pag-campo-seguro" id="pag-card-cvv"></span></label>
-          <label class="campo"><span>Nome impresso no cartão</span><input type="text" id="pag-card-name" autocomplete="cc-name" placeholder="Como está no cartão"></label>
-          <label class="campo"><span>Banco emissor</span><select id="pag-card-issuer"></select></label>
-          <label class="campo"><span>Em quantas vezes?</span><select id="pag-parcelas"></select></label>
-          <p class="pag-nota" id="pag-parcelas-nota"></p>
-          <label class="campo" hidden><span>Parcelas</span><select id="pag-card-installments"></select></label>
-          <label class="campo"><span>Documento</span><select id="pag-card-doc-type"></select></label>
-          <label class="campo"><span>Número do documento</span><input type="text" id="pag-card-doc" inputmode="numeric" placeholder="CPF"></label>
-          <label class="campo"><span>E-mail do titular</span><input type="email" id="pag-card-email" autocomplete="email" placeholder="voce@email.com"></label>
-        </div>
-        <button class="btn btn-primario btn-grande" type="submit" id="btn-pagar-cartao">Pagar com cartão agora</button>
-        <p class="dica">Os dados do cartão vão direto para o Mercado Pago pelo campo seguro; a MYS Estampa não vê nem guarda o número do seu cartão.</p>
-      </form>
-      <div id="pagamento-estado" role="status" aria-live="polite"></div>
-    </section>
-
 <!-- CONFIGURADOR -->
   <section class="secao secao-config" id="montar">
     <h2>Monte seu pedido</h2>
-    <p class="secao-sub">Mínimo de 10 peças por modelo/item, misturando os tamanhos desse modelo como o grupo precisar.</p>
+    <p class="secao-sub">Cinco passos simples, sem cadastro. Mínimo de 10 peças, misturando os tamanhos como o grupo precisar. O total fica sempre visível na barra embaixo.</p>
 
     <div class="config">
       <div class="config-form">
@@ -499,13 +434,21 @@
         </fieldset>
 
         <fieldset>
-          <legend><span class="etapa">2</span> Cor da camiseta</legend>
+          <legend><span class="etapa">2</span> Quantas de cada tamanho?</legend>
+          <p class="dica">Toque no <strong>+</strong> e no <strong>−</strong> para dizer quantas de cada tamanho. Já deixamos <strong>5 M e 5 G</strong> de exemplo: troque pelos tamanhos do seu grupo. Pode misturar <strong>Normal</strong> e <strong>Baby look</strong>: o total soma tudo.</p>
+          <div id="cfg-tamanhos"></div>
+          <p class="grade-total" id="grade-total" role="status"></p>
+          <p class="dica">Confira a <a href="#/ajuda">tabela de medidas</a> antes de fechar a grade do grupo. Peça personalizada não tem troca por tamanho.</p>
+        </fieldset>
+
+        <fieldset>
+          <legend><span class="etapa">3</span> Cor da camiseta</legend>
           <div class="cores" id="cfg-cores" role="radiogroup" aria-label="Cor da camiseta"></div>
           <p class="dica">Outra cor em mente? Escreva no fechamento pelo WhatsApp que a gente confirma a disponibilidade do tecido.</p>
         </fieldset>
 
         <fieldset>
-          <legend><span class="etapa">3</span> Estampa e sua arte</legend>
+          <legend><span class="etapa">4</span> Estampa e sua arte</legend>
           <div class="opcoes" id="cfg-estampa" role="radiogroup" aria-label="Tipo de estampa">
             <label><input type="radio" name="estampa" value="personalizada" checked> Personalizada (sua arte, frase ou logo)</label>
             <label><input type="radio" name="estampa" value="lisa"> Lisa, sem estampa</label>
@@ -536,15 +479,8 @@
         </fieldset>
 
         <fieldset>
-          <legend><span class="etapa">4</span> Tamanhos, estilo e quantidades</legend>
-          <p class="dica">Preencha quantas peças de cada tamanho. Pode misturar <strong>Normal</strong> e <strong>Baby look</strong> no mesmo pedido: o total soma tudo e o desconto vale pelo total.</p>
-          <div id="cfg-tamanhos"></div>
-          <p class="grade-total" id="grade-total" role="status"></p>
-          <p class="dica">Confira a <a href="#/ajuda">tabela de medidas</a> antes de fechar a grade do grupo. Peça personalizada não tem troca por tamanho.</p>
-        </fieldset>
-
-        <fieldset>
-          <legend><span class="etapa">5</span> Entrega e contato</legend>
+          <legend><span class="etapa">5</span> Entrega e contato (opcional)</legend>
+          <p class="dica">Pode fechar sem preencher nada aqui: a gente confirma nome, cidade e CEP com você no WhatsApp.</p>
           <div class="campos-duplos">
             <label class="campo"><span>Seu nome</span><input type="text" id="cfg-nome" autocomplete="name" placeholder="Como podemos te chamar"></label>
             <label class="campo"><span>Seu WhatsApp</span><input type="tel" id="cfg-whats" autocomplete="tel" inputmode="tel" placeholder="(31) 99999-9999"></label>
@@ -584,6 +520,54 @@
       </aside>
     </div>
   </section>
+
+    <section class="secao carrinho" id="carrinho">
+      <h2>Seu carrinho</h2>
+      <p class="secao-sub">Aqui ficam os itens que você colocou no carrinho. Confira e feche pelo WhatsApp.</p>
+
+      <div id="carrinho-itens"></div>
+      <p id="carrinho-vazio" class="carrinho-vazio">Seu carrinho ainda está vazio. Crie sua camiseta no Estúdio e toque em <strong>“Colocar no carrinho”</strong> — ou monte o pedido no formulário aqui em cima.</p>
+      <div id="carrinho-resumo"></div>
+      <p id="carrinho-aviso" role="status"></p>
+      <p class="dica">Pra fechar: <strong>1)</strong> se criou no Estúdio, baixe suas artes lá no botão “Baixar minhas artes pra enviar”; <strong>2)</strong> toque no botão verde e envie a mensagem; <strong>3)</strong> na conversa do WhatsApp, anexe o arquivo das artes.</p>
+      <button class="btn btn-whats btn-grande btn-fechar-carrinho" type="button" id="btn-fechar-carrinho">Fechar pedido pelo WhatsApp</button>
+    </section>
+
+    <!-- PAGAMENTO NA PÁGINA (Pix/cartão): só aparece quando a loja liga
+         a chave no servidor; desligado, nada aqui é mostrado e o
+         fechamento segue pelo WhatsApp, como sempre. -->
+    <section class="secao pagamento-site" id="pagamento-site" hidden>
+      <h2>Pagar aqui na página</h2>
+      <p class="secao-sub">Pix ou cartão (Visa, Mastercard, Elo e Amex), sem sair da loja e <strong>sem cobrança automática</strong>: você paga uma vez, só quando tocar em pagar. O WhatsApp continua sendo nosso atendimento para confirmar a arte e o prazo.</p>
+      <div id="pagamento-resumo" aria-live="polite"></div>
+      <div class="campos-duplos">
+        <label class="campo"><span>Seu e-mail (comprovante)</span><input type="email" id="pag-email" autocomplete="email" placeholder="voce@email.com"></label>
+        <label class="campo"><span>Seu CPF</span><input type="text" id="pag-cpf" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00" maxlength="14"></label>
+      </div>
+      <p class="dica">Usamos nome, WhatsApp, cidade e CEP do formulário aqui em cima. Confira se estão preenchidos antes de pagar.</p>
+      <div class="pagamento-acoes">
+        <button class="btn btn-primario btn-grande" type="button" id="btn-pagar-pix">Pagar com Pix aqui na página</button>
+        <button class="btn btn-claro btn-grande" type="button" id="btn-mostrar-cartao">Pagar com cartão aqui na página</button>
+      </div>
+      <form id="pag-card-form" hidden>
+        <div class="campos-duplos">
+          <label class="campo"><span>Número do cartão</span><span class="pag-campo-seguro" id="pag-card-number"></span></label>
+          <label class="campo"><span>Validade (MM/AA)</span><span class="pag-campo-seguro" id="pag-card-exp"></span></label>
+          <label class="campo"><span>Código de segurança</span><span class="pag-campo-seguro" id="pag-card-cvv"></span></label>
+          <label class="campo"><span>Nome impresso no cartão</span><input type="text" id="pag-card-name" autocomplete="cc-name" placeholder="Como está no cartão"></label>
+          <label class="campo"><span>Banco emissor</span><select id="pag-card-issuer"></select></label>
+          <label class="campo"><span>Em quantas vezes?</span><select id="pag-parcelas"></select></label>
+          <p class="pag-nota" id="pag-parcelas-nota"></p>
+          <label class="campo" hidden><span>Parcelas</span><select id="pag-card-installments"></select></label>
+          <label class="campo"><span>Documento</span><select id="pag-card-doc-type"></select></label>
+          <label class="campo"><span>Número do documento</span><input type="text" id="pag-card-doc" inputmode="numeric" placeholder="CPF"></label>
+          <label class="campo"><span>E-mail do titular</span><input type="email" id="pag-card-email" autocomplete="email" placeholder="voce@email.com"></label>
+        </div>
+        <button class="btn btn-primario btn-grande" type="submit" id="btn-pagar-cartao">Pagar com cartão agora</button>
+        <p class="dica">Os dados do cartão vão direto para o Mercado Pago pelo campo seguro; a MYS Estampa não vê nem guarda o número do seu cartão.</p>
+      </form>
+      <div id="pagamento-estado" role="status" aria-live="polite"></div>
+    </section>
   </section>
 
   <section class="view" data-view="ajuda">
@@ -688,7 +672,7 @@
 
 <div class="barra-mobile" id="barra-mobile" hidden>
   <div><span id="barra-qtd">0 peças</span><strong id="barra-total">R$ 0,00</strong></div>
-  <a class="btn btn-primario" href="#/pedido">Ver resumo</a>
+  <button class="btn btn-primario" type="button" id="barra-fechar">Ver total e fechar</button>
 </div>
 <!-- Chat da IA em TELA CHEIA: abre por cima de tudo, campo sempre
      visível embaixo, X volta pro Estúdio. Sem sticky, sem faixa. -->
@@ -727,7 +711,7 @@
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 4 7l2 3 2-1v11h8V9l2 1 2-3-5-3a3 3 0 0 1-6 0z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
   Ver a camisa
 </button>
-<script src="app.js?v=20"></script>
+<script src="app.js?v=21"></script>
 <script src="pagamento.js?v=2"></script>
 <script src="estudio.js?v=18"></script>
 </body>
