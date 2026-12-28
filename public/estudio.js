@@ -1947,10 +1947,14 @@ if (typeof document !== 'undefined' && window.Loja) {
       canvas.toBlob(async (blob) => resolve(new Uint8Array(await blob.arrayBuffer())), 'image/png');
     });
   }
-  const btnPacote = $('#est-baixar-artes');
-  if (btnPacote) btnPacote.addEventListener('click', async () => {
+  /* Pacote da arte para a fábrica: mockup frente/costas corrigido +
+     cada elemento em arquivo de impressão separado + resumo.
+     O WhatsApp não anexa arquivo sozinho pelo link: o pacote baixa
+     no celular do cliente e ele anexa na conversa já aberta.
+     Chamado pelo botão do estúdio e também ao fechar o pedido. */
+  async function baixarPacoteArtes() {
     const temElementoPacote = ['frente','costas'].some((l) => est.itens[l].some((i) => !i.placeholder));
-    if (!temElementoPacote) { mostrarToast('Você ainda não colocou arte nem texto na camiseta. Envie sua arte ou peça pra IA montar, depois baixe o pacote.'); return; }
+    if (!temElementoPacote) { mostrarToast('Você ainda não colocou arte nem texto na camiseta. Envie sua arte ou peça pra IA montar, depois baixe o pacote.'); return false; }
     const resumo = resumoEstudio();
     const arquivos = [];
     for (const elemento of listarElementos(est.itens)) {
@@ -1982,7 +1986,11 @@ if (typeof document !== 'undefined' && window.Loja) {
             arquivos: arquivos.map((x) => ({ nome: x.nome, dadosBase64: paraBase64(x.dados) })) }) }).catch(() => {});
       }
     } catch (e) { /* reforço opcional; o canal oficial é o WhatsApp */ }
-  });
+    return true;
+  }
+  window.baixarPacoteArtesMys = baixarPacoteArtes;
+  const btnPacote = $('#est-baixar-artes');
+  if (btnPacote) btnPacote.addEventListener('click', () => { baixarPacoteArtes(); });
   const btnCarrinho = $('#est-adicionar-carrinho');
   if (btnCarrinho) btnCarrinho.addEventListener('click', adicionarAoCarrinho);
 
