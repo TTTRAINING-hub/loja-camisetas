@@ -795,7 +795,7 @@ if (typeof document !== 'undefined') {
           `Subtotal: ${brl(totais.subtotal)}`,
           `Frete: ${freteTxt}`,
           `Total estimado: ${brl(totais.total)}${totais.frete === null ? ' + frete' : ''}`,
-          'Confira os itens aqui em cima. Quando estiver tudo certo, toque no botão verde para fechar pelo WhatsApp.',
+          'Confira os itens aqui em cima. Quando estiver tudo certo, pague aqui na página, logo abaixo do carrinho, ou toque no botão verde para fechar pelo WhatsApp.',
         ].forEach((texto) => {
           const p = document.createElement('p');
           p.textContent = texto;
@@ -825,7 +825,7 @@ if (typeof document !== 'undefined') {
     carrinho = adicionarItemCarrinho(carrinho, { ...dados, id: 'item-' + Date.now() + '-' + (++sequenciaCarrinho) });
     salvarCarrinho();
     renderCarrinho();
-    const mensagem = 'Pronto! Item guardado no carrinho, logo abaixo. Confira e, quando terminar, toque no botão verde para fechar pelo WhatsApp.';
+    const mensagem = 'Pronto! Item guardado no carrinho, logo abaixo. Confira e, quando terminar, pague aqui na página, logo abaixo do carrinho, ou feche pelo botão verde do WhatsApp.';
     avisarCarrinho(mensagem);
     return { ok: true, mensagem, quantidadeItens: carrinho.length };
   }
