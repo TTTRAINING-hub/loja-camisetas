@@ -23,12 +23,35 @@
    - **Instance Type**: Free
 3. Em **Environment**, adicione a variável:
    - `WHATSAPP_NUMBER` = número real da MYS, só dígitos com DDI+DDD
-     (formato: `5531999999999`). Sem ela, a loja abre mas o botão de fechar
+     (oficial: `5531975582244`, TIM (31) 97558-2244). Sem ela, vale o número de reserva do app.js
      pelo WhatsApp fica desativado com aviso.
 4. **Create Web Service** e aguarde o deploy ficar **Live**.
 5. Abra o endereço e confira: página carrega, catálogo aparece, configurador
    calcula (teste: 20 Dry Fit básico = R$ 718,00 + frete) e o botão abre o
    WhatsApp com o resumo do pedido.
+
+## Pagamento dentro da página (Pix/cartão) — atrás de chave, desligado
+Construído em 27/12/2026 no mesmo padrão do TT Training: nenhuma chave
+secreta do Mercado Pago mora no Render. A loja cria o pedido com valor
+calculado no servidor (mínimo 10 peças/modelo, frete grátis acima de
+R$ 499); a rodada da Muse (`mys_payment_round.py`, no conector
+Mercado Pago) cria o Pix/cobra o cartão uma única vez com a chave do
+cofre, confere e libera por ordem assinada. Sem link, sem cobrança
+automática; WhatsApp continua atendimento (arte/prazo).
+
+Para ligar, nesta ordem:
+1. Publicar o código (push + Manual Deploy) — com a chave desligada a
+   loja fica idêntica à atual, então pode ir antes do lançamento.
+2. No Render da MYS, Environment: `MERCADO_PAGO_PUBLIC_KEY` = Public
+   Key da mesma conta do TT (é pública; nunca o Access Token).
+3. Agendar a rodada da Muse junto da rodada de 10 minutos do TT.
+4. Só então `MYS_PAGAMENTO_SITE=1` e testar no celular: Pix gera QR,
+   cartão abre o formulário seguro, WhatsApp segue fechando.
+Testes simulados: `cd server && npm test` e
+`python3 ~/workspace/custom-connectors/custom.mercado-pago/bin/mys_payment_round_test.py`.
+Limite honesto: pedidos pagos ficam em arquivo local (some em
+deploy/reinício no Free); o comprovante oficial é o Mercado Pago
+(referência `mys-...`) + conversa no WhatsApp.
 
 ## Atualizações futuras
 O deploy automático do Render nem sempre dispara após push no GitHub
