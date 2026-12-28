@@ -284,7 +284,7 @@ if (typeof document !== 'undefined') {
     personalizada: true,
     arteNome: null,
     quantidades: Object.fromEntries(TAMANHOS.map((t) => [t, 0])),
-    whatsappLoja: '5531990011867', // WhatsApp oficial MYS (31) 99001-1867, trocado em 25/12/2026; /api/config (WHATSAPP_NUMBER no Render) pode atualizar — manter os dois iguais
+    whatsappLoja: '5531975582244', // WhatsApp oficial MYS: TIM (31) 97558-2244 (decisão 26/12/2026, WhatsApp já montado nele); /api/config (WHATSAPP_NUMBER no Render) pode atualizar — manter os dois iguais
     estudio: null, // resumo do mockup montado no Estúdio de Criação (estudio.js)
   };
   estado.quantidades.M = 5; estado.quantidades.G = 5; // exemplo inicial já no mínimo
