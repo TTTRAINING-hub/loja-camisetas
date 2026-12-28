@@ -1,8 +1,9 @@
 'use strict';
 /* Loja de camisetas personalizadas — catálogo, configurador e fechamento no WhatsApp.
-   Preços definidos pelo Flavio (custo x 1,6). Desconto de volume proporcional,
-   conferido nos exemplos reais: PV estampada R$ 40,00 -> 20 peças R$ 36,90 e
-   50 peças R$ 32,90; Dry Fit básico R$ 38,90 -> 20 peças R$ 35,90 (lote R$ 718,00). */
+   Preços definidos pelo Flavio (custo x 1,6). Desconto por quantidade
+   proporcional ao modelo, com piso no custo inferido (preço-base / 1,6):
+   referência PV estampada R$ 40,00 -> 20 peças R$ 36,90, 50 R$ 32,90,
+   100 R$ 30,90, 200 R$ 27,90 e 500 R$ 25,00 por peça. */
 
 const CATALOGO = [
   { id: 'algodao-301', nome: 'Algodão fio 30.1', categoria: 'algodao', tag: 'Mais pedida', preco: 26.90, precoMax: 32.90,
@@ -51,12 +52,25 @@ const TAMANHOS = ['P', 'M', 'G', 'GG', 'XG'];
 const MINIMO = 10;
 const FRETE_GRATIS_ACIMA = 499;
 
-/* Desconto de volume: fatores conferidos nos exemplos reais do Flavio. */
+/* Desconto por quantidade: a mesma régua proporcional vale para todos os
+   modelos. O piso é o custo inferido do preço-base (custo x 1,6), sempre
+   arredondado para cima no centavo, para nunca vender abaixo do custo. */
+const FAIXAS_QUANTIDADE = [
+  { minimo: 500, fator: 0.625 },   // referência R$ 40,00 -> R$ 25,00
+  { minimo: 200, fator: 0.6975 },  // referência R$ 40,00 -> R$ 27,90
+  { minimo: 100, fator: 0.7725 },  // referência R$ 40,00 -> R$ 30,90
+  { minimo: 50, fator: 0.8225 },   // referência R$ 40,00 -> R$ 32,90
+  { minimo: 20, fator: 0.9225 },   // referência R$ 40,00 -> R$ 36,90
+  { minimo: 10, fator: 1 },
+];
+function faixaQuantidade(quantidade) {
+  return FAIXAS_QUANTIDADE.find((f) => quantidade >= f.minimo) || FAIXAS_QUANTIDADE[FAIXAS_QUANTIDADE.length - 1];
+}
 function precoUnitario(precoBase, quantidade) {
-  let fator = 1;
-  if (quantidade >= 50) fator = 0.8225;       // R$ 40,00 -> R$ 32,90
-  else if (quantidade >= 20) fator = 0.9225;  // R$ 40,00 -> R$ 36,90 | R$ 38,90 -> R$ 35,90
-  return Math.round(precoBase * fator * 10) / 10;
+  const base = Number(precoBase) || 0;
+  const calculado = Math.round(base * faixaQuantidade(quantidade).fator * 10) / 10;
+  const pisoCusto = Math.ceil((base / 1.6) * 100) / 100;
+  return Math.max(calculado, pisoCusto);
 }
 
 /* Estimativa simples de frete pela região do CEP (origem: Contagem, MG).
@@ -272,7 +286,7 @@ function resolverRota(hash) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { CATALOGO, CORES, precoUnitario, estimarFrete, regraPagamento, caminhoTexto, MINIMO, FRETE_GRATIS_ACIMA, ROTAS, resolverRota, normalizarItemCarrinho, adicionarItemCarrinho, removerItemCarrinho, totalCarrinho, mensagemWhatsAppCarrinho, dataProntaEstimada };
+  module.exports = { CATALOGO, CORES, FAIXAS_QUANTIDADE, faixaQuantidade, precoUnitario, estimarFrete, regraPagamento, caminhoTexto, MINIMO, FRETE_GRATIS_ACIMA, ROTAS, resolverRota, normalizarItemCarrinho, adicionarItemCarrinho, removerItemCarrinho, totalCarrinho, mensagemWhatsAppCarrinho, dataProntaEstimada };
 }
 
 /* ---------------- Interface (só no navegador) ---------------- */
@@ -413,7 +427,7 @@ if (typeof document !== 'undefined') {
         <h3>${p.nome}</h3>
         <p>${p.desc}</p>
         <div class="preco">${precoTxt} <small>/ peça (10+)</small></div>
-        <div class="volume">20+ peças: ${brl(precoUnitario(p.preco, 20))}/peça · 50+ peças: ${brl(precoUnitario(p.preco, 50))}/peça</div>
+        <div class="volume"><strong>Quanto mais, menos por peça:</strong><br>10+: ${brl(precoUnitario(p.preco, 10))} · 20+: ${brl(precoUnitario(p.preco, 20))} · 50+: ${brl(precoUnitario(p.preco, 50))}<br>100+: ${brl(precoUnitario(p.preco, 100))} · 200+: ${brl(precoUnitario(p.preco, 200))} · 500+: ${brl(precoUnitario(p.preco, 500))} por peça</div>
         <button class="btn btn-primario" type="button">Montar com este modelo</button>`;
       el.querySelector('button').addEventListener('click', () => {
         $('#cfg-modelo').value = p.id;
@@ -559,8 +573,9 @@ if (typeof document !== 'undefined') {
     $('#previa-corpo').setAttribute('fill', estado.cor.hex);
     const gradeTxt = TAMANHOS.filter((t) => p.quantidades[t] > 0)
       .map((t) => `${t}: ${p.quantidades[t]}`).join(' · ') || 'nenhum tamanho ainda';
-    const desconto = p.totalPecas >= 50 ? ' (desconto de volume 50+ aplicado)'
-      : p.totalPecas >= 20 ? ' (desconto de volume 20+ aplicado)' : '';
+    const faixaAtual = faixaQuantidade(p.totalPecas);
+    const desconto = faixaAtual.minimo > MINIMO
+      ? ` (preço da faixa de ${faixaAtual.minimo}+ peças, aplicado sozinho)` : '';
     const freteTxt = p.frete === 0 ? 'Grátis (acima de R$ 499)'
       : p.frete === null ? 'Informe o CEP para estimar' : `${brl(p.frete)} (estimativa)`;
     $('#resumo-linhas').innerHTML = `
@@ -865,7 +880,7 @@ if (typeof document !== 'undefined') {
   /* Ponte com o Estúdio de Criação (estudio.js): o estúdio lê catálogo/cores/
      preços daqui e devolve as escolhas para este configurador fechar o pedido. */
   window.Loja = {
-    CATALOGO, CORES, precoUnitario, brl, MINIMO, FRETE_GRATIS_ACIMA, irPara, resolverRota,
+    CATALOGO, CORES, FAIXAS_QUANTIDADE, faixaQuantidade, precoUnitario, brl, MINIMO, FRETE_GRATIS_ACIMA, irPara, resolverRota,
     aplicarEstudio({ modeloId, corNome, arteNome, resumo, quantidade }) {
       if (modeloId && CATALOGO.some((p) => p.id === modeloId)) {
         selModelo.value = modeloId;
