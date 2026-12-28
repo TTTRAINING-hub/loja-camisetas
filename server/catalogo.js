@@ -112,7 +112,8 @@ function calcularPedido(itensBrutos, cep) {
         shortMesmoTamanho: kb.shortMesmoTamanho !== false,
         corMeiao: String(kb.corMeiao || 'Preto').slice(0, 40),
         jogadores: Array.isArray(kb.jogadores)
-          ? kb.jogadores.slice(0, 200).map((j) => String(j).slice(0, 80)) : [],
+          ? kb.jogadores.slice(0, 200).map((j) => String(j).slice(0, 120)) : [],
+        observacao: String(kb.observacao || '').slice(0, 5000),
         nomeIndividual: Boolean(kb.nomeIndividual),
       };
       if (kit.nomeIndividual && !modelo.nomeExtra) {
