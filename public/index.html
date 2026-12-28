@@ -138,8 +138,8 @@
       </article>
       <article class="cartao">
         <img class="foto-cartao" src="img/time-vestindo.jpg" width="800" height="533" loading="lazy" alt="Time de pelada vestindo uniformes sublimados azuis e brancos iguais, sorrindo com a bola">
-        <h3><a href="#/estudio">Times e torcidas →</a></h3>
-        <p>Camisa do time, da pelada e da torcida em Dry Fit ou malha PV, com nome e número se quiser.</p>
+        <h3><a href="#/catalogo">Times e torcidas →</a></h3>
+        <p>Kit completo do time (camisa + short + meião) a partir de R$ 120,00 por jogador, ou só a camisa todo sublimada. Nome e número de cada jogador se quiser.</p>
       </article>
       <article class="cartao">
         <img class="foto-cartao" src="img/empresa-equipe.jpg" width="800" height="533" loading="lazy" alt="Equipe de empresa vestindo uniformes polo e camisetas com logo no peito">
@@ -245,7 +245,7 @@
     <h2>Modelos e preços</h2>
     <p class="secao-sub">Preço por peça a partir do mínimo de 10. Quanto mais peças do mesmo modelo, menos você paga por peça: o desconto entra sozinho no pedido.</p>
     <label class="busca-catalogo"><span class="sr-only">Buscar modelo</span>
-      <input type="search" id="busca-catalogo" placeholder="Buscar: polo, UV, oversized, Dry Fit..." autocomplete="off">
+      <input type="search" id="busca-catalogo" placeholder="Buscar: kit de time, futebol, polo, UV, Dry Fit..." autocomplete="off">
     </label>
     <div class="filtros" role="tablist" aria-label="Filtrar modelos">
       <button class="filtro ativo" data-filtro="todos" role="tab" aria-selected="true">Todos</button>
@@ -445,6 +445,18 @@
           <p class="dica">Toque no <strong>+</strong> e no <strong>−</strong> para dizer quantas de cada tamanho. Já deixamos <strong>5 M e 5 G</strong> de exemplo: troque pelos tamanhos do seu grupo. Pode misturar <strong>Normal</strong> e <strong>Baby look</strong>: o total soma tudo.</p>
           <div id="cfg-tamanhos"></div>
           <p class="grade-total" id="grade-total" role="status"></p>
+          <div id="bloco-kit" hidden>
+            <p class="dica"><strong>Kit completo do time:</strong> cada kit é 1 camisa todo sublimada + 1 short + 1 meião, por jogador. <strong>Short e meião só no kit completo</strong> — não vendemos separados. Quer só a camisa? Escolha o modelo “Dry Fit todo sublimado”.</p>
+            <label class="campo"><span>Cor do meião</span><select id="cfg-cor-meiao"></select></label>
+            <label class="campo"><input type="checkbox" id="cfg-short-mesmo" checked> O short é do mesmo tamanho da camisa de cada jogador</label>
+            <div id="cfg-tamanhos-short" hidden></div>
+            <label class="campo"><span>Lista de jogadores (opcional agora)</span>
+              <textarea id="cfg-jogadores" rows="6" placeholder="Um jogador por linha, número e nome. Exemplo:&#10;10 - João&#10;9 - Pedro&#10;1 - Carlos (goleiro)"></textarea>
+            </label>
+            <p class="dica" id="kit-nota-nome"></p>
+            <p class="dica">Não tem a lista ainda? Sem problema: feche o pedido e mande a lista no WhatsApp. O escudo e os patrocinadores você envia no passo 4, ou combina a arte na conversa. Nada entra em produção sem você aprovar a arte.</p>
+          </div>
+
           <p class="dica">Confira a <a href="#/ajuda">tabela de medidas</a> antes de fechar a grade do grupo. Peça personalizada não tem troca por tamanho.</p>
         </fieldset>
 
