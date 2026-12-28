@@ -288,3 +288,27 @@ test('pedido parcelado guarda parcelas e total com taxa; Pix intacto', async () 
     assert.equal(pix.dados.pedido.parcelas, 1);
   } finally { server.close(); }
 });
+
+test('faixas por quantidade: referência fecha R$25 em 500 e nunca abaixo do custo', () => {
+  const { precoUnitario, CATALOGO: catalogoServidor } = require('./catalogo');
+  const pagina = require('../public/app.js');
+  const esperadoPv = [[10,40],[19,40],[20,36.9],[49,36.9],[50,32.9],[99,32.9],[100,30.9],[199,30.9],[200,27.9],[499,27.9],[500,25],[999,25]];
+  for (const [qtd, preco] of esperadoPv) {
+    assert.equal(precoUnitario(40, qtd), preco, `servidor PV ${qtd}`);
+    assert.equal(pagina.precoUnitario(40, qtd), preco, `página PV ${qtd}`);
+  }
+  for (const modelo of catalogoServidor) {
+    let anterior = Infinity;
+    for (const qtd of [10,20,50,100,200,500]) {
+      const unitario = precoUnitario(modelo.preco, qtd);
+      assert.ok(unitario + 1e-9 >= modelo.preco / 1.6, `${modelo.id} ${qtd} abaixo do custo`);
+      assert.ok(unitario <= anterior, `${modelo.id} ${qtd} não caiu/manteve`);
+      assert.equal(unitario, pagina.precoUnitario(modelo.preco, qtd), `${modelo.id} divergente`);
+      anterior = unitario;
+    }
+  }
+  const pedido500 = calcularPedido([{ modeloId: 'pv-estampada', quantidades: { M: 250, G: 250 } }], '32000-000');
+  assert.equal(pedido500.itens[0].unitario, 25);
+  assert.equal(pedido500.subtotal, 12500);
+  assert.equal(pedido500.frete, 0);
+});
