@@ -111,7 +111,19 @@
     try { sessionStorage.removeItem('mys-pagamento-tentativa'); } catch (e) { /* segue */ }
   }
 
+  function exigirWhatsapp() {
+    const el = $('#cfg-whats');
+    const d = el ? el.value.replace(/\D/g, '') : '';
+    if (d.length >= 10 && d.length <= 13) return;
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setTimeout(() => el.focus({ preventScroll: true }), 350);
+    }
+    throw new Error('Falta só o seu WhatsApp com DDD para fechar o pedido: é por ele que confirmamos a arte e o prazo. Preencha no formulário aqui em cima e toque em pagar de novo.');
+  }
+
   async function criarPedido(metodo, extra) {
+    exigirWhatsapp();
     const itens = carrinho();
     if (!itens.length) throw new Error('Seu carrinho está vazio. Coloque um modelo no carrinho primeiro.');
     const resp = await fetch('/api/pagamento/pedidos', {
@@ -210,6 +222,7 @@
       estado('<p><strong>O pagamento com cartão aqui na página ainda está sendo ligado.</strong> Você já pode pagar com Pix aqui na página ou fechar pelo WhatsApp.</p>' + botaoWhats());
       return;
     }
+    try { exigirWhatsapp(); } catch (e) { estado(`<p><strong>${e.message}</strong></p>`); return; }
     const itens = carrinho();
     if (!itens.length) {
       estado('<p>Seu carrinho está vazio. Coloque um modelo no carrinho (mínimo de 10 peças por modelo) primeiro.</p>');
