@@ -1,0 +1,110 @@
+// catalogo.js — preços OFICIAIS no servidor. O pagamento no site nunca
+// confia no valor que vem do navegador: o total é recalculado aqui a
+// partir do modelo e da quantidade. Espelha o CATALOGO de public/app.js
+// (teste em pagamentos.test.js garante que os dois não divergem).
+'use strict';
+
+const CATALOGO = [
+  { id: 'algodao-301', nome: 'Algodão fio 30.1', preco: 26.90 },
+  { id: 'algodao-penteado', nome: 'Algodão penteado', preco: 42.90 },
+  { id: 'algodao-pima', nome: 'Algodão Pima', preco: 40.90 },
+  { id: 'pv-lisa', nome: 'Malha PV lisa', preco: 30.90 },
+  { id: 'pv-estampada', nome: 'Malha PV estampada', preco: 40.00 },
+  { id: 'oversized', nome: 'Oversized algodão', preco: 26.90 },
+  { id: 'piquet-polo', nome: 'Piquet polo', preco: 71.90 },
+  { id: 'dry-basico', nome: 'Dry Fit básico liso', preco: 38.90 },
+  { id: 'dry-dtf-pequeno', nome: 'Dry Fit com DTF pequeno', preco: 46.90 },
+  { id: 'dry-estampa-maior', nome: 'Dry Fit estampa maior', preco: 57.90 },
+  { id: 'uv-regata', nome: 'UV50+ regata', preco: 64.90 },
+  { id: 'uv-personalizada', nome: 'UV50+ personalizada', preco: 79.90 },
+  { id: 'uv-manga-longa', nome: 'Manga longa UV50+ personalizada', preco: 112.90 },
+  { id: 'uv-outro-fornecedor', nome: 'UV personalizada premium', preco: 144.90 },
+];
+
+const TAMANHOS = ['P', 'M', 'G', 'GG', 'XG'];
+const MINIMO = 10;
+const FRETE_GRATIS_ACIMA = 499;
+
+/* Mesmo desconto de volume da página (exemplos reais do Flavio). */
+function precoUnitario(precoBase, quantidade) {
+  let fator = 1;
+  if (quantidade >= 50) fator = 0.8225;
+  else if (quantidade >= 20) fator = 0.9225;
+  return Math.round(precoBase * fator * 10) / 10;
+}
+
+/* Mesma estimativa de frete da página. Sem CEP e abaixo do frete grátis
+   devolve null: aí não dá para cobrar no site (total desconhecido) e o
+   fechamento segue pelo WhatsApp, como hoje. */
+function estimarFrete(cep, subtotal) {
+  if (subtotal >= FRETE_GRATIS_ACIMA) return 0;
+  const digitos = String(cep || '').replace(/\D/g, '');
+  if (digitos.length < 5) return null;
+  const tabela = { '3': 19.90, '0': 24.90, '1': 24.90, '2': 24.90, '8': 29.90, '9': 29.90, '4': 34.90, '5': 34.90, '6': 44.90, '7': 44.90 };
+  return tabela[digitos[0]] ?? 34.90;
+}
+
+function erro(codigo, mensagem) {
+  const e = new Error(mensagem);
+  e.codigo = codigo;
+  return e;
+}
+
+/* Recalcula o pedido no servidor. Entrada: itens do carrinho
+   ({modeloId, cor, personalizada, quantidades|quantidade, arteNome,
+   estudio}) + CEP. Preço vindo do cliente é ignorado por completo.
+   Lança erro com .codigo quando o pedido não pode ser cobrado. */
+function calcularPedido(itensBrutos, cep) {
+  if (!Array.isArray(itensBrutos) || !itensBrutos.length || itensBrutos.length > 20) {
+    throw erro('CARRINHO_VAZIO', 'Seu carrinho está vazio. Coloque um modelo no carrinho primeiro.');
+  }
+  const itens = itensBrutos.map((bruto) => {
+    const d = bruto || {};
+    const modelo = CATALOGO.find((p) => p.id === d.modeloId);
+    if (!modelo) throw erro('MODELO_INVALIDO', 'Um modelo do carrinho não foi reconhecido. Confira o carrinho e tente de novo.');
+    const quantidades = {};
+    TAMANHOS.forEach((t) => {
+      const q = d.quantidades ? parseInt(d.quantidades[t], 10) : 0;
+      quantidades[t] = Number.isFinite(q) ? Math.max(0, Math.min(999, q)) : 0;
+    });
+    const somaGrade = TAMANHOS.reduce((s, t) => s + quantidades[t], 0);
+    const quantidade = somaGrade > 0 ? somaGrade
+      : Math.max(0, Math.min(999, parseInt(d.quantidade ?? d.totalPecas, 10) || 0));
+    if (quantidade < MINIMO) {
+      throw erro('ABAIXO_MINIMO', `O modelo "${modelo.nome}" tem ${quantidade} peça(s). O mínimo é ${MINIMO} peças de cada modelo.`);
+    }
+    const unitario = precoUnitario(modelo.preco, quantidade);
+    return {
+      modeloId: modelo.id,
+      modeloNome: modelo.nome,
+      cor: String(d.cor || 'Branco').slice(0, 40),
+      personalizada: Boolean(d.personalizada),
+      arteNome: d.arteNome ? String(d.arteNome).slice(0, 160) : null,
+      estudio: d.estudio && typeof d.estudio === 'object' ? {
+        golaNome: d.estudio.golaNome ? String(d.estudio.golaNome).slice(0, 60) : null,
+        tecnicaNome: d.estudio.tecnicaNome ? String(d.estudio.tecnicaNome).slice(0, 60) : null,
+        frente: Array.isArray(d.estudio.frente) ? d.estudio.frente.slice(0, 10).map((x) => String(x).slice(0, 200)) : [],
+        costas: Array.isArray(d.estudio.costas) ? d.estudio.costas.slice(0, 10).map((x) => String(x).slice(0, 200)) : [],
+      } : null,
+      quantidades,
+      quantidade,
+      unitario,
+      subtotal: Math.round(unitario * quantidade * 100) / 100,
+    };
+  });
+  const subtotal = Math.round(itens.reduce((s, i) => s + i.subtotal, 0) * 100) / 100;
+  const totalPecas = itens.reduce((s, i) => s + i.quantidade, 0);
+  const frete = estimarFrete(cep, subtotal);
+  if (frete === null) {
+    throw erro('FRETE_SEM_CEP', 'Informe seu CEP no formulário para calcularmos o frete e liberar o pagamento aqui na página. Ou feche pelo WhatsApp, como preferir.');
+  }
+  const total = Math.round((subtotal + frete) * 100) / 100;
+  return {
+    itens, totalPecas, subtotal, frete,
+    freteGratis: frete === 0,
+    total,
+    totalCents: Math.round(total * 100),
+  };
+}
+
+module.exports = { CATALOGO, TAMANHOS, MINIMO, FRETE_GRATIS_ACIMA, precoUnitario, estimarFrete, calcularPedido };
