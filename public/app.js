@@ -374,11 +374,11 @@ function mensagemWhatsAppCarrinho(itens, dados) {
    Telas: inicio, catalogo, estudio, pedido, ajuda. Hash canônico: #/rota.
    Âncoras legadas da página única antiga continuam funcionando e são
    normalizadas para o hash canônico pelo roteador. */
-const ROTAS = ['inicio', 'catalogo', 'estudio', 'pedido', 'ajuda'];
+const ROTAS = ['inicio', 'catalogo', 'estudio', 'pedido', 'ajuda', 'suporte', 'privacidade'];
 const ROTAS_LEGADAS = {
   inicio: 'inicio', catalogo: 'catalogo', estudio: 'estudio',
   montar: 'pedido', pedido: 'pedido',
-  medidas: 'ajuda', duvidas: 'ajuda', ajuda: 'ajuda',
+  medidas: 'ajuda', duvidas: 'ajuda', ajuda: 'ajuda', suporte: 'suporte', privacidade: 'privacidade', termos: 'privacidade',
 };
 
 function resolverRota(hash) {
@@ -390,8 +390,25 @@ function resolverRota(hash) {
   return ROTAS_LEGADAS[limpo] || 'inicio';
 }
 
+
+/* Suporte: monta a mensagem e o link do WhatsApp oficial (função pura,
+   testável). Nada é guardado no servidor: a dúvida vai direto para a
+   conversa, e a pessoa só aperta enviar no WhatsApp. */
+function mensagemSuporte(dados) {
+  const d = dados || {};
+  const linhas = ['Olá! Vim pelo Suporte do site da MYS Estampa.'];
+  if (d.nome) linhas.push(`Meu nome: ${d.nome}`);
+  if (d.whatsapp) linhas.push(`Meu WhatsApp: ${d.whatsapp}`);
+  linhas.push(`Assunto: ${d.assunto || 'Dúvida sobre pedido'}`);
+  linhas.push(`Minha dúvida: ${d.duvida || ''}`);
+  return linhas.join('\n');
+}
+function linkSuporteWhatsApp(numeroLoja, dados) {
+  return `https://wa.me/${numeroLoja}?text=${encodeURIComponent(mensagemSuporte(dados))}`;
+}
+
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { CATALOGO, CORES, FAIXAS_QUANTIDADE, faixaQuantidade, precoUnitario, estimarFrete, regraPagamento, caminhoTexto, MINIMO, FRETE_GRATIS_ACIMA, ROTAS, resolverRota, normalizarItemCarrinho, adicionarItemCarrinho, removerItemCarrinho, totalCarrinho, mensagemWhatsAppCarrinho, dataProntaEstimada, gradeLinhas, minimoModelo, parseJogadores, jogadorTemNome, kitTemNomeIndividual, extraNomeKit };
+  module.exports = { CATALOGO, CORES, FAIXAS_QUANTIDADE, faixaQuantidade, precoUnitario, estimarFrete, regraPagamento, caminhoTexto, MINIMO, FRETE_GRATIS_ACIMA, ROTAS, resolverRota, normalizarItemCarrinho, adicionarItemCarrinho, removerItemCarrinho, totalCarrinho, mensagemWhatsAppCarrinho, dataProntaEstimada, gradeLinhas, minimoModelo, parseJogadores, jogadorTemNome, kitTemNomeIndividual, extraNomeKit, mensagemSuporte, linkSuporteWhatsApp };
 }
 
 /* ---------------- Interface (só no navegador) ---------------- */
@@ -525,8 +542,16 @@ if (typeof document !== 'undefined') {
     const termo = buscaEl ? buscaEl.value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') : '';
     const achados = CATALOGO.filter((p) => (filtroCatalogo === 'todos' || p.categoria === filtroCatalogo)
       && (!termo || (p.nome + ' ' + p.desc + ' ' + p.tag + ' ' + (p.busca || '')).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(termo)));
+    if (termo && /suporte|ajuda|duvida|atendimento|whatsapp/.test(termo)) {
+      grade.innerHTML = '<article class="produto"><span class="tag">Suporte</span><h3>Fale com a nossa equipe</h3><p>Preencha sua dúvida e caia direto no nosso WhatsApp. A gente também monta o pedido com você, passo a passo.</p><a class="btn btn-primario" href="#/suporte">Abrir o Suporte</a></article>';
+      return;
+    }
+    if (termo && /privacidade|termos|dados|lgpd/.test(termo)) {
+      grade.innerHTML = '<article class="produto"><span class="tag">Privacidade</span><h3>Privacidade e termos</h3><p>Quais dados coletamos, para quê, pagamento pelo Mercado Pago e seus direitos, em português simples.</p><a class="btn btn-primario" href="#/privacidade">Ler privacidade e termos</a></article>';
+      return;
+    }
     if (!achados.length) {
-      grade.innerHTML = '<p class="carrinho-vazio">Nenhum modelo com esse nome. Tente “polo”, “UV” ou “algodão” — ou chame no WhatsApp que a gente indica o melhor tecido.</p>';
+      grade.innerHTML = '<p class="carrinho-vazio">Nenhum modelo com esse nome. Tente “polo”, “UV” ou “algodão” — ou chame no <a href="#/suporte">Suporte</a> que a gente indica o melhor tecido.</p>';
       return;
     }
     achados.forEach((p) => {
@@ -558,6 +583,27 @@ if (typeof document !== 'undefined') {
   }));
   const buscaCatalogoEl = document.getElementById('busca-catalogo');
   if (buscaCatalogoEl) buscaCatalogoEl.addEventListener('input', () => renderCatalogo());
+
+  /* Suporte: formulário abre o WhatsApp oficial com a dúvida preenchida.
+     Nada é enviado nem guardado pelo site. */
+  const formSuporte = document.getElementById('form-suporte');
+  if (formSuporte) formSuporte.addEventListener('submit', (e) => {
+    if (e && typeof e.preventDefault === 'function') e.preventDefault();
+    const nome = (document.getElementById('sup-nome') || {}).value || '';
+    const whatsapp = (document.getElementById('sup-whats') || {}).value || '';
+    const assunto = (document.getElementById('sup-assunto') || {}).value || 'Dúvida sobre pedido';
+    const duvidaEl = document.getElementById('sup-duvida');
+    const duvida = duvidaEl ? duvidaEl.value.trim() : '';
+    const aviso = document.getElementById('suporte-aviso');
+    if (!duvida) {
+      if (aviso) aviso.textContent = 'Escreva sua dúvida rapidinho aqui em cima, que a gente já abre o WhatsApp com ela pronta.';
+      if (duvidaEl && duvidaEl.focus) duvidaEl.focus();
+      return;
+    }
+    if (aviso) aviso.textContent = 'Abrindo o WhatsApp com a sua dúvida pronta. É só apertar enviar lá.';
+    const url = linkSuporteWhatsApp(estado.whatsappLoja, { nome: nome.trim(), whatsapp: whatsapp.trim(), assunto, duvida });
+    if (typeof window !== 'undefined' && window.open) window.open(url, '_blank', 'noopener');
+  });
 
   /* Configurador: modelo */
   const selModelo = $('#cfg-modelo');
