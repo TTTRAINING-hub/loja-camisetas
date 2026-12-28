@@ -121,6 +121,18 @@ function brl(valor) {
   return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 }
 
+/* Grade com estilo: Normal e Baby look, cada um com seus tamanhos.
+   Item antigo sem baby look cai todo em Normal. */
+function gradeLinhas(quantidadesNormal, quantidadesBaby, separador) {
+  const fmt = (q) => TAMANHOS.filter((t) => q && q[t] > 0).map((t) => `${t}: ${q[t]}`).join(separador || ', ');
+  const linhas = [];
+  const normal = fmt(quantidadesNormal);
+  const baby = fmt(quantidadesBaby);
+  if (normal) linhas.push(`Normal: ${normal}`);
+  if (baby) linhas.push(`Baby look: ${baby}`);
+  return linhas;
+}
+
 /* ---------------- Carrinho (funções puras, testáveis) ----------------
    Item guardado: modelo, cor, personalizada/arte, resumo do estúdio
    (gola/técnica/frente/costas) quando houver, grade de tamanhos,
@@ -131,11 +143,20 @@ function normalizarItemCarrinho(dados) {
   const modelo = d.modelo && typeof d.modelo === 'object' ? d.modelo : null;
   const modeloId = d.modeloId || (modelo && modelo.id) || null;
   const doCatalogo = CATALOGO.find((p) => p.id === modeloId) || null;
+  const lerGrade = (fonte) => {
+    const g = {};
+    TAMANHOS.forEach((t) => {
+      const q = fonte ? parseInt(fonte[t], 10) : 0;
+      g[t] = Number.isFinite(q) ? Math.max(0, Math.min(999, q)) : 0;
+    });
+    return g;
+  };
+  const quantidadesBaby = lerGrade(d.quantidadesBaby);
+  const temBaby = TAMANHOS.some((t) => quantidadesBaby[t] > 0);
+  const quantidadesNormal = d.quantidadesNormal ? lerGrade(d.quantidadesNormal)
+    : (temBaby ? lerGrade(null) : lerGrade(d.quantidades));
   const quantidades = {};
-  TAMANHOS.forEach((t) => {
-    const q = d.quantidades ? parseInt(d.quantidades[t], 10) : 0;
-    quantidades[t] = Number.isFinite(q) ? Math.max(0, Math.min(999, q)) : 0;
-  });
+  TAMANHOS.forEach((t) => { quantidades[t] = quantidadesNormal[t] + quantidadesBaby[t]; });
   const somaGrade = TAMANHOS.reduce((s, t) => s + quantidades[t], 0);
   const quantidade = somaGrade > 0 ? somaGrade
     : Math.max(0, parseInt(d.quantidade ?? d.totalPecas, 10) || 0);
@@ -164,6 +185,8 @@ function normalizarItemCarrinho(dados) {
       textosDetalhados: Array.isArray(resumo.textosDetalhados) ? resumo.textosDetalhados.map((t) => ({ ...t })) : [],
     } : null,
     quantidades,
+    quantidadesNormal,
+    quantidadesBaby,
     quantidade,
     unitario,
     subtotal: Math.round(unitario * quantidade * 100) / 100,
@@ -219,12 +242,15 @@ function mensagemWhatsAppCarrinho(itens, dados) {
   });
   const linhas = ['Olá, MYS Estampa! Quero fechar meu pedido pelo carrinho:', ''];
   lista.forEach((item, indice) => {
-    const grade = TAMANHOS.filter((t) => item.quantidades[t] > 0)
-      .map((t) => `${t}: ${item.quantidades[t]}`).join(', ');
+    const grade = gradeLinhas(item.quantidadesNormal, item.quantidadesBaby);
     linhas.push(`Item ${indice + 1}: ${item.modeloNome} — cor ${item.cor}`);
-    linhas.push(grade
-      ? `Tamanhos: ${grade} (${item.quantidade} peças no total)`
-      : `Quantidade: ${item.quantidade} peças (tamanhos a escolher aqui na conversa)`);
+    if (grade.length) {
+      linhas.push('Tamanhos e estilo:');
+      grade.forEach((l) => linhas.push(`- ${l}`));
+      linhas.push(`Quantidade total: ${item.quantidade} peças`);
+    } else {
+      linhas.push(`Quantidade: ${item.quantidade} peças (tamanhos a escolher aqui na conversa)`);
+    }
     linhas.push(`Estampa: ${item.personalizada ? 'personalizada' : 'lisa, sem estampa'}`);
     if (item.personalizada) {
       linhas.push(`Caminho: ${caminhoTexto(item)}`);
@@ -286,7 +312,7 @@ function resolverRota(hash) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { CATALOGO, CORES, FAIXAS_QUANTIDADE, faixaQuantidade, precoUnitario, estimarFrete, regraPagamento, caminhoTexto, MINIMO, FRETE_GRATIS_ACIMA, ROTAS, resolverRota, normalizarItemCarrinho, adicionarItemCarrinho, removerItemCarrinho, totalCarrinho, mensagemWhatsAppCarrinho, dataProntaEstimada };
+  module.exports = { CATALOGO, CORES, FAIXAS_QUANTIDADE, faixaQuantidade, precoUnitario, estimarFrete, regraPagamento, caminhoTexto, MINIMO, FRETE_GRATIS_ACIMA, ROTAS, resolverRota, normalizarItemCarrinho, adicionarItemCarrinho, removerItemCarrinho, totalCarrinho, mensagemWhatsAppCarrinho, dataProntaEstimada, gradeLinhas };
 }
 
 /* ---------------- Interface (só no navegador) ---------------- */
@@ -298,6 +324,7 @@ if (typeof document !== 'undefined') {
     personalizada: true,
     arteNome: null,
     quantidades: Object.fromEntries(TAMANHOS.map((t) => [t, 0])),
+    quantidadesBaby: Object.fromEntries(TAMANHOS.map((t) => [t, 0])),
     whatsappLoja: '5531975582244', // WhatsApp oficial MYS: TIM (31) 97558-2244 (decisão 26/12/2026, WhatsApp já montado nele); /api/config (WHATSAPP_NUMBER no Render) pode atualizar — manter os dois iguais
     estudio: null, // resumo do mockup montado no Estúdio de Criação (estudio.js)
   };
@@ -310,7 +337,8 @@ if (typeof document !== 'undefined') {
      rola para o topo e atualiza o hash sem disparar loop de hashchange. */
   const temWindow = typeof window !== 'undefined';
   let rotaAtual = resolverRota(temWindow && window.location ? window.location.hash : '');
-  let totalPecasAtual = TAMANHOS.reduce((s, t) => s + estado.quantidades[t], 0);
+  const somaGradeAtual = () => TAMANHOS.reduce((s, t) => s + estado.quantidades[t] + estado.quantidadesBaby[t], 0);
+  let totalPecasAtual = somaGradeAtual();
   let ignorarHashchange = false;
 
   /* Barra mobile de total: só na aba Pedido e com peças > 0. */
@@ -518,28 +546,44 @@ if (typeof document !== 'undefined') {
     atualizar();
   });
 
-  /* Tamanhos */
+  /* Tamanhos e estilo: grade Normal e grade Baby look, botões grandes.
+     O total soma as duas e o desconto vale pelo total de peças. */
   const tamEl = $('#cfg-tamanhos');
-  TAMANHOS.forEach((t) => {
-    const div = document.createElement('div');
-    div.className = 'tamanho';
-    div.innerHTML = `<strong>${t}</strong><div class="stepper">
-      <button type="button" data-acao="menos" aria-label="Diminuir tamanho ${t}">−</button>
-      <input type="number" min="0" max="999" value="${estado.quantidades[t]}" inputmode="numeric" aria-label="Quantidade tamanho ${t}">
-      <button type="button" data-acao="mais" aria-label="Aumentar tamanho ${t}">+</button></div>`;
-    const input = div.querySelector('input');
-    div.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
-      const delta = b.dataset.acao === 'mais' ? 1 : -1;
-      estado.quantidades[t] = Math.max(0, Math.min(999, estado.quantidades[t] + delta));
-      input.value = estado.quantidades[t];
-      atualizar();
-    }));
-    input.addEventListener('input', () => {
-      estado.quantidades[t] = Math.max(0, Math.min(999, parseInt(input.value, 10) || 0));
-      atualizar();
+  function montarGrupoGrade(titulo, explicacao, grade) {
+    const grupo = document.createElement('div');
+    grupo.className = 'grade-grupo';
+    grupo.innerHTML = `<h4>${titulo}</h4><p class="dica">${explicacao}</p><div class="grade-tamanhos"></div>`;
+    const caixa = grupo.querySelector('.grade-tamanhos');
+    TAMANHOS.forEach((t) => {
+      const div = document.createElement('div');
+      div.className = 'tamanho';
+      div.innerHTML = `<strong>${t}</strong><div class="stepper">
+        <button type="button" data-acao="menos" aria-label="Diminuir ${titulo} tamanho ${t}">−</button>
+        <input type="number" min="0" max="999" value="${grade[t]}" inputmode="numeric" data-estilo="${titulo}" data-tamanho="${t}" aria-label="Quantidade ${titulo} tamanho ${t}">
+        <button type="button" data-acao="mais" aria-label="Aumentar ${titulo} tamanho ${t}">+</button></div>`;
+      const input = div.querySelector('input');
+      div.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+        const delta = b.dataset.acao === 'mais' ? 1 : -1;
+        grade[t] = Math.max(0, Math.min(999, grade[t] + delta));
+        input.value = grade[t];
+        atualizar();
+      }));
+      input.addEventListener('input', () => {
+        grade[t] = Math.max(0, Math.min(999, parseInt(input.value, 10) || 0));
+        atualizar();
+      });
+      caixa.appendChild(div);
     });
-    tamEl.appendChild(div);
-  });
+    tamEl.appendChild(grupo);
+  }
+  montarGrupoGrade('Normal', 'Modelagem tradicional, reta. Toque no + para dizer quantas de cada tamanho.', estado.quantidades);
+  montarGrupoGrade('Baby look', 'Modelagem feminina, mais ajustada ao corpo. Pode misturar com a Normal no mesmo pedido.', estado.quantidadesBaby);
+  function sincronizarInputsGrade() {
+    document.querySelectorAll('#cfg-tamanhos input').forEach((input) => {
+      const grade = input.dataset.estilo === 'Baby look' ? estado.quantidadesBaby : estado.quantidades;
+      input.value = grade[input.dataset.tamanho];
+    });
+  }
 
   ['cfg-nome', 'cfg-whats', 'cfg-cidade', 'cfg-cep', 'cfg-obs'].forEach((id) =>
     document.getElementById(id).addEventListener('input', atualizar));
@@ -549,7 +593,7 @@ if (typeof document !== 'undefined') {
   });
 
   function pedidoAtual() {
-    const totalPecas = TAMANHOS.reduce((s, t) => s + estado.quantidades[t], 0);
+    const totalPecas = somaGradeAtual();
     const unitario = precoUnitario(estado.modelo.preco, totalPecas);
     const subtotal = Math.round(unitario * totalPecas * 100) / 100;
     const cep = $('#cfg-cep').value;
@@ -558,7 +602,9 @@ if (typeof document !== 'undefined') {
     return {
       modelo: estado.modelo, cor: estado.cor.nome, personalizada: estado.personalizada,
       arteNome: estado.arteNome, arteDoEstudio: Boolean(estado.arteDoEstudio),
-      quantidades: { ...estado.quantidades },
+      quantidades: Object.fromEntries(TAMANHOS.map((t) => [t, estado.quantidades[t] + estado.quantidadesBaby[t]])),
+      quantidadesNormal: { ...estado.quantidades },
+      quantidadesBaby: { ...estado.quantidadesBaby },
       totalPecas, unitario, subtotal, frete,
       total: subtotal + (frete || 0),
       nome: $('#cfg-nome').value.trim(), whats: $('#cfg-whats').value.trim(),
@@ -571,8 +617,13 @@ if (typeof document !== 'undefined') {
   function atualizar() {
     const p = pedidoAtual();
     $('#previa-corpo').setAttribute('fill', estado.cor.hex);
-    const gradeTxt = TAMANHOS.filter((t) => p.quantidades[t] > 0)
-      .map((t) => `${t}: ${p.quantidades[t]}`).join(' · ') || 'nenhum tamanho ainda';
+    const gradeTxt = gradeLinhas(p.quantidadesNormal, p.quantidadesBaby, ' · ').join('<br>') || 'nenhum tamanho ainda';
+    const gradeTotalEl = $('#grade-total');
+    if (gradeTotalEl) {
+      gradeTotalEl.textContent = p.totalPecas >= MINIMO
+        ? `Total: ${p.totalPecas} peças. Pedido mínimo de ${MINIMO} atingido.`
+        : `Total: ${p.totalPecas} peça(s). Faltam ${MINIMO - p.totalPecas} para o mínimo de ${MINIMO}.`;
+    }
     const faixaAtual = faixaQuantidade(p.totalPecas);
     const desconto = faixaAtual.minimo > MINIMO
       ? ` (preço da faixa de ${faixaAtual.minimo}+ peças, aplicado sozinho)` : '';
@@ -611,8 +662,7 @@ if (typeof document !== 'undefined') {
   }
 
   function mensagemWhatsApp(p) {
-    const gradeTxt = TAMANHOS.filter((t) => p.quantidades[t] > 0)
-      .map((t) => `${t}: ${p.quantidades[t]}`).join(', ');
+    const gradeTxt = gradeLinhas(p.quantidadesNormal, p.quantidadesBaby);
     const linhas = [
       'Olá, MYS Estampa! Montei um pedido de camisetas e quero fechar:',
       '',
@@ -631,7 +681,8 @@ if (typeof document !== 'undefined') {
         'Vou anexar aqui na conversa a imagem do mockup (frente e costas) e a arte original em boa qualidade.',
         '',
       ] : []),
-      `Tamanhos: ${gradeTxt}`,
+      'Tamanhos e estilo:',
+      ...gradeTxt.map((l) => `- ${l}`),
       `Quantidade total: ${p.totalPecas} peças`,
       `Preço por peça: ${brl(p.unitario)}`,
       `Subtotal: ${brl(p.subtotal)}`,
@@ -682,8 +733,7 @@ if (typeof document !== 'undefined') {
       carrinho.forEach((item, indice) => {
         const el = document.createElement('article');
         el.className = 'carrinho-item';
-        const grade = TAMANHOS.filter((t) => item.quantidades[t] > 0)
-          .map((t) => `${t}: ${item.quantidades[t]}`).join(' · ');
+        const grade = gradeLinhas(item.quantidadesNormal, item.quantidadesBaby, ' · ').join(' | ');
         const titulo = document.createElement('h3');
         titulo.textContent = `${indice + 1}. ${item.modeloNome} — cor ${item.cor}`;
         el.appendChild(titulo);
@@ -807,12 +857,11 @@ if (typeof document !== 'undefined') {
       $('#arte-info').hidden = true;
     }
     estado.estudio = item.estudio;
-    const somaGrade = TAMANHOS.reduce((s, t) => s + item.quantidades[t], 0);
-    TAMANHOS.forEach((t) => { estado.quantidades[t] = item.quantidades[t]; });
-    /* Sem grade salva: não inventa tamanho. A cliente escolhe somando a quantidade. */
-    document.querySelectorAll('#cfg-tamanhos input').forEach((input, indice) => {
-      input.value = estado.quantidades[TAMANHOS[indice]];
+    TAMANHOS.forEach((t) => {
+      estado.quantidades[t] = item.quantidadesNormal[t];
+      estado.quantidadesBaby[t] = item.quantidadesBaby[t];
     });
+    sincronizarInputsGrade();
     selecionarCor(estado.cor); // atualiza amostras, resumo e carrinho
     irPara('pedido');
     avisarCarrinho('O item voltou para o formulário abaixo. Mude o que quiser e toque em "Colocar no carrinho" de novo.');
@@ -900,13 +949,13 @@ if (typeof document !== 'undefined') {
       }
       estado.estudio = resumo || null;
       if (quantidade) {
-        TAMANHOS.forEach((t) => { estado.quantidades[t] = 0; });
-        document.querySelectorAll('#cfg-tamanhos input').forEach((input) => { input.value = 0; });
+        TAMANHOS.forEach((t) => { estado.quantidades[t] = 0; estado.quantidadesBaby[t] = 0; });
+        sincronizarInputsGrade();
         estado.quantidadeAlvo = quantidade;
       }
       selecionarCor(estado.cor); // atualiza amostras + resumo
       irPara('pedido');
-      if (quantidade) avisarCarrinho(`Sua camisa veio do Estúdio com ${quantidade} peças estimadas. Agora escolha quantas de cada tamanho (P, M, G...) somando ${quantidade}, no formulário abaixo.`);
+      if (quantidade) avisarCarrinho(`Sua camisa veio do Estúdio com ${quantidade} peças estimadas. Agora escolha quantas de cada tamanho e estilo, Normal ou Baby look, somando ${quantidade}, no formulário abaixo.`);
     },
     /* Estúdio -> carrinho: aceita o mesmo formato do aplicarEstudio
        ({modeloId, corNome, arteNome, resumo}) mais quantidades/quantidade.
@@ -921,6 +970,8 @@ if (typeof document !== 'undefined') {
         arteDoEstudio: true,
         estudio: d.resumo || d.estudio || estado.estudio,
         quantidades: d.quantidades || (d.quantidade || d.totalPecas ? undefined : { ...estado.quantidades }),
+        quantidadesNormal: d.quantidadesNormal || (d.quantidade || d.totalPecas ? undefined : { ...estado.quantidades }),
+        quantidadesBaby: d.quantidadesBaby || (d.quantidade || d.totalPecas ? undefined : { ...estado.quantidadesBaby }),
         quantidade: d.quantidade || d.totalPecas,
       });
       if (resultado.ok) irPara('pedido'); // mostra o carrinho para conferir e fechar
