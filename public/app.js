@@ -86,9 +86,9 @@ function estimarFrete(cep, subtotal) {
 
 function regraPagamento({ personalizada, cidade }) {
   const local = /contagem/i.test(cidade || '');
-  if (personalizada) return '100% adiantado no Pix (pedido personalizado, para entrar em produção)';
-  if (!local) return '100% adiantado no Pix antes do envio (pedido para fora da cidade)';
-  return '50% de entrada no Pix e 50% antes da entrega (pedido liso com entrega local)';
+  if (personalizada) return 'valor integral para entrar em produção, no Pix ou no cartão em até 6x (pedido personalizado)';
+  if (!local) return 'valor integral antes do envio, no Pix ou no cartão em até 6x (pedido para fora da cidade)';
+  return '50% de entrada e 50% antes da entrega, no Pix ou no cartão em até 6x (pedido liso com entrega local)';
 }
 
 /* Qual caminho o cliente usou: estúdio, arte pronta ou os dois. */
