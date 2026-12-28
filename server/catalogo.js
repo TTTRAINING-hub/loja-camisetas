@@ -25,12 +25,26 @@ const TAMANHOS = ['P', 'M', 'G', 'GG', 'XG'];
 const MINIMO = 10;
 const FRETE_GRATIS_ACIMA = 499;
 
-/* Mesmo desconto de volume da página (exemplos reais do Flavio). */
+/* Mesma régua por quantidade da página, com piso no custo inferido
+   (preço-base / 1,6) para nunca vender abaixo do custo. Referência
+   PV estampada: 10 R$ 40, 20 R$ 36,90, 50 R$ 32,90, 100 R$ 30,90,
+   200 R$ 27,90, 500 R$ 25 por peça. */
+const FAIXAS_QUANTIDADE = [
+  { minimo: 500, fator: 0.625 },
+  { minimo: 200, fator: 0.6975 },
+  { minimo: 100, fator: 0.7725 },
+  { minimo: 50, fator: 0.8225 },
+  { minimo: 20, fator: 0.9225 },
+  { minimo: 10, fator: 1 },
+];
+function faixaQuantidade(quantidade) {
+  return FAIXAS_QUANTIDADE.find((f) => quantidade >= f.minimo) || FAIXAS_QUANTIDADE[FAIXAS_QUANTIDADE.length - 1];
+}
 function precoUnitario(precoBase, quantidade) {
-  let fator = 1;
-  if (quantidade >= 50) fator = 0.8225;
-  else if (quantidade >= 20) fator = 0.9225;
-  return Math.round(precoBase * fator * 10) / 10;
+  const base = Number(precoBase) || 0;
+  const calculado = Math.round(base * faixaQuantidade(quantidade).fator * 10) / 10;
+  const pisoCusto = Math.ceil((base / 1.6) * 100) / 100;
+  return Math.max(calculado, pisoCusto);
 }
 
 /* Mesma estimativa de frete da página. Sem CEP e abaixo do frete grátis
@@ -107,4 +121,4 @@ function calcularPedido(itensBrutos, cep) {
   };
 }
 
-module.exports = { CATALOGO, TAMANHOS, MINIMO, FRETE_GRATIS_ACIMA, precoUnitario, estimarFrete, calcularPedido };
+module.exports = { CATALOGO, TAMANHOS, MINIMO, FRETE_GRATIS_ACIMA, FAIXAS_QUANTIDADE, faixaQuantidade, precoUnitario, estimarFrete, calcularPedido };
