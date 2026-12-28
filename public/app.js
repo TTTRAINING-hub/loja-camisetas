@@ -678,7 +678,7 @@ if (typeof document !== 'undefined') {
         `Técnica: ${p.estudio.tecnicaNome}`,
         p.estudio.frente && p.estudio.frente.length ? `Frente: ${p.estudio.frente.join('; ')}` : 'Frente: sem estampa',
         p.estudio.costas && p.estudio.costas.length ? `Costas: ${p.estudio.costas.join('; ')}` : 'Costas: sem estampa',
-        'Vou anexar aqui na conversa a imagem do mockup (frente e costas) e a arte original em boa qualidade.',
+        'Vou anexar aqui na conversa o arquivo artes-meu-pedido-mys.zip que baixou no meu celular: mockup frente e costas e cada arte em arquivo separado pra imprimir.',
         '',
       ] : []),
       'Tamanhos e estilo:',
@@ -904,7 +904,8 @@ if (typeof document !== 'undefined') {
       }).catch(() => {});
       const url = `https://wa.me/${estado.whatsappLoja}?text=${encodeURIComponent(mensagemWhatsAppCarrinho(carrinho, dados))}`;
       window.open(url, '_blank', 'noopener');
-      avisarCarrinho('Abrimos o WhatsApp com seu pedido pronto. Lá, toque em enviar para confirmar. Seu carrinho continua guardado aqui.');
+      baixarPacoteSeTiverArte(carrinho.some((i) => i.estudio));
+      avisarCarrinho('Abrimos o WhatsApp com o resumo do pedido pronto. Toque em enviar para confirmar. Se baixou o arquivo artes-meu-pedido-mys.zip, anexe ele na conversa: é o mockup e as artes pra fábrica imprimir.');
     });
   }
 
@@ -918,7 +919,17 @@ if (typeof document !== 'undefined') {
     }).catch(() => {});
     const url = `https://wa.me/${estado.whatsappLoja}?text=${encodeURIComponent(mensagemWhatsApp(p))}`;
     window.open(url, '_blank', 'noopener');
+    baixarPacoteSeTiverArte(Boolean(p.estudio));
   });
+
+  /* Resumo vai pré-preenchido no WhatsApp oficial; o arquivo da arte
+     não anexa sozinho pelo link, então o pacote (mockup frente/costas
+     + impressões separadas) baixa no celular ao fechar, pra cliente
+     anexar na conversa já aberta. Sem arte do estúdio, nada baixa. */
+  function baixarPacoteSeTiverArte(temArteEstudio) {
+    if (!temArteEstudio || typeof window.baixarPacoteArtesMys !== 'function') return;
+    try { window.baixarPacoteArtesMys(); } catch (e) { /* botão do estúdio continua como caminho manual */ }
+  }
 
   /* Configuração da MYS Estampa (número de WhatsApp vem do servidor) */
   fetch('/api/config').then((r) => r.json()).then((cfg) => {
