@@ -15,6 +15,12 @@ const CATALOGO = [
   { id: 'dry-basico', nome: 'Dry Fit básico liso', preco: 38.90 },
   { id: 'dry-dtf-pequeno', nome: 'Dry Fit com DTF pequeno', preco: 46.90 },
   { id: 'dry-estampa-maior', nome: 'Dry Fit todo sublimado', preco: 57.90 },
+  // Kit completo de time (28/12/2026): preços copiados da Lider Sport.
+  // Short e meião só dentro do kit, nunca separados.
+  { id: 'kit-time-promocional', nome: 'Kit completo de time — Promocional', preco: 120.00, kit: true, minimo: 30, nomeExtra: null },
+  { id: 'kit-time-ouro', nome: 'Kit completo de time — Ouro', preco: 150.00, kit: true, minimo: 10, nomeExtra: 5.00 },
+  { id: 'kit-time-ouro-mais', nome: 'Kit completo de time — Ouro +', preco: 160.00, kit: true, minimo: 10, nomeExtra: 5.00 },
+  { id: 'kit-time-premium', nome: 'Kit completo de time — Premium', preco: 215.00, kit: true, minimo: 10, nomeExtra: 2.00 },
   { id: 'uv-regata', nome: 'UV50+ regata', preco: 64.90 },
   { id: 'uv-personalizada', nome: 'UV50+ personalizada', preco: 79.90 },
   { id: 'uv-manga-longa', nome: 'Manga longa UV50+ personalizada', preco: 112.90 },
@@ -84,10 +90,37 @@ function calcularPedido(itensBrutos, cep) {
     const somaGrade = TAMANHOS.reduce((s, t) => s + quantidades[t], 0);
     const quantidade = somaGrade > 0 ? somaGrade
       : Math.max(0, Math.min(999, parseInt(d.quantidade ?? d.totalPecas, 10) || 0));
-    if (quantidade < MINIMO) {
-      throw erro('ABAIXO_MINIMO', `O modelo "${modelo.nome}" tem ${quantidade} peça(s). O mínimo é ${MINIMO} peças de cada modelo.`);
+    const minimoModelo = modelo.minimo || MINIMO;
+    if (quantidade < minimoModelo) {
+      throw erro('ABAIXO_MINIMO', `O modelo "${modelo.nome}" tem ${quantidade} ${modelo.kit ? 'kit(s)' : 'peça(s)'}. O mínimo é ${minimoModelo} ${modelo.kit ? 'kits' : 'peças'} deste modelo.`);
     }
-    const unitario = precoUnitario(modelo.preco, quantidade);
+    // Kit completo: short/meião só dentro do kit; nome individual soma
+    // o acréscimo da linha (Promocional não tem nome individual).
+    let kit = null;
+    if (modelo.kit) {
+      const kb = d.kit && typeof d.kit === 'object' ? d.kit : {};
+      const tamanhosShort = {};
+      TAMANHOS.forEach((t) => {
+        const q = kb.tamanhosShort ? parseInt(kb.tamanhosShort[t], 10) : 0;
+        tamanhosShort[t] = Number.isFinite(q) ? Math.max(0, Math.min(999, q)) : 0;
+      });
+      if (kb.shortMesmoTamanho !== false) {
+        TAMANHOS.forEach((t) => { tamanhosShort[t] = quantidades[t]; });
+      }
+      kit = {
+        tamanhosShort,
+        shortMesmoTamanho: kb.shortMesmoTamanho !== false,
+        corMeiao: String(kb.corMeiao || 'Preto').slice(0, 40),
+        jogadores: Array.isArray(kb.jogadores)
+          ? kb.jogadores.slice(0, 200).map((j) => String(j).slice(0, 80)) : [],
+        nomeIndividual: Boolean(kb.nomeIndividual),
+      };
+      if (kit.nomeIndividual && !modelo.nomeExtra) {
+        throw erro('NOME_INDISPONIVEL', 'Na linha Promocional o kit vem sem nome individual. Para nome de cada jogador, escolha a linha Ouro, Ouro + ou Premium.');
+      }
+    }
+    const unitario = Math.round((precoUnitario(modelo.preco, quantidade)
+      + (kit && kit.nomeIndividual ? (Number(modelo.nomeExtra) || 0) : 0)) * 100) / 100;
     return {
       modeloId: modelo.id,
       modeloNome: modelo.nome,
@@ -101,6 +134,7 @@ function calcularPedido(itensBrutos, cep) {
         costas: Array.isArray(d.estudio.costas) ? d.estudio.costas.slice(0, 10).map((x) => String(x).slice(0, 200)) : [],
       } : null,
       quantidades,
+      kit,
       quantidade,
       unitario,
       subtotal: Math.round(unitario * quantidade * 100) / 100,
