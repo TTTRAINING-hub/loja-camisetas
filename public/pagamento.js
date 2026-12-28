@@ -96,7 +96,7 @@
 
   function chaveTentativa(metodo, itens) {
     // Clique repetido / página recarregada não cria pedido duplicado.
-    const assinatura = metodo + ':' + JSON.stringify(itens.map((i) => [i.modeloId, i.quantidade, i.cor]));
+    const assinatura = metodo + ':' + JSON.stringify(itens.map((i) => [i.modeloId, i.quantidade, i.cor, Boolean(i.kit && i.kit.nomeIndividual)]));
     try {
       const salva = JSON.parse(sessionStorage.getItem('mys-pagamento-tentativa') || 'null');
       if (salva && salva.assinatura === assinatura) return salva.chave;
