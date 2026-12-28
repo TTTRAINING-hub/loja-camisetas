@@ -59,6 +59,22 @@ const PEDIDO = {
   ],
 };
 
+test('pedido sem WhatsApp não fecha (correção 28/12)', async () => {
+  const { base, fechar } = await subir();
+  try {
+    let r = await chamar(base, '/api/pedido-equipe', {
+      metodo: 'POST', corpo: { ...PEDIDO, pedidoId: 'mys-sem-contato', contato: '' },
+    });
+    assert.strictEqual(r.status, 400);
+    assert.strictEqual(r.json.error, 'WHATSAPP_OBRIGATORIO');
+    r = await chamar(base, '/api/pedidos', {
+      metodo: 'POST', corpo: { nome: 'Sem contato', whatsapp: '', resumo: { total: 400 } },
+    });
+    assert.strictEqual(r.status, 400);
+    assert.strictEqual(r.json.error, 'WHATSAPP_OBRIGATORIO');
+  } finally { fechar(); }
+});
+
 test('painel: primeiro acesso cria senha, entra e vê o pedido do dia', async () => {
   const { base, fechar } = await subir();
   try {
