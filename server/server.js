@@ -82,6 +82,10 @@ function criarApp(opcoes = {}) {
     if (!resumo || typeof resumo !== 'object') {
       return res.status(400).json({ error: 'RESUMO_OBRIGATORIO', message: 'Envie o resumo do pedido.' });
     }
+    const whatsDigitos = String(whatsapp || '').replace(/\D/g, '');
+    if (whatsDigitos.length < 10 || whatsDigitos.length > 13) {
+      return res.status(400).json({ error: 'WHATSAPP_OBRIGATORIO', message: 'Informe seu WhatsApp com DDD: é por ele que confirmamos a arte e o prazo.' });
+    }
     const registro = {
       recebidoEm: new Date().toISOString(),
       nome: String(nome || '').slice(0, 120),
@@ -145,6 +149,10 @@ function criarApp(opcoes = {}) {
     const texto = String(textoPedido || '').slice(0, 20000);
     if (!id || !texto) {
       return res.status(400).json({ error: 'PEDIDO_INVALIDO' });
+    }
+    const contatoDigitos = String(contato || '').replace(/\D/g, '');
+    if (contatoDigitos.length < 10 || contatoDigitos.length > 13) {
+      return res.status(400).json({ error: 'WHATSAPP_OBRIGATORIO', message: 'Informe seu WhatsApp com DDD: é por ele que confirmamos a arte e o prazo.' });
     }
     const lista = Array.isArray(arquivos) ? arquivos.slice(0, 12) : [];
     try {
