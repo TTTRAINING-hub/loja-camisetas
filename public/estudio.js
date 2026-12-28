@@ -1952,9 +1952,13 @@ if (typeof document !== 'undefined' && window.Loja) {
      O WhatsApp não anexa arquivo sozinho pelo link: o pacote baixa
      no celular do cliente e ele anexa na conversa já aberta.
      Chamado pelo botão do estúdio e também ao fechar o pedido. */
-  async function baixarPacoteArtes() {
+  /* Monta os arquivos do pacote sem baixar: cada elemento separado +
+     mockup frente/costas + resumo. Usado pelo download do cliente e
+     pelo envio direto à equipe ao fechar o pedido (ordem 28/12/2026:
+     o resumo chega à equipe num anexo só, sem depender do cliente). */
+  async function montarPacoteArtes() {
     const temElementoPacote = ['frente','costas'].some((l) => est.itens[l].some((i) => !i.placeholder));
-    if (!temElementoPacote) { mostrarToast('Você ainda não colocou arte nem texto na camiseta. Envie sua arte ou peça pra IA montar, depois baixe o pacote.'); return false; }
+    if (!temElementoPacote) return null;
     const resumo = resumoEstudio();
     const arquivos = [];
     for (const elemento of listarElementos(est.itens)) {
@@ -1965,6 +1969,12 @@ if (typeof document !== 'undefined' && window.Loja) {
     const criada = await exportarMockup();
     arquivos.push({ nome: 'camiseta-montada-frente-costas.png', dados: new Uint8Array(await criada.arrayBuffer()) });
     arquivos.push({ nome: 'resumo-pedido.txt', dados: new TextEncoder().encode(textoResumoPacote(resumo)) });
+    return arquivos;
+  }
+  window.pacoteArtesMys = montarPacoteArtes;
+  async function baixarPacoteArtes() {
+    const arquivos = await montarPacoteArtes();
+    if (!arquivos) { mostrarToast('Você ainda não colocou arte nem texto na camiseta. Envie sua arte ou peça pra IA montar, depois baixe o pacote.'); return false; }
     const zip = criarZip(arquivos);
     const url = URL.createObjectURL(new Blob([zip], { type: 'application/zip' }));
     const a = document.createElement('a');
