@@ -1418,3 +1418,5 @@ fieldset .dica{color:#33415e}
 .estudio-palco .cor{color:#dbe7ff}
 .estudio-palco .cor.selecionada{color:#ffa31a}
 #carrinho-aviso{color:#ffb4ab}
+
+.suporte-form{display:grid;gap:1rem;max-width:44rem}.suporte-form textarea{resize:vertical}
