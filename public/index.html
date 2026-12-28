@@ -17,7 +17,7 @@
 <meta name="apple-mobile-web-app-title" content="MYS Estampa">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="logo-mys-simbolo.png">
-<link rel="stylesheet" href="styles.css?v=15">
+<link rel="stylesheet" href="styles.css?v=16">
 </head>
 <body>
 
@@ -61,7 +61,7 @@
         <a class="btn btn-claro" href="#/pedido">Já tenho minha arte pronta</a>
       </div>
       <p class="hero-nota">Dois caminhos, você escolhe: monte a peça no nosso Estúdio de Criação, com prévia na hora, ou envie a arte/foto pronta do jeito que você já fez. Nenhum dos dois é obrigatório.</p>
-      <p class="hero-nota">Preço de fábrica, sem mensalidade de plataforma embutida. Desconto por volume: 20+ e 50+ peças pagam menos por unidade.</p>
+      <p class="hero-nota">Preço de fábrica, sem mensalidade de plataforma embutida. Quanto mais peças, menos por unidade: o preço cai em 20, 50, 100, 200 e 500 peças.</p>
     </div>
     <div class="hero-arte">
       <img src="img/hero-grupo.jpg" width="1200" height="800" fetchpriority="high" alt="Grupo de pessoas sorrindo vestindo camisetas personalizadas coloridas e estampadas da MYS Estampa">
@@ -209,7 +209,7 @@
       <article class="cartao">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5m0 14h16M8 15v-4m4 4V8m4 7v-6"/></svg>
         <h3>Preço que cai com volume</h3>
-        <p>A partir de 20 peças o preço por unidade diminui, e a partir de 50 diminui mais. Grupo maior, preço menor.</p>
+        <p>O preço por peça cai em 20, 50, 100, 200 e 500 peças. Grupo maior, preço menor, calculado sozinho no pedido.</p>
       </article>
     </div>
   </section>
@@ -235,7 +235,23 @@
 <!-- CATÁLOGO -->
   <section class="secao" id="catalogo">
     <h2>Modelos e preços</h2>
-    <p class="secao-sub">Preço por peça no pedido mínimo de 10. Com 20+ peças o preço por unidade cai, e com 50+ cai mais ainda — o desconto entra sozinho no configurador.</p>
+    <p class="secao-sub">Preço por peça a partir do mínimo de 10. Quanto mais peças do mesmo modelo, menos você paga por peça: o desconto entra sozinho no pedido.</p>
+    <div class="tabela-quantidade" aria-label="Tabela de preço por quantidade">
+      <h3>Quanto mais, menos por peça</h3>
+      <p>Exemplo na <strong>malha PV estampada</strong>. Nos outros modelos, a queda é proporcional e aparece em cada cartão.</p>
+      <div class="tabela-wrap"><table>
+        <thead><tr><th>Quantidade do mesmo modelo</th><th>Preço por peça</th></tr></thead>
+        <tbody>
+          <tr><td>10 a 19 peças</td><td>R$ 40,00</td></tr>
+          <tr><td>20 a 49 peças</td><td>R$ 36,90</td></tr>
+          <tr><td>50 a 99 peças</td><td>R$ 32,90</td></tr>
+          <tr><td>100 a 199 peças</td><td>R$ 30,90</td></tr>
+          <tr><td>200 a 499 peças</td><td>R$ 27,90</td></tr>
+          <tr><td>500 peças ou mais</td><td><strong>R$ 25,00</strong></td></tr>
+        </tbody>
+      </table></div>
+      <p>Frete grátis em pedidos acima de R$ 499. O total já sai calculado com a faixa certa.</p>
+    </div>
     <label class="busca-catalogo"><span class="sr-only">Buscar modelo</span>
       <input type="search" id="busca-catalogo" placeholder="Buscar: polo, UV, oversized, Dry Fit..." autocomplete="off">
     </label>
@@ -400,7 +416,24 @@
   <section class="view" data-view="pedido">
     <section class="secao carrinho" id="carrinho">
       <h2>Seu carrinho</h2>
-      <p class="secao-sub">Aqui ficam as camisetas que você criou. Confira, ajuste os tamanhos e feche pelo WhatsApp.</p>
+      <p class="secao-sub">Aqui ficam as camisetas que você criou. Confira, ajuste os tamanhos e feche pelo WhatsApp. Quanto mais peças do mesmo modelo, menos por peça: 20, 50, 100, 200 e 500 peças baixam o preço sozinho no total.</p>
+    <div class="tabela-quantidade" aria-label="Tabela de preço por quantidade">
+      <h3>Quanto mais, menos por peça</h3>
+      <p>Exemplo na <strong>malha PV estampada</strong>. Nos outros modelos, a queda é proporcional e aparece em cada cartão.</p>
+      <div class="tabela-wrap"><table>
+        <thead><tr><th>Quantidade do mesmo modelo</th><th>Preço por peça</th></tr></thead>
+        <tbody>
+          <tr><td>10 a 19 peças</td><td>R$ 40,00</td></tr>
+          <tr><td>20 a 49 peças</td><td>R$ 36,90</td></tr>
+          <tr><td>50 a 99 peças</td><td>R$ 32,90</td></tr>
+          <tr><td>100 a 199 peças</td><td>R$ 30,90</td></tr>
+          <tr><td>200 a 499 peças</td><td>R$ 27,90</td></tr>
+          <tr><td>500 peças ou mais</td><td><strong>R$ 25,00</strong></td></tr>
+        </tbody>
+      </table></div>
+      <p>Frete grátis em pedidos acima de R$ 499. O total já sai calculado com a faixa certa.</p>
+    </div>
+
       <figure class="foto-banner"><img src="img/pilha-dobradas.jpg" width="1200" height="800" loading="lazy" alt="Pilha de camisetas personalizadas dobradas em várias cores, ao lado de duas camisetas sublimadas abertas"><figcaption>É assim que seu pedido sai da fábrica: dobrado, conferido e pronto para o grupo vestir.</figcaption></figure>
       <div id="carrinho-itens"></div>
       <p id="carrinho-vazio" class="carrinho-vazio">Seu carrinho ainda está vazio. Crie sua camiseta no Estúdio e toque em <strong>“Colocar no carrinho”</strong> — ou monte o pedido no formulário abaixo.</p>
@@ -690,8 +723,8 @@
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 4 7l2 3 2-1v11h8V9l2 1 2-3-5-3a3 3 0 0 1-6 0z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
   Ver a camisa
 </button>
-<script src="app.js?v=12"></script>
+<script src="app.js?v=13"></script>
 <script src="pagamento.js?v=1"></script>
-<script src="estudio.js?v=13"></script>
+<script src="estudio.js?v=14"></script>
 </body>
 </html>
