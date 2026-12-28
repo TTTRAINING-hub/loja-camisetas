@@ -313,3 +313,42 @@ test('faixas por quantidade: referência fecha R$25 em 500 e nunca abaixo do cus
   assert.equal(pedido500.subtotal, 12500);
   assert.equal(pedido500.frete, 0);
 });
+
+test('kit completo de time: preços da Lider, mínimo por linha e nome individual', () => {
+  // 15 kits Ouro com nome: (150 + 5) x 15 = 2325, frete grátis.
+  const c = calcularPedido([{
+    modeloId: 'kit-time-ouro', cor: 'Azul royal', personalizada: true,
+    quantidades: { M: 8, G: 7 },
+    kit: { corMeiao: 'Preto', jogadores: ['10 - João', '9 - Pedro'], nomeIndividual: true },
+  }], '32000-000');
+  assert.equal(c.itens[0].unitario, 155);
+  assert.equal(c.subtotal, 2325);
+  assert.equal(c.frete, 0);
+  assert.deepEqual(c.itens[0].kit.tamanhosShort, { P: 0, M: 8, G: 7, GG: 0, XG: 0 });
+  // 20 kits Ouro sem nome: desconto da casa 150 x 0,9225 = 138,40/kit.
+  const c2 = calcularPedido([{ modeloId: 'kit-time-ouro', quantidades: { M: 20 }, kit: { nomeIndividual: false } }], '32000-000');
+  assert.equal(c2.itens[0].unitario, 138.4);
+  // Promocional: mínimo de 30 kits e sem nome individual.
+  assert.throws(
+    () => calcularPedido([{ modeloId: 'kit-time-promocional', quantidades: { M: 15 } }], '32000-000'),
+    (e) => e.codigo === 'ABAIXO_MINIMO',
+  );
+  assert.throws(
+    () => calcularPedido([{ modeloId: 'kit-time-promocional', quantidades: { M: 30 }, kit: { nomeIndividual: true } }], '32000-000'),
+    (e) => e.codigo === 'NOME_INDISPONIVEL',
+  );
+  // Página: carrinho e mensagem do WhatsApp carregam o kit inteiro.
+  const pagina = require('../public/app.js');
+  const item = pagina.normalizarItemCarrinho({
+    modeloId: 'kit-time-ouro', cor: 'Azul royal', personalizada: true,
+    quantidadesNormal: { M: 8, G: 7 },
+    kit: { corMeiao: 'Preto', jogadores: ['10 - João', '9 - Pedro'], nomeIndividual: true },
+  });
+  assert.equal(item.quantidade, 15);
+  assert.equal(item.unitario, 155);
+  assert.equal(item.subtotal, 2325);
+  const msg = pagina.mensagemWhatsAppCarrinho([item], { cep: '32000-000' });
+  assert.match(msg, /short e meião só no kit completo/);
+  assert.match(msg, /10 - João/);
+  assert.match(msg, /Cor do meião: Preto/);
+});
